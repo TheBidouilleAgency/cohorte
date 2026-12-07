@@ -20,6 +20,17 @@ What it does, in order of authority:
    `-f`, `--force`, `--force-with-lease[=…]`, `--force-if-includes`, abbreviations
    (`--forc`), combined short flags (`-uf`), `--mirror`, `--delete`/`-d`, and `+`/`:`
    refspecs.
+   The default branch moves only through a reviewed pull request (defaultbranch.py): a local
+   move of it is denied — `git branch -f|-m|-M|-c|-C|-d|-D <default>`, `git update-ref
+   refs/heads/<default>` (or `HEAD` while on it), `git checkout -b|-B`/`switch -c|-C <default>`,
+   `git push . x:<default>`, `git fetch <r> x:<default>` — and so is bringing other work into it
+   while it is checked out (on disk, or after `git checkout`/`switch <default>` in the chain):
+   `git merge`/`rebase`/`cherry-pick`/`reset <rev>` of a commit not already in its history (local
+   or a remote's copy), `git pull <r> <other branch>`. `gh pr merge --admin` and a `gh api` write
+   to branch protection or rulesets are denied; `gh pr merge`, a `gh api` merge and `glab mr
+   merge` get "ask". `git commit` on the default branch is left to `ask_on_default_branch`.
+   Unwiring: `cohorte uninstall` (global or `--project`, by any path or package runner) and
+   `<core>/lib/project.js unsync` are denied — they remove the hook, the pointer or the core.
 3. Self-protection: a Bash command that writes, moves, truncates or deletes the files
    the gate depends on is denied (`.claude/gate-config.json`, `.claude/preflight.ok`,
    `.claude/settings.json`, `.claude/settings.local.json`, `.claude/hooks/cohorte-gate.py`,
@@ -136,9 +147,20 @@ else gets "ask" for the outer call, naming the inner command. A handed command b
 always gets "ask". A legacy `--runtime claude` argument is
 accepted and ignored.
 
-This is a strong guard against agent mistakes on the common forms, not a sandbox. A script
-file that does a force push (`./release.sh`, `npm run x`, `make`) is not inspected. Branch
-protection on the remote is the real boundary.
+Scripts the agent may have written (scriptfile.py). Running a file — `sh`/`bash`/`zsh`/`source`
+<file>, `./x` or any path as the command name, `node`/`python`/`perl`/`ruby`/`bun`/`deno run`/
+`tsx` <file>, also through a package runner — reads it first when it is not reviewed code: in a
+checkout, untracked or different from the merge-base of HEAD and the default branch (committed on
+the feature branch counts); outside any checkout, modified in the last 12 hours. A shell script is
+judged like a command; other languages like inline code (string literals of code that starts
+processes are judged as commands, and such code naming git/gh/cohorte or a gated command gets
+"ask"). Reviewed scripts, git-ignored dependency folders (node_modules/, .venv/, …), system
+folders and the machine-wide install are not read.
+
+This is a strong guard against agent mistakes on the common forms, not a sandbox. Reviewed
+scripts, `npm run`/`make` targets, a program found on PATH, code that builds its commands at run
+time and an ignored build output run by an interpreter (`node dist/x.js`) are not inspected.
+Branch protection on the remote is the real boundary.
 """
 
 # ── source layout ────────────────────────────────────────────────────────────
@@ -155,7 +177,8 @@ protection on the remote is the real boundary.
 #   - everything after that block is copied verbatim, and all modules share one namespace:
 #     a top-level name must be defined in exactly one module;
 #   - code that runs at import time (constants, `_START`) runs in build order.
-# The Bash analyzer spans five modules: findings, rules, protect and indirect each hold one
-# mixin class (methods only, no state of their own), and analyze — built last of them — composes
+# The Bash analyzer spans seven modules: findings, rules, protect, indirect, defaultbranch and
+# scriptfile each hold one mixin class (methods only, no state of their own — scriptfile keeps two
+# per-evaluation caches), and analyze — built last of them — composes
 # them into `Analyzer`. A method name must be unique across the mixins and `Analyzer`.
 # scripts/test-gate.mjs checks that the import lines are complete and accurate.

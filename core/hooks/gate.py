@@ -2,7 +2,7 @@
 # GENERATED from core/hooks/gate/*.py by scripts/build-gate.mjs — edit the modules, then run
 # `node scripts/build-gate.mjs`. validate-core fails when this file and the modules disagree.
 # Build order: runtime, shell, git, config, ownership, patterns, approve, context, findings,
-# rules, protect, indirect, analyze, preflight, evaluate, main.
+# rules, protect, indirect, defaultbranch, scriptfile, analyze, preflight, evaluate, main.
 """Cohorte PreToolUse gate for Claude Code (3.0 — Claude Code only).
 
 Installed per project as `.claude/hooks/cohorte-gate.py` and registered in the project's
@@ -25,6 +25,17 @@ What it does, in order of authority:
    `-f`, `--force`, `--force-with-lease[=…]`, `--force-if-includes`, abbreviations
    (`--forc`), combined short flags (`-uf`), `--mirror`, `--delete`/`-d`, and `+`/`:`
    refspecs.
+   The default branch moves only through a reviewed pull request (defaultbranch.py): a local
+   move of it is denied — `git branch -f|-m|-M|-c|-C|-d|-D <default>`, `git update-ref
+   refs/heads/<default>` (or `HEAD` while on it), `git checkout -b|-B`/`switch -c|-C <default>`,
+   `git push . x:<default>`, `git fetch <r> x:<default>` — and so is bringing other work into it
+   while it is checked out (on disk, or after `git checkout`/`switch <default>` in the chain):
+   `git merge`/`rebase`/`cherry-pick`/`reset <rev>` of a commit not already in its history (local
+   or a remote's copy), `git pull <r> <other branch>`. `gh pr merge --admin` and a `gh api` write
+   to branch protection or rulesets are denied; `gh pr merge`, a `gh api` merge and `glab mr
+   merge` get "ask". `git commit` on the default branch is left to `ask_on_default_branch`.
+   Unwiring: `cohorte uninstall` (global or `--project`, by any path or package runner) and
+   `<core>/lib/project.js unsync` are denied — they remove the hook, the pointer or the core.
 3. Self-protection: a Bash command that writes, moves, truncates or deletes the files
    the gate depends on is denied (`.claude/gate-config.json`, `.claude/preflight.ok`,
    `.claude/settings.json`, `.claude/settings.local.json`, `.claude/hooks/cohorte-gate.py`,
@@ -141,9 +152,20 @@ else gets "ask" for the outer call, naming the inner command. A handed command b
 always gets "ask". A legacy `--runtime claude` argument is
 accepted and ignored.
 
-This is a strong guard against agent mistakes on the common forms, not a sandbox. A script
-file that does a force push (`./release.sh`, `npm run x`, `make`) is not inspected. Branch
-protection on the remote is the real boundary.
+Scripts the agent may have written (scriptfile.py). Running a file — `sh`/`bash`/`zsh`/`source`
+<file>, `./x` or any path as the command name, `node`/`python`/`perl`/`ruby`/`bun`/`deno run`/
+`tsx` <file>, also through a package runner — reads it first when it is not reviewed code: in a
+checkout, untracked or different from the merge-base of HEAD and the default branch (committed on
+the feature branch counts); outside any checkout, modified in the last 12 hours. A shell script is
+judged like a command; other languages like inline code (string literals of code that starts
+processes are judged as commands, and such code naming git/gh/cohorte or a gated command gets
+"ask"). Reviewed scripts, git-ignored dependency folders (node_modules/, .venv/, …), system
+folders and the machine-wide install are not read.
+
+This is a strong guard against agent mistakes on the common forms, not a sandbox. Reviewed
+scripts, `npm run`/`make` targets, a program found on PATH, code that builds its commands at run
+time and an ignored build output run by an interpreter (`node dist/x.js`) are not inspected.
+Branch protection on the remote is the real boundary.
 """
 
 import fnmatch
@@ -2576,6 +2598,46 @@ PROTECTED_BASENAMES = {"gate-config.json", "preflight.ok", "settings.json", "set
                       ".", ".."}
 
 
+def cohorte_cli_args(inv, strict=False):
+    """The arguments after the `cohorte` CLI when this invocation runs it — by name (`cohorte`, `/usr/local/bin/
+    cohorte`), through a package runner (`npx -y cohorte@4`, `pnpm dlx cohorte`, `npm exec cohorte --`, `bunx`) or
+    as `node …/bin/cli.js` — else None. `strict`: a `node …/bin/cli.js` counts only when its path says cohorte
+    (`node_modules/cohorte/bin/cli.js`) or its package.json is cohorte's: other projects have a bin/cli.js too."""
+    name = inv.name
+    vals = [w.value for w in inv.args]
+    if name == "cohorte":
+        return vals
+    if name in ("node", "nodejs", "bun"):
+        script = [w for w in inv.args if not is_flag_word(w)]
+        if not script:
+            return None
+        v = script[0].value.replace("\\", "/")
+        k = vals.index(script[0].value) if script[0].value in vals else 0
+        if os.path.basename(v) == "cohorte":
+            return vals[k + 1:]
+        if v.endswith("bin/cli.js") or v.endswith("bin/flow.js"):
+            if not strict or "cohorte" in v.lower() or _package_is_cohorte(v):
+                return vals[k + 1:]
+        return None
+    if name in RUNNERS or (name in DLX and vals[:1] in (["dlx"], ["exec"], ["x"])) or \
+            (name == "npm" and vals[:1] in (["exec"], ["x"])):
+        for k, v in enumerate(vals):
+            if re.match(r"^cohorte(@\S*)?$", v):
+                rest = vals[k + 1:]
+                return rest[1:] if rest[:1] == ["--"] else rest
+    return None
+
+
+def _package_is_cohorte(script):
+    """Is `<dir>/../package.json` (for `<dir>/bin/cli.js`) the cohorte package?"""
+    try:
+        pj = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(expand_home(script)))), "package.json")
+        with open(pj, "r", encoding="utf-8") as fh:
+            return '"name": "cohorte"' in fh.read(4096).replace('"name":"cohorte"', '"name": "cohorte"')
+    except Exception:
+        return False
+
+
 def suspicious(tail, raw):
     """For a path the gate can't resolve: could it name a protected file? Its static tail
     decides — `…/.claude/pipeline-metrics.jsonl` can't, `$DIR/.claude/settings.json` can, and
@@ -2861,18 +2923,7 @@ class SelfProtection(object):
             self.deny("an agent of a cohorte run may not drive a pseudo-terminal (`%s`) — a person's decisions "
                       "are typed at a real one" % name)
             return
-        vals = [w.value for w in args]
-        rest = None
-        if name == "cohorte":
-            rest = vals
-        elif name in ("node", "nodejs", "bun") and vals and (vals[0].endswith("bin/cli.js") or vals[0].endswith("bin/flow.js")
-                                                              or os.path.basename(vals[0]) == "cohorte"):
-            rest = vals[1:]
-        elif name in RUNNERS or (name in DLX and vals[:1] in (["dlx"], ["exec"], ["x"])) or (name == "npm" and vals[:1] in (["exec"], ["x"])):
-            for k, v in enumerate(vals):
-                if re.match(r"^cohorte(@\S*)?$", v):
-                    rest = vals[k + 1:]
-                    break
+        rest = cohorte_cli_args(inv)
         if rest is None:
             return
         pos = [v for v in rest if not v.startswith("-")]
@@ -2883,6 +2934,40 @@ class SelfProtection(object):
             self.deny("an agent of a cohorte run may read the company flow (`cohorte ticket list|show`, "
                       "`cohorte autopilot <id> --status`), never move it (`cohorte %s`) — say what you need in your "
                       "answer: the developer decides" % verb)
+
+    def guard_unwire(self, inv, seg):
+        """`cohorte uninstall` (global or `--project`) and `<core>/lib/project.js unsync` remove the gate's hook,
+        its pointer or the machine-wide core: every check written above would go with them. Never an agent's call
+        — in any project, any permission mode, the lead's or a subagent's. A person runs it at their own terminal
+        (or as a `!` command in Claude Code, which no hook sees)."""
+        rest = cohorte_cli_args(inv, strict=True)
+        verb = None
+        if rest is not None:
+            pos = [v for v in rest if not v.startswith("-")]
+            if pos and pos[0] == "uninstall":
+                verb = "cohorte uninstall" + (" --project" if "--project" in rest else "")
+        elif inv.name in ("node", "nodejs", "bun"):
+            vals = [w for w in inv.args if not is_flag_word(w)]
+            if vals and vals[0].value.replace("\\", "/").split("/")[-1] in ("project.js", "project") \
+                    and any(not w.dynamic and w.value == "unsync" for w in vals[1:]):
+                verb = "node <core>/lib/project.js unsync"
+        if verb:
+            self.deny("`%s` removes the Cohorte gate's wiring (its hook, its pointer or the machine-wide core) — "
+                      "an agent never runs it, in any mode. The developer runs it at their own terminal (or as a "
+                      "`! %s` command, which no hook sees) when they mean to unwire the project"
+                      % (short(seg.text, 80), verb))
+
+    UNWIRE_TEXT_RE = re.compile(r"(^|\s)unsync(\s|$)|(^|\s)uninstall\s+(\S+\s+)*--project\b|\bunsync\s*\(")
+
+    def unwire_text(self, text):
+        """Text the gate can't walk (a command name computed at run time, inline code) that would unwire the
+        project: `$C uninstall --project .`, `require(…project.js).unsync('.')`. Denied, not asked."""
+        if self.UNWIRE_TEXT_RE.search(text):
+            self.deny("`%s` looks like `cohorte uninstall --project` / `project.js unsync`, which remove the Cohorte "
+                      "gate's wiring — an agent never runs it; the developer does, at their own terminal"
+                      % short(text, 80))
+            return True
+        return False
 
     def run_opaque_name(self, seg):
         """Inside a cohorte run, a command whose name is computed at run time (`$c take x`, `$(which cohorte) …`)
@@ -3194,6 +3279,8 @@ SPAWN_RE = {
     "pl": re.compile(r"\bsystem\b|\bexec\b|`|\bqx\b|IO\.popen|Open3|\bspawn\b|%x|\bpopen\b|"
                      r"\bshell_exec\b|\bpassthru\b|\bproc_open\b"),
 }
+# Interpreters that run a TypeScript/JavaScript file given as their first argument.
+SCRIPT_INTERPS = {"tsx", "ts-node", "ts-node-esm"}
 STRING_LIT_RE = re.compile(r"'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"")
 
 
@@ -3247,7 +3334,15 @@ class Indirection(object):
                 self.code_check(lang, code.raw if code.dynamic else code.value, state, depth)
             elif not has_script:
                 self.stdin_code(name, lang, seg, prev, prev_inv, state, depth)
+            else:
+                self.interp_script(name, args, state, depth)
             return
+        if name in SCRIPT_INTERPS:
+            self.interp_script(name, args, state, depth)
+            return
+        if inv.core and (INTERP_RE.match(inv.core[0]) or inv.core[0] in SCRIPT_INTERPS):
+            # `npx tsx x.ts`, `uv run python x.py`, `pnpm exec node x.js`
+            self.interp_script(inv.core[0], inv.core[1], state, depth)
         if name in ("xargs",):
             k = 0
             with_arg = {"-I", "-L", "-l", "-n", "-P", "-s", "-d", "-E", "-e", "-a",
@@ -3369,6 +3464,8 @@ class Indirection(object):
         return None, None, []
 
     def run_script(self, name, script, sargs, state, depth):
+        if script.dynamic and self.known_text(script, state) is not None:
+            script = static_word(self.known_text(script, state))   # $CLAUDE_PROJECT_DIR/x.sh
         if script.dynamic:
             self.opaque("`%s` runs a script whose path is computed at run time" % name, script.raw)
             return
@@ -3376,6 +3473,7 @@ class Indirection(object):
             self.opaque("`%s` runs a file written earlier in this same command" % name,
                         script.value)
             return
+        self.judge_script(script, state, depth, "sh", "`%s %s`" % (name, script.value))
         if cmd_name(script.value) == "preflight.sh":
             self.preflight_args(sargs, state, depth)
         elif cmd_name(script.value) == "verify-run.sh":
@@ -3533,6 +3631,8 @@ class Indirection(object):
         return None, False
 
     def code_check(self, lang, code, state, depth):
+        if self.unwire_text(code):
+            return
         if PROTECTED_NAME_RE.search(code):
             self.ask("inline code references a file the Cohorte gate depends on (gate config, "
                      "settings or preflight stamp) — confirm it only reads it")
@@ -3589,37 +3689,8 @@ class Indirection(object):
                             prev.text + " | " + seg.text)
 
 
-# ══ core/hooks/gate/analyze.py ═══════════════════════════════════════════════
-MAX_DEPTH = 6
-WRITE_OPS = {">", ">>", ">|", "&>", "&>>", "<>"}
-
-
-class State(object):
-    def __init__(self, cwd, env=None):
-        self.cwd = cwd
-        self.cwd_known = cwd is not None
-        self.sticky = False           # branch unknown for the rest of the chain
-        self.written = set()
-        self.git_aliases = {}
-        # (cwd, branch, may_track): the branch an earlier `git switch -c`/`checkout -b` of
-        # this chain created and checked out at cwd — HEAD on disk doesn't show it yet.
-        self.branch = None
-        self.env = static_env() if env is None else env   # variables the lexer resolves
-        self.rebound = set()          # KNOWN_VARS this command may assign (never substituted)
-
-    def copy(self):
-        s = State(self.cwd, dict(self.env))
-        s.cwd_known = self.cwd_known
-        s.sticky = self.sticky
-        s.written = set(self.written)
-        s.git_aliases = dict(self.git_aliases)
-        s.branch = self.branch
-        s.rebound = set(self.rebound)
-        return s
-
-
-STATIC_VAR_ALONE_RE = re.compile(r'^"?\$\{?(HOME|CLAUDE_CONFIG_DIR)\b[^/]*"?$')
-
+# ══ core/hooks/gate/defaultbranch.py ═════════════════════════════════════════
+# ── the default branch ───────────────────────────────────────────────────────
 SWITCH_CREATE = {"switch": ({"-c", "-C", "--create", "--force-create", "--orphan"}, "cC", "dfmqt"),
                  "checkout": ({"-b", "-B", "--orphan"}, "bB", "dfmqtl")}
 
@@ -3660,6 +3731,560 @@ def created_branch(g):
     return None
 
 
+BRANCH_LIST_FLAGS = {"-l", "--list", "-a", "--all", "-r", "--remotes", "-v", "-vv", "--verbose",
+                     "--contains", "--no-contains", "--merged", "--no-merged", "--points-at",
+                     "--show-current", "--format", "--sort", "--column", "--no-column",
+                     "-u", "--set-upstream-to", "--unset-upstream", "--edit-description"}
+BRANCH_WITH_ARG = {"-u", "--set-upstream-to", "--contains", "--no-contains", "--merged",
+                   "--no-merged", "--points-at", "--format", "--sort"}
+BRANCH_MOVE_FLAGS = {"-f", "--force", "-m", "-M", "--move", "-c", "-C", "--copy", "-d", "-D",
+                     "--delete"}
+SEQUENCER_FLAGS = {"--abort", "--continue", "--quit", "--skip", "--edit-todo",
+                   "--show-current-patch"}
+MERGE_WITH_ARG = {"-m", "-F", "--file", "-s", "--strategy", "-X", "--strategy-option",
+                  "--into-name", "--cleanup", "-S", "--gpg-sign"}
+REBASE_WITH_ARG = {"-s", "--strategy", "-X", "--strategy-option", "-x", "--exec", "--onto",
+                   "-C", "--empty", "--rebase-merges", "-S", "--gpg-sign", "--whitespace"}
+CHERRY_WITH_ARG = {"-m", "--mainline", "-s", "--strategy", "-X", "--strategy-option", "-S",
+                   "--gpg-sign", "--cleanup"}
+PULL_WITH_ARG = {"-s", "--strategy", "-X", "--strategy-option", "--depth", "--deepen",
+                 "--shallow-since", "--shallow-exclude", "-j", "--jobs", "--upload-pack",
+                 "--negotiation-tip", "--recurse-submodules", "-o", "--server-option"}
+GH_WITH_ARG = {"-R", "--repo", "-t", "--subject", "-b", "--body", "-F", "--body-file",
+               "--author-email", "--match-head-commit", "-X", "--method", "-H", "--header",
+               "-f", "--field", "--raw-field", "--jq", "-q", "--template", "--hostname",
+               "--input", "--cache"}
+GH_API_GUARDED_RE = re.compile(r"/branches/[^/]+/protection|/rulesets\b|/rules/branches")
+
+
+def positional_words(args, with_arg):
+    """The non-flag words of `args`, skipping the value of each option in `with_arg`."""
+    out = []
+    k = 0
+    end = False
+    while k < len(args):
+        w = args[k]
+        v = w.value
+        if not end and not w.dynamic and v == "--":
+            end = True
+        elif not end and is_flag_word(w):
+            if v in with_arg:
+                k += 1
+        else:
+            out.append(w)
+        k += 1
+    return out
+
+
+class DefaultBranch(object):
+    # -- which branch a git command works on ---------------------------------------
+    def default_floor_branches(self, inv, state, seg_unknown):
+        """The branch(es) a git command of this chain may be working on, or None when the gate
+        can't tell (a relocated git, an unresolvable cd, a detached HEAD after `checkout -`)."""
+        if seg_unknown or not state.cwd_known:
+            return None
+        if inv.git is not None and inv.git.relocated:
+            return None
+        if state.switched is not None and state.switched[0] == state.cwd:
+            return state.switched[1]
+        if state.branch is not None and state.branch[0] == state.cwd:
+            return {state.branch[1]}
+        b = self.ctx.current_branch(state.cwd)
+        return {b} if b else None
+
+    def default_message(self, what):
+        defaults = "/".join("`%s`" % d for d in self.ctx.defaults()[:2])
+        return ("%s — the default branch %s moves only through a reviewed pull request (built-in "
+                "floor). Work on a feature branch and open a PR; a person who means it runs this "
+                "at their own terminal. The host's branch protection is the real boundary"
+                % (what, defaults))
+
+    def resolve_commit(self, rev, cwd):
+        r = run_git(["rev-parse", "--verify", "-q", "--end-of-options", rev + "^{commit}"], cwd)
+        return r[1].strip() if r and r[0] == 0 and r[1].strip() else None
+
+    def in_default_history(self, rev, branch, cwd):
+        """True when `rev` is already in `branch`'s history (an ancestor of the local branch or of
+        a remote's copy of it): moving the branch there brings in no unreviewed work. False when
+        it is not, None when git can't tell (unknown revision, budget spent)."""
+        sha = self.resolve_commit(rev, cwd)
+        if sha is None:
+            return None
+        bases = ["refs/heads/" + branch]
+        r = run_git(["for-each-ref", "--format=%(refname)", "refs/remotes/*/" + branch], cwd)
+        if r and r[0] == 0:
+            bases += [ln.strip() for ln in r[1].splitlines() if ln.strip()]
+        for base in bases:
+            rr = run_git(["merge-base", "--is-ancestor", sha, base], cwd)
+            if rr is None:
+                return None
+            if rr[0] == 0:
+                return True
+        return False
+
+    # -- the floor ----------------------------------------------------------------
+    def default_floor(self, inv, state, seg_unknown):
+        if inv.name == "gh":
+            self.gh_floor(inv)
+            return
+        if inv.name == "glab":
+            vals = [w.value for w in inv.args if not is_flag_word(w)]
+            if vals[:2] == ["mr", "merge"]:
+                self.ask("`glab mr merge` merges a merge request into its target branch — merging "
+                         "is the developer's call; confirm")
+            return
+        g = inv.git
+        if inv.name != "git" or g is None or g.sub is None:
+            return
+        sub, args = g.sub, g.args
+        is_def = self.ctx.is_default
+        if sub == "branch":
+            fl = flag_names(args)
+            pos = positional_words(args, BRANCH_WITH_ARG)
+            moves = bool(fl & BRANCH_MOVE_FLAGS)
+            if not moves and (fl & BRANCH_LIST_FLAGS or not pos):
+                return
+            for w in pos:
+                if w.dynamic:
+                    self.ask("`git %s` names a branch computed at run time (`%s`), which may be the "
+                             "default branch — confirm" % (sub, w.raw))
+                    return
+                n = normalize_ref(w.value)
+                if n and is_def(n):
+                    self.deny(self.default_message("`git branch` would create, reset, rename, copy "
+                                                   "or delete `%s`" % w.value))
+                    return
+            if fl & {"-m", "-M", "--move", "-c", "-C", "--copy"} and len(pos) == 1:
+                # `git branch -M main` renames the current branch: from the default branch?
+                here = self.default_floor_branches(inv, state, seg_unknown)
+                if here and any(is_def(b) for b in here if b):
+                    self.deny(self.default_message("`git branch` would rename or copy the default "
+                                                   "branch"))
+            return
+        if sub == "update-ref":
+            if any(not w.dynamic and w.value == "--stdin" for w in args):
+                self.ask("`git update-ref --stdin` updates refs the gate can't see, maybe the "
+                         "default branch — confirm")
+                return
+            pos = positional_words(args, {"-m"})
+            if not pos:
+                return
+            w = pos[0]
+            if w.dynamic:
+                self.ask("`git update-ref` of a ref computed at run time (`%s`), which may be the "
+                         "default branch — confirm" % w.raw)
+                return
+            v = w.value
+            if v == "HEAD" and "--no-deref" not in flag_names(args):
+                here = self.default_floor_branches(inv, state, seg_unknown)
+                if here is None or any(is_def(b) for b in here if b):
+                    self.deny(self.default_message("`git update-ref HEAD` would move the branch "
+                                                   "checked out, the default branch"))
+                return
+            n = v[len("refs/heads/"):] if v.startswith("refs/heads/") else (
+                v if not v.startswith("refs/") else None)
+            if n and is_def(n):
+                self.deny(self.default_message("`git update-ref` would move `%s`" % v))
+            return
+        if sub in ("checkout", "switch"):
+            made = created_branch(g)
+            if made and is_def(made[0]):
+                self.deny(self.default_message("`git %s` would (re)create the default branch `%s`"
+                                               % (sub, made[0])))
+            return
+        if sub == "push":
+            self.local_push_floor(inv, state)
+            return
+        if sub == "fetch":
+            pos = positional_words(args, {"--depth", "--deepen", "--shallow-since", "-j", "--jobs",
+                                          "--upload-pack", "-o", "--server-option", "--refmap",
+                                          "--negotiation-tip", "--recurse-submodules-default"})
+            for w in pos[1:]:
+                if w.dynamic:
+                    continue
+                v = w.value.lstrip("+")
+                if ":" not in v:
+                    continue
+                src, dst = v.split(":", 1)
+                n = normalize_ref(dst)
+                srcn = normalize_ref(src)
+                if n and is_def(n) and not (srcn == n and pos[0].value != "."):
+                    self.deny(self.default_message("`git fetch` would write `%s` into the local "
+                                                   "default branch `%s`" % (src, n)))
+                    return
+            return
+        if sub not in ("merge", "rebase", "cherry-pick", "reset", "pull"):
+            return
+        fl = flag_names(args)
+        if fl & SEQUENCER_FLAGS:
+            return
+        here = self.default_floor_branches(inv, state, seg_unknown)
+        if sub == "rebase":
+            pos = positional_words(args, REBASE_WITH_ARG)
+            if len(pos) >= 2 and not pos[1].dynamic:
+                here = {pos[1].value}           # `git rebase <upstream> <branch>` checks <branch> out
+            onto = [args[k + 1] for k, w in enumerate(args[:-1])
+                    if not w.dynamic and w.value == "--onto"]
+            onto += [static_word(w.value.split("=", 1)[1]) for w in args
+                     if not w.dynamic and w.value.startswith("--onto=")]
+            revs = onto + pos[:1]
+        elif sub == "merge":
+            revs = positional_words(args, MERGE_WITH_ARG)
+        elif sub == "cherry-pick":
+            revs = positional_words(args, CHERRY_WITH_ARG)
+        elif sub == "reset":
+            pos = positional_words(args, set())
+            if any(not w.dynamic and w.value == "--" for w in args):
+                return                          # `git reset [<rev>] -- <paths>`: the index only
+            revs = pos[:1]
+            if revs and not revs[0].dynamic and self.pathish(revs[0], state):
+                return
+        else:                                   # pull
+            pos = positional_words(args, PULL_WITH_ARG)
+            if not here or not any(b and is_def(b) for b in here):
+                return
+            for w in pos[1:]:
+                if w.dynamic:
+                    self.ask("`git pull` of a branch computed at run time (`%s`) into the default "
+                             "branch — confirm" % w.raw)
+                    return
+                src = normalize_ref(w.value.lstrip("+").split(":", 1)[0])
+                if src is None or not is_def(src):
+                    self.deny(self.default_message("`git pull` would merge `%s` into the default "
+                                                   "branch" % w.value))
+                    return
+            return
+        if not here:
+            return
+        targets = [b for b in here if b and is_def(b)]
+        if not targets:
+            return
+        for w in revs:
+            if w.dynamic:
+                self.ask("`git %s` of a revision computed at run time (`%s`) on the default branch "
+                         "— confirm" % (sub, w.raw))
+                return
+            for b in targets:
+                known = self.in_default_history(w.value, b, state.cwd)
+                if known is not True:
+                    self.deny(self.default_message(
+                        "`git %s %s` on the default branch `%s` would bring in commits that are "
+                        "not in its history%s" % (sub, w.value, b,
+                                                  "" if known is False else
+                                                  " (or that git can't resolve here)")))
+                    return
+
+    def local_push_floor(self, inv, state):
+        """`git push . feat:main` (or to the checkout's own path) moves a local branch."""
+        pi = inv.push
+        if pi is None or not inv.push_touches:
+            return
+        repo = pi.repo if pi.repo is not None else (pi.positionals[0] if pi.positionals else None)
+        if repo is None or repo.dynamic:
+            return
+        v = repo.value.rstrip("/") or "/"
+        local = v in (".", "./", ".git", "./.git")
+        if not local and state.cwd_known and (v.startswith("/") or v.startswith(".")):
+            p = os.path.realpath(os.path.join(state.cwd, v))
+            top = self.ctx.top0
+            local = bool(top) and p in (top, os.path.join(top, ".git"))
+        if local:
+            self.deny(self.default_message("`git push %s` moves the local default branch" % v))
+
+    def gh_floor(self, inv):
+        args = inv.args
+        pos = positional_words(args, GH_WITH_ARG)
+        vals = [w.value for w in pos]
+        if vals[:2] == ["pr", "merge"]:
+            admin = [w for w in args if not w.dynamic and (w.value == "--admin" or
+                                                           w.value.startswith("--admin="))]
+            if any(w.value in ("--admin", "--admin=true", "--admin=1") for w in admin):
+                self.deny(self.default_message("`gh pr merge --admin` merges past the host's "
+                                               "branch protection (required reviews and checks)"))
+            elif any(w.dynamic for w in args):
+                self.ask("`gh pr merge` with arguments computed at run time (maybe `--admin`) — "
+                         "merging is the developer's call; confirm")
+            else:
+                self.ask("`gh pr merge` merges the pull request into its base branch — merging is "
+                         "the developer's call (the host's branch protection still applies); "
+                         "confirm")
+            return
+        if vals[:1] == ["api"]:
+            text = " ".join(w.value.replace(DYN, "$…") for w in args)
+            method = "GET"
+            for k, w in enumerate(args):
+                v = w.value
+                if v in ("-X", "--method") and k + 1 < len(args):
+                    method = args[k + 1].value.upper()
+                elif v.startswith("--method="):
+                    method = v.split("=", 1)[1].upper()
+                elif v.startswith("-X") and len(v) > 2:
+                    method = v[2:].upper()
+                elif v in ("-f", "-F", "--field", "--raw-field", "--input") and method == "GET":
+                    method = "POST"
+            if method == "GET":
+                return
+            if GH_API_GUARDED_RE.search(text):
+                self.deny("`gh api %s %s` changes the host's branch protection or rulesets — the "
+                          "boundary the default branch rests on. Never an agent's change: the "
+                          "developer does it in the host's settings" % (method, " ".join(vals[1:2])))
+            elif re.search(r"/pulls/[^/\s]+/merge\b", text):
+                self.ask("`gh api` merges a pull request — merging is the developer's call; confirm")
+            elif re.search(r"/git/refs/heads/", text):
+                for d in self.ctx.defaults():
+                    if re.search(r"/git/refs/heads/%s\b" % re.escape(d), text):
+                        self.deny(self.default_message("`gh api` would move the remote default "
+                                                       "branch `%s`" % d))
+                        return
+
+
+# ══ core/hooks/gate/scriptfile.py ════════════════════════════════════════════
+# ── scripts written in the session ───────────────────────────────────────────
+SCRIPT_MAX_BYTES = 256 * 1024
+SESSION_WINDOW_S = 12 * 3600
+DEPENDENCY_DIRS = {"node_modules", ".venv", "venv", ".tox", "vendor", "site-packages",
+                   "__pypackages__", ".yarn", ".pnpm-store", "bower_components", ".git"}
+SYSTEM_PREFIXES = ("/usr/", "/bin/", "/sbin/", "/opt/", "/nix/", "/Library/", "/System/",
+                   "/Applications/", "/snap/")
+SHEBANG_RE = re.compile(r"^#!\s*(\S+)(?:[ \t]+(\S+))?")
+
+
+def lang_of_interp(name):
+    """The language a script interpreter reads: sh, py, js, pl — or None."""
+    n = os.path.basename(name).lower()
+    if n.endswith(".exe"):
+        n = n[:-4]
+    if n in ("sh", "bash", "zsh", "dash", "ksh", "ash", "mksh", "yash", "posh"):
+        return "sh"
+    if re.match(r"^(python|pypy)[0-9.]*$", n):
+        return "py"
+    if n in ("node", "nodejs", "deno", "bun") or n in SCRIPT_INTERPS:
+        return "js"
+    if re.match(r"^perl[0-9.]*$", n) or n in ("ruby", "php"):
+        return "pl"
+    return None
+
+
+class ScriptFiles(object):
+    def script_status(self, p):
+        """Why `p` must be read ("untracked", "changed on this branch", …), "dependency" for an
+        ignored file in a dependency folder, or None when it is reviewed code (or the install)."""
+        if self.ctx.in_core(p) or p in self.ctx.protected:
+            return None                         # agents can't write these (self-protection)
+        d = os.path.dirname(p)
+        top = git_top_and_common(d)[0]
+        if top is None:
+            if p.startswith(SYSTEM_PREFIXES) or os.name == "nt" and "\\program files" in p.lower():
+                return None
+            try:
+                recent = time.time() - os.path.getmtime(p) < SESSION_WINDOW_S
+            except OSError:
+                return None
+            return "outside any checkout, modified in the last 12 hours" if recent else None
+        rel = os.path.relpath(p, top)
+        r = run_git(["ls-files", "--error-unmatch", "--", rel], top)
+        if r is None:
+            return "git can't tell whether it is reviewed code"
+        if r[0] != 0:
+            ig = run_git(["check-ignore", "-q", "--", rel], top)
+            if ig is not None and ig[0] == 0:
+                parts = set(rel.replace("\\", "/").split("/")[:-1])
+                return "dependency" if parts & DEPENDENCY_DIRS else "ignored by git"
+            return "untracked"
+        base = self.review_base(top)
+        if base is None:
+            return "no default branch to compare it with"
+        rr = run_git(["diff", "--quiet", base, "--", rel], top)
+        if rr is not None and rr[0] == 0:
+            return None
+        return "changed on this branch"
+
+    def review_base(self, top):
+        """The merge-base of HEAD and the default branch (its remote copy first), cached."""
+        cache = self.__dict__.setdefault("_review_bases", {})
+        if top in cache:
+            return cache[top]
+        base = None
+        for d in self.ctx.defaults():
+            if any(c in d for c in "*?["):
+                continue
+            for ref in ("refs/remotes/origin/" + d, "refs/heads/" + d):
+                r = run_git(["merge-base", "HEAD", ref], top)
+                if r and r[0] == 0 and r[1].strip():
+                    base = r[1].strip()
+                    break
+            if base:
+                break
+        cache[top] = base
+        return base
+
+    def judge_script(self, word, state, depth, lang, how):
+        """Read the script `word` names, if it may be the agent's own, and judge its content."""
+        if word.dynamic:
+            t = self.known_text(word, state)
+            if t is None:
+                return
+            word = static_word(t)
+        if not word.value or (not os.path.isabs(expand_home(word.value)) and not state.cwd_known):
+            return
+        p = os.path.realpath(self.path_key(word, state))
+        if not os.path.isfile(p):
+            return
+        seen = self.__dict__.setdefault("_scripts_seen", set())
+        if p in seen:
+            return
+        seen.add(p)
+        try:
+            with open(p, "rb") as fh:
+                head = fh.read(8192)
+            size = os.path.getsize(p)
+        except OSError:
+            return
+        if b"\0" in head:
+            return                              # a binary, not a script
+        if lang is None:
+            m = SHEBANG_RE.match(head.decode("utf-8", "replace").split("\n", 1)[0])
+            if m:
+                interp = m.group(2) if os.path.basename(m.group(1)) == "env" and m.group(2) else m.group(1)
+                lang = lang_of_interp(interp)
+                if lang is None:
+                    return                      # an interpreter the gate does not read
+            else:
+                lang = "sh"                     # no #!: the shell runs it
+        why = self.script_status(p)
+        if why is None or why == "dependency" or (why == "ignored by git" and lang != "sh"):
+            return
+        label = word.value
+        if size > SCRIPT_MAX_BYTES:
+            self.ask("%s runs `%s` (%s), too large for the gate to read (%d KB) — confirm"
+                     % (how, label, why, size // 1024))
+            return
+        try:
+            with open(p, "r", encoding="utf-8", errors="replace") as fh:
+                text = fh.read()
+        except OSError:
+            return
+        n = len(self.findings)
+        if lang == "sh":
+            if text.startswith("#!"):
+                text = text.split("\n", 1)[1] if "\n" in text else ""
+            self.analyze_text(text, state.copy(), depth + 1)
+        else:
+            self.script_code_check(lang, text, state, depth)
+        for i in range(n, len(self.findings)):
+            lv, msg = self.findings[i]
+            self.findings[i] = (lv, "%s runs `%s` (%s), whose content is checked like a command: %s"
+                                % (how, label, why, msg))
+
+    INTERP_WITH_ARG = {"py": {"-W", "-X", "-Q", "-c", "-m"},
+                       "js": {"-r", "--require", "--import", "--loader", "-C", "--conditions",
+                              "--env-file", "--config", "-c", "--tsconfig", "--cwd"},
+                       "pl": {"-I", "-M", "-e", "-E", "-r"}}
+
+    def interp_script(self, name, args, state, depth):
+        """`node x.js`, `python x.py`, `deno run x.ts`, `bun run x.ts`, `tsx x.ts`, `uv run python
+        x.py` (through a runner): the script file the interpreter runs, judged when unreviewed."""
+        lang = lang_of_interp(name)
+        if lang is None or lang == "sh":
+            return
+        with_arg = self.INTERP_WITH_ARG.get(lang, set())
+        k = 0
+        sub_done = False
+        while k < len(args):
+            w = args[k]
+            if w.dynamic:
+                return
+            v = w.value
+            if v == "--":
+                k += 1
+                break
+            if is_flag_word(w):
+                if lang == "py" and (v == "-m" or v.startswith("-m") or
+                                     (v.startswith("-") and not v.startswith("--") and "c" in v[1:])):
+                    return                      # a module or inline code, not a file
+                k += 2 if v in with_arg and "=" not in v else 1
+                continue
+            if name in ("deno", "bun") and not sub_done and v in ("run", "x", "test", "eval"):
+                if v in ("x", "eval"):
+                    return
+                sub_done = True
+                k += 1
+                continue
+            break
+        if k < len(args) and not args[k].dynamic:
+            self.judge_script(args[k], state, depth, lang, "`%s %s`" % (name, args[k].value))
+
+    def script_code_check(self, lang, code, state, depth):
+        """A Python/JS/Perl/Ruby file: the checks of inline code, minus the blanket "ask" for code
+        that starts processes — a file that does is asked about only when it names git, gh,
+        cohorte or a command a gate rule names."""
+        if self.unwire_text(code):
+            return
+        if PROTECTED_NAME_RE.search(code):
+            self.ask("the code references a file the Cohorte gate depends on (gate config, settings "
+                     "or preflight stamp) — confirm it only reads it")
+        elif self.ctx.mentions_core(code):
+            self.ask("the code references the machine-wide cohorte install, which agents never "
+                     "write — confirm it only reads it")
+        if not SPAWN_RE[lang].search(code):
+            return
+        if self.raw_deny(code):
+            return
+        joined = re.sub(r"(['\"])\s*\+\s*\1", "", code)
+        for m in STRING_LIT_RE.finditer(joined):
+            lit = m.group(1) if m.group(1) is not None else m.group(2)
+            if not lit or " " not in lit or "\n" in lit:
+                continue
+            try:
+                parse_command(lit)
+            except ParseError:
+                continue                        # prose (`can't …`), not a command
+            self.analyze_text(lit, state.copy(), depth + 1)
+        names = {"git", "gh", "glab", "cohorte"}
+        for pats in (self.ctx.deny_pats, self.ctx.ask_pats, self.ctx.branch_pats):
+            for p in pats:
+                names.update(s.name for s in p.segs if s.name)
+        hit = sorted(n for n in names if re.search(r"(?<![\w.-])%s(?![\w.-])" % re.escape(n), code))
+        if hit:
+            self.ask("the code starts processes and names `%s`, whose arguments the gate can't "
+                     "follow — confirm" % "`, `".join(hit[:3]))
+
+
+# ══ core/hooks/gate/analyze.py ═══════════════════════════════════════════════
+MAX_DEPTH = 6
+WRITE_OPS = {">", ">>", ">|", "&>", "&>>", "<>"}
+
+
+class State(object):
+    def __init__(self, cwd, env=None):
+        self.cwd = cwd
+        self.cwd_known = cwd is not None
+        self.sticky = False           # branch unknown for the rest of the chain
+        self.written = set()
+        self.git_aliases = {}
+        # (cwd, branch, may_track): the branch an earlier `git switch -c`/`checkout -b` of
+        # this chain created and checked out at cwd — HEAD on disk doesn't show it yet.
+        self.branch = None
+        # (cwd, {branch names}): where an earlier `git checkout <b>` / `git switch <b>` of this
+        # chain may have left HEAD — every name it may be on (a `;` keeps the one before too).
+        self.switched = None
+        self.env = static_env() if env is None else env   # variables the lexer resolves
+        self.rebound = set()          # KNOWN_VARS this command may assign (never substituted)
+
+    def copy(self):
+        s = State(self.cwd, dict(self.env))
+        s.cwd_known = self.cwd_known
+        s.sticky = self.sticky
+        s.written = set(self.written)
+        s.git_aliases = dict(self.git_aliases)
+        s.branch = self.branch
+        s.switched = self.switched
+        s.rebound = set(self.rebound)
+        return s
+
+
+STATIC_VAR_ALONE_RE = re.compile(r'^"?\$\{?(HOME|CLAUDE_CONFIG_DIR)\b[^/]*"?$')
+
 class Inv(object):
     def __init__(self, name, args, seg):
         self.name = name
@@ -3674,7 +4299,7 @@ class Inv(object):
         self.prefixes = []
 
 
-class Analyzer(Indirection, SelfProtection, RuleChecks, Findings):
+class Analyzer(DefaultBranch, ScriptFiles, Indirection, SelfProtection, RuleChecks, Findings):
     def __init__(self, ctx):
         self.ctx = ctx
         self.findings = []
@@ -3758,12 +4383,16 @@ class Analyzer(Indirection, SelfProtection, RuleChecks, Findings):
         cmd = argv[0]
         if STATIC_VAR_ALONE_RE.match(cmd.raw):
             # `$HOME` as the whole command name: whatever it holds is the command
-            self.run_opaque_name(seg) or self.opaque("the command name is computed at run time", seg.text)
+            self.unwire_text(seg.text) or self.run_opaque_name(seg) or \
+                self.opaque("the command name is computed at run time", seg.text)
             return None
+        # a path as the command name (`./x.sh`, `scripts/gen`, `/tmp/x`): the file itself runs
+        path_cmd = cmd if ("/" in cmd.value.replace("\\", "/") and not cmd.glob) else None
         if cmd.dynamic:
             base = static_basename(cmd)
             if base is None:
-                self.run_opaque_name(seg) or self.opaque("the command name is computed at run time", seg.text)
+                self.unwire_text(seg.text) or self.run_opaque_name(seg) or \
+                    self.opaque("the command name is computed at run time", seg.text)
                 return None
             cmd = static_word(base)
         name = cmd_name(cmd.value)
@@ -3771,6 +4400,7 @@ class Analyzer(Indirection, SelfProtection, RuleChecks, Findings):
         inv = Inv(name, args, seg)
         inv.prefixes = prefixes
         self.run_guard(inv, assigns, seg)
+        self.guard_unwire(inv, seg)
 
         if name == "git":
             g = self.expand_git(args, state, depth)
@@ -3791,7 +4421,10 @@ class Analyzer(Indirection, SelfProtection, RuleChecks, Findings):
         if inv.git and inv.git.sub == "push":
             self.eval_push(inv, state, here_unknown)
         self.match_config(inv, state, here_unknown)
+        self.default_floor(inv, state, seg_unknown)
         self.indirection(inv, seg, prev, prev_inv, state, depth)
+        if path_cmd is not None:
+            self.judge_script(path_cmd, state, depth, None, "`%s`" % short(path_cmd.raw, 60))
         self.protect(inv, state, seg_unknown)
         self.update_state(inv, seg, state, assigns, prev, seg_unknown)
         return inv
@@ -3871,6 +4504,7 @@ class Analyzer(Indirection, SelfProtection, RuleChecks, Findings):
                 state.cwd = os.path.realpath(target)
                 state.cwd_known = True
                 state.branch = None
+                state.switched = None
             else:
                 state.cwd_known = False
             return
@@ -3890,18 +4524,54 @@ class Analyzer(Indirection, SelfProtection, RuleChecks, Findings):
                 state.sticky = True
             sub = g.sub
             made = created_branch(g) if sub in ("switch", "checkout") else None
+            if sub in ("switch", "checkout") and not made and not g.relocated and not seg_unknown \
+                    and state.cwd_known:
+                self.track_switch(g, seg, state, prev)
             if (made and seg.sep == "&&" and not g.relocated and not seg_unknown
                     and state.cwd_known and (prev is None or prev.sep != "||")):
                 # `git switch -c feat && …`: the rest of the chain only runs once HEAD is on
                 # `feat`. Not after `;` (a failed switch leaves HEAD where it was) nor after
                 # `a || git switch -c x` (the switch may not run at all).
                 state.branch = (state.cwd, made[0], made[1])
+                state.switched = None
+            elif made and state.switched is not None and state.switched[0] == state.cwd:
+                state.switched = (state.cwd, state.switched[1] | {made[0]})
+                state.sticky = True
             elif sub in ("switch", "bisect"):
                 state.sticky = True
             elif sub == "checkout" and not any(w.value == "--" for w in g.args):
                 state.sticky = True
             elif sub == "branch" and (flag_names(g.args) & {"-m", "-M", "--move"}):
                 state.sticky = True
+
+    def track_switch(self, g, seg, state, prev):
+        """`git checkout <b>` / `git switch <b>`: the rest of the chain may be on <b> — the default
+        branch floor (defaultbranch.py) needs to know. Only after `&&` is it surely <b>."""
+        a = g.args
+        if g.sub == "checkout" and any(not w.dynamic and w.value == "--" for w in a):
+            return                                # `git checkout [<rev>] -- <paths>`: files only
+        fl = flag_names(a)
+        pos = positional_words(a, {"--conflict", "--pathspec-from-file"})
+        if fl & {"--detach", "-d"} if g.sub == "switch" else fl & {"--detach"}:
+            target = None                         # detached: no branch moves with HEAD
+        elif not pos:
+            return
+        elif pos[0].dynamic or pos[0].value in ("-", "@{-1}"):
+            target = "?"
+        elif g.sub == "checkout" and self.pathish(pos[0], state):
+            return
+        else:
+            target = pos[0].value
+        if seg.sep == "&&" and (prev is None or prev.sep != "||"):
+            names = {target}
+        else:
+            before = (state.switched[1] if state.switched is not None and state.switched[0] == state.cwd
+                      else {self.ctx.current_branch(state.cwd)})
+            names = {target} | set(before)
+        if "?" in names:
+            names.discard("?")
+            names |= set(self.ctx.defaults())     # `git checkout -` may go back to it
+        state.switched = (state.cwd, names)
 
     def classify_dynamic_dir(self, w, state):
         t = w.raw

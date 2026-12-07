@@ -19,10 +19,12 @@ from .shell import (
 )
 from .git import GIT_BUILTINS, parse_git
 from .patterns import flag_names, runner_core, wrapper_cores
-from .findings import Findings, norm_lower
+from .findings import Findings, norm_lower, short
 from .rules import RuleChecks
 from .protect import SelfProtection
 from .indirect import Indirection
+from .defaultbranch import created_branch, DefaultBranch, positional_words
+from .scriptfile import ScriptFiles
 
 
 MAX_DEPTH = 6
@@ -39,6 +41,9 @@ class State(object):
         # (cwd, branch, may_track): the branch an earlier `git switch -c`/`checkout -b` of
         # this chain created and checked out at cwd — HEAD on disk doesn't show it yet.
         self.branch = None
+        # (cwd, {branch names}): where an earlier `git checkout <b>` / `git switch <b>` of this
+        # chain may have left HEAD — every name it may be on (a `;` keeps the one before too).
+        self.switched = None
         self.env = static_env() if env is None else env   # variables the lexer resolves
         self.rebound = set()          # KNOWN_VARS this command may assign (never substituted)
 
@@ -49,51 +54,12 @@ class State(object):
         s.written = set(self.written)
         s.git_aliases = dict(self.git_aliases)
         s.branch = self.branch
+        s.switched = self.switched
         s.rebound = set(self.rebound)
         return s
 
 
 STATIC_VAR_ALONE_RE = re.compile(r'^"?\$\{?(HOME|CLAUDE_CONFIG_DIR)\b[^/]*"?$')
-
-SWITCH_CREATE = {"switch": ({"-c", "-C", "--create", "--force-create", "--orphan"}, "cC", "dfmqt"),
-                 "checkout": ({"-b", "-B", "--orphan"}, "bB", "dfmqtl")}
-
-
-def created_branch(g):
-    """(name, may_track) for a `git switch -c|-C|--orphan <name>` / `git checkout -b|-B|--orphan
-    <name>` whose name is static, else None. may_track: a start point or --track was given, so
-    the new branch may have an upstream (and a bare push may go there)."""
-    spec = SWITCH_CREATE.get(g.sub)
-    if spec is None:
-        return None
-    longs, creators, plain = spec
-    a = g.args
-    for k, w in enumerate(a):
-        if w.dynamic:
-            return None
-        v = w.value
-        if v == "--":
-            return None
-        name = rest = None
-        if v in longs or (len(v) > 2 and v[0] == "-" and v[1] != "-" and v[-1] in creators
-                          and all(ch in plain for ch in v[1:-1])):
-            if k + 1 >= len(a) or a[k + 1].dynamic or a[k + 1].value.startswith("-"):
-                return None
-            name, rest = a[k + 1].value, a[k + 2:]
-        else:
-            for o in longs:
-                if o.startswith("--") and v.startswith(o + "="):
-                    name, rest = v.split("=", 1)[1], a[k + 1:]
-        if name is not None:
-            if not name:
-                return None
-            track = any(not x.dynamic and (x.value in ("-t", "--track")
-                                           or x.value.startswith("--track="))
-                        for x in a[:k] + rest)
-            starts = [x for x in rest if x.dynamic or not x.value.startswith("-")]
-            return name, bool(track or starts)
-    return None
-
 
 class Inv(object):
     def __init__(self, name, args, seg):
@@ -109,7 +75,7 @@ class Inv(object):
         self.prefixes = []
 
 
-class Analyzer(Indirection, SelfProtection, RuleChecks, Findings):
+class Analyzer(DefaultBranch, ScriptFiles, Indirection, SelfProtection, RuleChecks, Findings):
     def __init__(self, ctx):
         self.ctx = ctx
         self.findings = []
@@ -193,12 +159,16 @@ class Analyzer(Indirection, SelfProtection, RuleChecks, Findings):
         cmd = argv[0]
         if STATIC_VAR_ALONE_RE.match(cmd.raw):
             # `$HOME` as the whole command name: whatever it holds is the command
-            self.run_opaque_name(seg) or self.opaque("the command name is computed at run time", seg.text)
+            self.unwire_text(seg.text) or self.run_opaque_name(seg) or \
+                self.opaque("the command name is computed at run time", seg.text)
             return None
+        # a path as the command name (`./x.sh`, `scripts/gen`, `/tmp/x`): the file itself runs
+        path_cmd = cmd if ("/" in cmd.value.replace("\\", "/") and not cmd.glob) else None
         if cmd.dynamic:
             base = static_basename(cmd)
             if base is None:
-                self.run_opaque_name(seg) or self.opaque("the command name is computed at run time", seg.text)
+                self.unwire_text(seg.text) or self.run_opaque_name(seg) or \
+                    self.opaque("the command name is computed at run time", seg.text)
                 return None
             cmd = static_word(base)
         name = cmd_name(cmd.value)
@@ -206,6 +176,7 @@ class Analyzer(Indirection, SelfProtection, RuleChecks, Findings):
         inv = Inv(name, args, seg)
         inv.prefixes = prefixes
         self.run_guard(inv, assigns, seg)
+        self.guard_unwire(inv, seg)
 
         if name == "git":
             g = self.expand_git(args, state, depth)
@@ -226,7 +197,10 @@ class Analyzer(Indirection, SelfProtection, RuleChecks, Findings):
         if inv.git and inv.git.sub == "push":
             self.eval_push(inv, state, here_unknown)
         self.match_config(inv, state, here_unknown)
+        self.default_floor(inv, state, seg_unknown)
         self.indirection(inv, seg, prev, prev_inv, state, depth)
+        if path_cmd is not None:
+            self.judge_script(path_cmd, state, depth, None, "`%s`" % short(path_cmd.raw, 60))
         self.protect(inv, state, seg_unknown)
         self.update_state(inv, seg, state, assigns, prev, seg_unknown)
         return inv
@@ -306,6 +280,7 @@ class Analyzer(Indirection, SelfProtection, RuleChecks, Findings):
                 state.cwd = os.path.realpath(target)
                 state.cwd_known = True
                 state.branch = None
+                state.switched = None
             else:
                 state.cwd_known = False
             return
@@ -325,18 +300,54 @@ class Analyzer(Indirection, SelfProtection, RuleChecks, Findings):
                 state.sticky = True
             sub = g.sub
             made = created_branch(g) if sub in ("switch", "checkout") else None
+            if sub in ("switch", "checkout") and not made and not g.relocated and not seg_unknown \
+                    and state.cwd_known:
+                self.track_switch(g, seg, state, prev)
             if (made and seg.sep == "&&" and not g.relocated and not seg_unknown
                     and state.cwd_known and (prev is None or prev.sep != "||")):
                 # `git switch -c feat && …`: the rest of the chain only runs once HEAD is on
                 # `feat`. Not after `;` (a failed switch leaves HEAD where it was) nor after
                 # `a || git switch -c x` (the switch may not run at all).
                 state.branch = (state.cwd, made[0], made[1])
+                state.switched = None
+            elif made and state.switched is not None and state.switched[0] == state.cwd:
+                state.switched = (state.cwd, state.switched[1] | {made[0]})
+                state.sticky = True
             elif sub in ("switch", "bisect"):
                 state.sticky = True
             elif sub == "checkout" and not any(w.value == "--" for w in g.args):
                 state.sticky = True
             elif sub == "branch" and (flag_names(g.args) & {"-m", "-M", "--move"}):
                 state.sticky = True
+
+    def track_switch(self, g, seg, state, prev):
+        """`git checkout <b>` / `git switch <b>`: the rest of the chain may be on <b> — the default
+        branch floor (defaultbranch.py) needs to know. Only after `&&` is it surely <b>."""
+        a = g.args
+        if g.sub == "checkout" and any(not w.dynamic and w.value == "--" for w in a):
+            return                                # `git checkout [<rev>] -- <paths>`: files only
+        fl = flag_names(a)
+        pos = positional_words(a, {"--conflict", "--pathspec-from-file"})
+        if fl & {"--detach", "-d"} if g.sub == "switch" else fl & {"--detach"}:
+            target = None                         # detached: no branch moves with HEAD
+        elif not pos:
+            return
+        elif pos[0].dynamic or pos[0].value in ("-", "@{-1}"):
+            target = "?"
+        elif g.sub == "checkout" and self.pathish(pos[0], state):
+            return
+        else:
+            target = pos[0].value
+        if seg.sep == "&&" and (prev is None or prev.sep != "||"):
+            names = {target}
+        else:
+            before = (state.switched[1] if state.switched is not None and state.switched[0] == state.cwd
+                      else {self.ctx.current_branch(state.cwd)})
+            names = {target} | set(before)
+        if "?" in names:
+            names.discard("?")
+            names |= set(self.ctx.defaults())     # `git checkout -` may go back to it
+        state.switched = (state.cwd, names)
 
     def classify_dynamic_dir(self, w, state):
         t = w.raw

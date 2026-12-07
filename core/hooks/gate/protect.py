@@ -17,6 +17,7 @@ from .shell import DYN, is_flag_word, static_word
 from .config import git_top_and_common
 from .patterns import flag_names
 from .context import CORE_TAIL_RE, CORE_TEXT_RE
+from .findings import short
 
 
 PROTECTED_HINT_RE = re.compile(r"(^|/)\.claude(/|$)|gate-config\.json|preflight\.ok|"
@@ -36,6 +37,46 @@ DLX = {"pnpm", "yarn", "bun"}
 PROTECTED_BASENAMES = {"gate-config.json", "preflight.ok", "settings.json", "settings.local.json", "profile.json",
                       "cohorte-gate.py", "pipeline.json", ".claude", ".cohorte", "hooks", "~", "",
                       ".", ".."}
+
+
+def cohorte_cli_args(inv, strict=False):
+    """The arguments after the `cohorte` CLI when this invocation runs it — by name (`cohorte`, `/usr/local/bin/
+    cohorte`), through a package runner (`npx -y cohorte@4`, `pnpm dlx cohorte`, `npm exec cohorte --`, `bunx`) or
+    as `node …/bin/cli.js` — else None. `strict`: a `node …/bin/cli.js` counts only when its path says cohorte
+    (`node_modules/cohorte/bin/cli.js`) or its package.json is cohorte's: other projects have a bin/cli.js too."""
+    name = inv.name
+    vals = [w.value for w in inv.args]
+    if name == "cohorte":
+        return vals
+    if name in ("node", "nodejs", "bun"):
+        script = [w for w in inv.args if not is_flag_word(w)]
+        if not script:
+            return None
+        v = script[0].value.replace("\\", "/")
+        k = vals.index(script[0].value) if script[0].value in vals else 0
+        if os.path.basename(v) == "cohorte":
+            return vals[k + 1:]
+        if v.endswith("bin/cli.js") or v.endswith("bin/flow.js"):
+            if not strict or "cohorte" in v.lower() or _package_is_cohorte(v):
+                return vals[k + 1:]
+        return None
+    if name in RUNNERS or (name in DLX and vals[:1] in (["dlx"], ["exec"], ["x"])) or \
+            (name == "npm" and vals[:1] in (["exec"], ["x"])):
+        for k, v in enumerate(vals):
+            if re.match(r"^cohorte(@\S*)?$", v):
+                rest = vals[k + 1:]
+                return rest[1:] if rest[:1] == ["--"] else rest
+    return None
+
+
+def _package_is_cohorte(script):
+    """Is `<dir>/../package.json` (for `<dir>/bin/cli.js`) the cohorte package?"""
+    try:
+        pj = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(expand_home(script)))), "package.json")
+        with open(pj, "r", encoding="utf-8") as fh:
+            return '"name": "cohorte"' in fh.read(4096).replace('"name":"cohorte"', '"name": "cohorte"')
+    except Exception:
+        return False
 
 
 def suspicious(tail, raw):
@@ -323,18 +364,7 @@ class SelfProtection(object):
             self.deny("an agent of a cohorte run may not drive a pseudo-terminal (`%s`) — a person's decisions "
                       "are typed at a real one" % name)
             return
-        vals = [w.value for w in args]
-        rest = None
-        if name == "cohorte":
-            rest = vals
-        elif name in ("node", "nodejs", "bun") and vals and (vals[0].endswith("bin/cli.js") or vals[0].endswith("bin/flow.js")
-                                                              or os.path.basename(vals[0]) == "cohorte"):
-            rest = vals[1:]
-        elif name in RUNNERS or (name in DLX and vals[:1] in (["dlx"], ["exec"], ["x"])) or (name == "npm" and vals[:1] in (["exec"], ["x"])):
-            for k, v in enumerate(vals):
-                if re.match(r"^cohorte(@\S*)?$", v):
-                    rest = vals[k + 1:]
-                    break
+        rest = cohorte_cli_args(inv)
         if rest is None:
             return
         pos = [v for v in rest if not v.startswith("-")]
@@ -345,6 +375,40 @@ class SelfProtection(object):
             self.deny("an agent of a cohorte run may read the company flow (`cohorte ticket list|show`, "
                       "`cohorte autopilot <id> --status`), never move it (`cohorte %s`) — say what you need in your "
                       "answer: the developer decides" % verb)
+
+    def guard_unwire(self, inv, seg):
+        """`cohorte uninstall` (global or `--project`) and `<core>/lib/project.js unsync` remove the gate's hook,
+        its pointer or the machine-wide core: every check written above would go with them. Never an agent's call
+        — in any project, any permission mode, the lead's or a subagent's. A person runs it at their own terminal
+        (or as a `!` command in Claude Code, which no hook sees)."""
+        rest = cohorte_cli_args(inv, strict=True)
+        verb = None
+        if rest is not None:
+            pos = [v for v in rest if not v.startswith("-")]
+            if pos and pos[0] == "uninstall":
+                verb = "cohorte uninstall" + (" --project" if "--project" in rest else "")
+        elif inv.name in ("node", "nodejs", "bun"):
+            vals = [w for w in inv.args if not is_flag_word(w)]
+            if vals and vals[0].value.replace("\\", "/").split("/")[-1] in ("project.js", "project") \
+                    and any(not w.dynamic and w.value == "unsync" for w in vals[1:]):
+                verb = "node <core>/lib/project.js unsync"
+        if verb:
+            self.deny("`%s` removes the Cohorte gate's wiring (its hook, its pointer or the machine-wide core) — "
+                      "an agent never runs it, in any mode. The developer runs it at their own terminal (or as a "
+                      "`! %s` command, which no hook sees) when they mean to unwire the project"
+                      % (short(seg.text, 80), verb))
+
+    UNWIRE_TEXT_RE = re.compile(r"(^|\s)unsync(\s|$)|(^|\s)uninstall\s+(\S+\s+)*--project\b|\bunsync\s*\(")
+
+    def unwire_text(self, text):
+        """Text the gate can't walk (a command name computed at run time, inline code) that would unwire the
+        project: `$C uninstall --project .`, `require(…project.js).unsync('.')`. Denied, not asked."""
+        if self.UNWIRE_TEXT_RE.search(text):
+            self.deny("`%s` looks like `cohorte uninstall --project` / `project.js unsync`, which remove the Cohorte "
+                      "gate's wiring — an agent never runs it; the developer does, at their own terminal"
+                      % short(text, 80))
+            return True
+        return False
 
     def run_opaque_name(self, seg):
         """Inside a cohorte run, a command whose name is computed at run time (`$c take x`, `$(which cohorte) …`)
