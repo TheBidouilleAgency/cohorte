@@ -209,3 +209,17 @@ parked · `4` another process drives the feature · `5` a person's decision, ref
 Merging (cohorte opens the PR; you merge on the host, or press **Merge** in the dashboard), every
 permission the project's gate asks, every `behavior`/`contract`/`security`/`cost`/`irreversible`
 decision, and every rule that enters `PIPELINE.md`.
+
+## Seen in Hameau (optional)
+
+[Hameau](https://github.com/TheBidouilleAgency/hameau) is a local daemon that shows every Claude Code session of a
+machine. cohorte does not need it and imports none of its code; when it is there, cohorte tells it what its sessions
+are, through Hameau's public declaration protocol:
+
+- every session cohorte launches carries `HAMEAU_TEAM=cohorte`, `HAMEAU_MISSION=<ticket> · <title>` and
+  `HAMEAU_CONTROL` — `piloted` for an autopilot stage (cohorte answers or parks its questions), `observed` for a
+  conversation a person answers (the PO, the lead);
+- when a feature changes stage or checkpoint, cohorte runs `hameau mission --session <id> --title … --status …
+  [--link <PR>]` — only if a `hameau` command is on your `PATH`, without waiting for it, and never failing because of it.
+
+`COHORTE_HAMEAU=0` turns both off.

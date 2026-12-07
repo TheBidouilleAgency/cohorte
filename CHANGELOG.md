@@ -47,6 +47,11 @@ core reliable, gives other tools a contract they can read, and closes the gate's
   flow verb now prints a `cohorte.error/1` document on stdout.
 - `cohorte --help` lists every flow verb (`adopt`, `new-project` and `take-over` were missing) and exit code 5.
 
+- **Seen in Hameau, if you use it.** Sessions cohorte launches declare themselves to
+  [Hameau](https://github.com/TheBidouilleAgency/hameau) (team `cohorte`, the ticket as mission, autopilot stages
+  as piloted), and each stage or checkpoint change updates the mission's status — only when a `hameau` command is
+  on your `PATH`, never waited for, never an error. Nothing changes without it; `COHORTE_HAMEAU=0` turns it off.
+
 ## 4.2.0 — 2026-11-24
 
 **The company flow from the terminal.** Everything `cohorte ui` does can now be done from a Claude Code

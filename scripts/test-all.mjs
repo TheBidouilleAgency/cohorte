@@ -110,6 +110,7 @@ protect.add(bait);
 Object.assign(env, {
   HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: bait,
   COHORTE_NO_VERSION_CHECK: "1",
+  COHORTE_HAMEAU: "0", // never declare to a real Hameau daemon from a test; the flow suites use a fake one
   COHORTE_TEST_PROTECT: JSON.stringify([...protect]),
   COHORTE_TEST_TRIPWIRE: tripwire,
   NODE_OPTIONS: [process.env.NODE_OPTIONS || "", `--require=${/\s/.test(guard) ? JSON.stringify(guard) : guard}`].join(" ").trim(),
