@@ -72,6 +72,10 @@ core reliable, gives other tools a contract they can read, and closes the gate's
 - New guide page, [Where a feature starts](docs/guide/where-to-start.md): `/cohorte-intake` → `/cohorte-brainstorm`
   → `/cohorte-spec` when you ask, `/cohorte-po` → `/cohorte-lead` when someone else asks.
 
+- **`--panel` is deprecated** (on `specs`, `doctor`, `metrics`) and goes in 5.0: its only reader, the
+  `francois-plugin-cohorte` extension, is retired — Francois reads cohorte natively (`--json`, `cohorte watch`).
+  It still works and prints a warning on stderr.
+
 ## 4.2.0 — 2026-11-24
 
 **The company flow from the terminal.** Everything `cohorte ui` does can now be done from a Claude Code

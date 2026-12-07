@@ -184,29 +184,14 @@ cohorte doctor             # the /cohorte-doctor checks — exits 1 when any che
 cohorte metrics --days=30  # cost + runtime per command, from Claude Code's transcripts
 ```
 
-`doctor`'s exit code is what makes it a CI step, and the three of them are what the Francois
-extension below renders.
-
 `doctor`'s exit code makes it a CI step as-is. Add `--porcelain` for one record per line with
 `U+001F` between fields (a spec title with a space in it never misaligns a column), or `--json`
-for the native document. Both read through `lib/`, so every consumer — the CLI, a Francois
-panel — answers from one implementation and the repo never gets two verdicts.
+for the native document — versioned, described in [JSON outputs](docs/reference/json.md). Both read
+through `lib/`, so every consumer answers from one implementation and the repo never gets two verdicts.
+[Francois](https://github.com/antoine-gmnz/francois) reads cohorte natively through `--json` and `cohorte watch`.
 
-`--panel` — on `specs`, `doctor` and `metrics` — emits the payload shape a
-[Francois](https://github.com/antoine-gmnz/francois) extension panel expects. It is the one
-Francois-aware surface in the package, and it exists for
-[**francois-plugin-cohorte**](https://github.com/TheBidouilleAgency/francois-plugin-cohorte): a
-manifest-only extension that renders the spec board, the doctor report and the 30-day cost as
-three panels beside your sessions.
-
-A Francois extension may only spawn a **bare binary name resolved on `PATH`** — never `npx`,
-never a shell, never an absolute path. So this one needs the global install, and nothing else
-will do:
-
-```sh
-npm i -g cohorte
-francois ext install TheBidouilleAgency/francois-plugin-cohorte
-```
+`--panel` (on `specs`, `doctor`, `metrics`) is **deprecated** and goes in 5.0: it fed the
+`francois-plugin-cohorte` extension, which is retired now that Francois reads cohorte natively.
 
 ## Releasing (maintainers)
 
