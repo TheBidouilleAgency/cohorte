@@ -193,7 +193,12 @@ for (const path of [...allDocs, ...readdirSync(join(root, "core/workflows")).map
     ["`FAIL` ⇒ **refuse**", "must block on a FAIL verify verdict"],
     ["not verified at runtime", "must ask the human when verify is absent/SKIPPED/stale"],
     ["verify-run.sh rollback-check", "must refuse a `migrations: true` spec whose ## Rollback is empty"],
+    ["<core>/pipeline/scripts/ship-check.sh $ARGUMENTS --json", "must run ship-check.sh (the conditions, in code — 4.3.0)"],
+    ["**exit 1** ⇒ **refuse.**", "must stop when ship-check fails"],
   ]) if (!ship.includes(needle)) fail("core/commands/cohorte-ship.md", why);
+  const rel = read("core/agents/cohorte-release.md").replace(/\s+/g, " ");
+  if (!rel.includes("<core>/pipeline/scripts/ship-check.sh <id>") || !rel.includes("stop on a failure"))
+    fail("core/agents/cohorte-release.md", "must run ship-check.sh before committing and stop on a failure");
 }
 
 // ── /cohorte-verify and /cohorte-revert: the script owns processes and databases (3.1.0) ──

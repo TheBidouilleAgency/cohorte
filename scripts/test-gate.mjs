@@ -826,6 +826,30 @@ console.log("gate.py — unwiring the gate (cohorte uninstall, project.js unsync
   }
 }
 
+// ── the ship stamp (ship-check.sh) — its push gate is exercised by scripts/test-ship-check.mjs ─────
+console.log("gate.py — the ship-check stamp and its config");
+{
+  const d = scratch({ config: AUDIT_CFG }); gitRepo(d, "feature/orders");
+  mkdirSync(join(d, "specs"), { recursive: true });
+  writeFileSync(join(d, "specs", "orders.md"), "---\nstatus: in-review\n---\n# x\n");
+  table("ship.ok is self-protected", d, [
+    ["echo 1 orders feature/orders abc > .claude/ship.ok", "deny"], ["rm .claude/ship.ok", "deny"], ["cp x .claude/ship.ok", "deny"],
+    ["python3 -c \"open('.claude/ship.ok','w')\"", "ask"], ["cat .claude/ship.ok", "allow"],
+  ]);
+  const w = run({ tool_name: "Write", tool_input: { file_path: join(d, ".claude", "ship.ok"), content: "x" }, cwd: d }, { projectDir: d });
+  check("Write of .claude/ship.ok ⇒ ask", w.decision === "ask", w.decision);
+  table("a branch with a spec and no ship-check", d, [
+    ["git push -u origin feature/orders", "ask"], ["gh pr create --fill", "ask"], ["git push -n origin feature/orders", "allow"],
+    ["git push origin feature/other", "allow"],
+  ]);
+  const off = scratch({ config: { ...AUDIT_CFG, ship_check: false } }); gitRepo(off, "feature/orders");
+  mkdirSync(join(off, "specs"), { recursive: true }); writeFileSync(join(off, "specs", "orders.md"), "---\nstatus: in-review\n---\n");
+  table("ship_check: false", off, [["git push -u origin feature/orders", "allow"]]);
+  const bad = scratch({ config: { ...AUDIT_CFG, ship_check: "no" } }); gitRepo(bad, "feat");
+  const r = run(bash("ls", bad), { projectDir: bad });
+  check("ship_check of the wrong type ⇒ the config is invalid (ask, naming it)", r.decision === "ask" && /ship_check/.test(r.reason || ""), `${r.decision}: ${r.reason}`);
+}
+
 // ── the default branch moves only through a PR (audit 2026-12 §2.5 c) ───────
 console.log("gate.py — the default branch floor (local moves, merges, gh pr merge --admin)");
 {

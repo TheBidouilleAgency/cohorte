@@ -47,7 +47,7 @@ class Ctx(object):
         self.errors = []
         self.config_found = False
         merged = {"deny": [], "ask": [], "ask_on_default_branch": [], "default_branches": [],
-                  "preflight": None}
+                  "preflight": None, "ship_check": True}
         for r in self.roots:
             for sub in (".claude", ".cohorte"):
                 p = os.path.join(r, sub, "gate-config.json")
@@ -73,6 +73,8 @@ class Ctx(object):
                             merged[k].append(pat)
                 if cfg["default_branch"] and cfg["default_branch"] not in merged["default_branches"]:
                     merged["default_branches"].append(cfg["default_branch"])
+                if cfg["ship_check"] is False:
+                    merged["ship_check"] = False
                 if merged["preflight"] is None and cfg["preflight"] is not None:
                     merged["preflight"] = cfg["preflight"]
         self.cfg = merged
@@ -108,6 +110,7 @@ class Ctx(object):
 
         for r in self.roots:
             for rel in ((".claude", "gate-config.json"), (".claude", "preflight.ok"),
+                        (".claude", "ship.ok"),
                         (".claude", "settings.json"), (".claude", "settings.local.json"),
                         (".claude", "hooks", "cohorte-gate.py"), (".cohorte", "gate-config.json"),
                         # profile.json drives ownership enforcement: as protected as the config.

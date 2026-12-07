@@ -19,7 +19,7 @@ model — their value is the conversation.
 | `/cohorte-fix <id>` | sonnet | Apply a report; re-dispatch only the surfaces with findings. |
 | `/cohorte-fleet plan\|status\|sync` | sonnet | Several features in parallel: overlap matrix, merge order, one worktree each, post-merge rebase sweep. |
 | `/cohorte-verify <id>` | sonnet | Run the app: migrations (+ down-then-up), dev server + ready probe, smoke/e2e, screenshots; ticks only evidenced `· runtime` DoD items; `verify.json`. |
-| `/cohorte-ship <id>` | sonnet | Verdict-file + freshness + DoD gates, human confirm, release agent, CI watch, `merged` reconcile, teardown. |
+| `/cohorte-ship <id>` | sonnet | `ship-check.sh` (verdict, freshness, readiness, preflight, runtime, DoD), human confirm, release agent, CI watch, `merged` reconcile, teardown. |
 | `/cohorte-revert <id>` | sonnet | Revert a merged feature as a branch + PR; its down migration only on a dev DB. Never pushes the default branch. |
 | `/cohorte-audit [target]` | sonnet | Mechanical gates + convention/TDD audit → prioritized backlog. |
 | `/cohorte-refactor <domain…>` | sonnet | Apply the backlog per domain via the surface implementers, TDD-first; freeze the round as a `kind: refactor` spec for review → ship. |
@@ -279,15 +279,19 @@ evidence, the tree digest) and `.verify.md`; ticks a DoD line only when it carri
 
 ## `/cohorte-ship <id>`
 
-Pre-flight: `specs/reports/<id>.verdict.json` must say `SHIP` with no unreviewed surface and no
-HIGH/MEDIUM left; **freshness gate** (recompute the digest — mismatch ⇒
+Pre-flight: one call to [`ship-check.sh <id> --json`](scripts.md#ship-checksh--the-ship-conditions-in-code)
+checks every condition below from the files (exit 1 refuses, exit 3 asks the human, who may confirm the
+runtime and DoD questions) and stamps `.claude/ship.ok` for the gate.
+`specs/reports/<id>.verdict.json` must say `SHIP` with no unreviewed surface and no
+HIGH/MEDIUM left, and readiness and the preflight stamp must match; **freshness gate** (recompute the digest — mismatch ⇒
 refuse, re-review); a `migrations: true` spec with an empty `## Rollback` is refused; the
 **runtime gate** — a `FAIL` `verify.json` blocks, an absent / `SKIPPED` / stale one asks "not
 verified at runtime — ship anyway?" (silent when the profile has no runtime commands); DoD
 verification (open boxes need explicit human override); human
 confirmation. Then: spec → `status: shipped` *before* dispatch, the **release note** when
 `release_notes.enabled` (the lead writes it — bump level is project policy — so it lands in the
-release commit, not a follow-up), `cohorte-release` agent (conventional commits, plain push, PR via `gh` or
+release commit, not a follow-up), `cohorte-release` agent (re-runs `ship-check.sh` and stops on a failure,
+conventional commits, plain push, PR via `gh` or
 compare URL + drafted body), kanban → Shipped with the PR number,
 CI watch, and — after the confirmed merge — the worktree teardown proposal.
 

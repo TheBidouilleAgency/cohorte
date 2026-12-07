@@ -40,20 +40,26 @@ committing, pushing, and opening the PR. You do **not** write features.
 
 1. Sanity-check: `git status`, `git diff --stat`. Confirm you're on the feature branch (not the default
    branch). Confirm no `.env`/secret files staged. Before committing, run `git config user.email`: empty, or a hostname-looking address (`…@<host>.local`/`.lan`, no dot in the domain) ⇒ stop and report it with the fix `git config user.name "<name>" && git config user.email "<email>"` — never invent or set an identity yourself.
-2. Stage the feature changes and write **conventional commit(s)**: `feat(<scope>): …` / `fix(<scope>): …`,
+2. **Run the ship check, and stop on a failure:** `<core>/pipeline/scripts/ship-check.sh <id>` — with
+   exactly the `--confirmed …` list the lead's dispatch names, never one of your own. Non-zero ⇒ do not
+   commit, push or open anything: report its output verbatim (exit 1: a condition fails; exit 3: a
+   question for the human the lead did not relay) and stop. Exit 0 wrote `.claude/ship.ok`, which the
+   gate checks against what you push — so commit **everything** in the tree (step 3): code left
+   uncommitted, or edited after the check, makes the push ask (and be refused unattended).
+3. Stage the feature changes and write **conventional commit(s)**: `feat(<scope>): …` / `fix(<scope>): …`,
    body summarizing what shipped, referencing `feature_id`. Scope from the domain. A spec whose
    front-matter carries `kind: patch` is a bug fix — `fix(<scope>): …`, and the body states the
    symptom it stops, not the code it changed. A `kind: refactor` spec is `refactor(<scope>): …`, and
    the body names the backlog items it cleared. End the commit body with:
    `Co-Authored-By: Claude <noreply@anthropic.com>`
-3. `git push -u origin <branch>` (plain push, no force).
-4. Open the PR against `vcs.default_branch`:
+4. `git push -u origin <branch>` (plain push, no force).
+5. Open the PR against `vcs.default_branch`:
    - `vcs.host: github` and `gh` available → `gh pr create --base <default_branch> --head <branch>` with a
      title + body filled from `<core>/templates/pr-body.md`.
    - Otherwise (no `gh`, or `host: gitlab/none`) → do NOT fail: push, then emit the compare URL
      (`https://github.com/<vcs.remote>/compare/<default_branch>...<branch>?expand=1`, or the host's
      equivalent) and print the drafted PR title + body for the human to open.
-5. Report the commit SHA(s), pushed branch, and PR URL (or compare URL + drafted body).
+6. Report the commit SHA(s), pushed branch, and PR URL (or compare URL + drafted body).
 
 ## Your return
 

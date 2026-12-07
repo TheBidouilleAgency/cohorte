@@ -35,44 +35,47 @@ not github ⇒ ask the human what happened to the PR):
 
 ## 1. Pre-flight (confirm before doing anything irreversible)
 
-- **The review gate — read `specs/reports/$ARGUMENTS.verdict.json`, never the chat.** It is the review's
-  machine contract (`/cohorte-review` §3). Ship only when ALL hold, and name the first that fails:
-  - `verdict` is `SHIP` and there is no `aborted` key (a preflight-red or empty-diff run certifies
-    nothing);
-  - `unreviewed` is `[]` (a dead reviewer read nothing);
-  - `severity.HIGH` and `severity.MEDIUM` are both `0` — a SHIP that still carries them is not a
-    clean bill (route: `/cohorte-fix $ARGUMENTS`, or the human explicitly parks MEDIUMs through
-    `/cohorte-review`'s park step, which rewrites this file);
-  - the spec front-matter carries `reviewed_base` **and** `reviewed_digest` — the review writes the
-    stamp only on a clean bill, so a SHIP without it is a review that did not certify this code.
-  File absent ⇒ no review ran on this checkout: stop, `/cohorte-review $ARGUMENTS`. **Only when
-  `verdict.json` is absent AND the spec carries no stamp AND predates the gate** (a legacy spec from
-  before the verdict file existed) may the human confirm shipping on their own word — ask, and say
-  that nothing certified it.
-- **Freshness gate** — the reviewed code must be exactly what ships. Recompute
-  `<core>/pipeline/scripts/feature-diff.sh --base <reviewed_base> --digest` (the same script that
-  wrote the stamp — untracked files included, `specs/` + `.claude/` excluded; a bare `git diff`
-  would miss every new file) and compare to `reviewed_digest`. **Match** ⇒ source unchanged since
-  the SHIP verdict, proceed. **Mismatch** (or a non-zero exit) ⇒ source (or the contract) was edited
-  after review — the verdict is **stale**: stop and tell the human to re-run
-  `/cohorte-review $ARGUMENTS`. A stamp written before `feature-diff.sh` existed was computed without
-  untracked files and will mismatch once — the re-review re-stamps it.
-- **Migrations need a way back.** `<core>/pipeline/scripts/verify-run.sh rollback-check specs/$ARGUMENTS.md`
-  — exit 1 (`migrations: true` with an empty `## Rollback`) ⇒ **refuse**: back to `/cohorte-spec` to
-  fill it. No human override: a migration nobody can undo is decided before ship, not at it.
-- **Runtime gate** (`<core>/pipeline/schema/verify.md` §Ship). Not configured — `verify.enabled: false`, or
-  none of `commands.smoke`/`commands.e2e`/`commands.dev`+`commands.dev_ready` (and no `migrations: true`
-  with a `commands.migrate`) ⇒ skip silently. Otherwise read `specs/reports/$ARGUMENTS.verify.json`:
-  - `verdict` `FAIL` ⇒ **refuse**, stale or not, naming the failing checks: `/cohorte-fix`, then
-    `/cohorte-review` and `/cohorte-verify` again. Only a newer run clears it.
-  - `PASS` and its `digest` equals the spec's `reviewed_digest` ⇒ proceed silently.
-  - Absent, `SKIPPED`, or a `PASS` whose `digest` differs ⇒ ask: **"not verified at runtime — ship
-    anyway?"** (say which case, and that `/cohorte-verify $ARGUMENTS` would settle it). Ship only on yes.
-- **DoD gate (verify, don't tick — `/cohorte-review` owns the ticking, `/cohorte-verify` the
-  `· runtime` items).** Read `specs/$ARGUMENTS.md`
-  §`Acceptance criteria / DoD`; if any item is still `- [ ]`, list the open ones and ask the human to
-  confirm shipping anyway (they may be deferred on purpose — e.g. a UI item on a backend-only feature).
-  All `- [x]` ⇒ proceed silently.
+- **Run the ship check — code, not this prose, decides.** One call, from the feature's checkout:
+  `<core>/pipeline/scripts/ship-check.sh $ARGUMENTS --json` (`schema: cohorte.ship-check/1`). It reads
+  every condition below from the files and prints one `checks[]` entry per condition
+  (`pass` · `fail` · `confirm` · `skip`):
+  - **exit 1** ⇒ **refuse.** Relay each `missing[]` line verbatim, with its route (`/cohorte-fix`,
+    `/cohorte-review`, `/cohorte-verify`, `/cohorte-spec`), and stop. No human override here: a red
+    condition is fixed, not waived.
+  - **exit 3** ⇒ only questions for the human are left (`confirm`: `verify`, `dod`). Ask each one as
+    written below; on an explicit yes to all, re-run with `--confirmed <the names>` (e.g.
+    `--confirmed verify,dod`) and continue only on exit 0. A no ⇒ stop. Never pass `--confirmed` for a
+    question the human did not answer yes to in this session.
+  - **exit 0** ⇒ every condition holds; it wrote `.claude/ship.ok`, the stamp the gate checks before
+    the release agent's `git push` / `gh pr create` (a push of code that differs from what passed is
+    asked, and refused unattended).
+  - script absent (older core) ⇒ stop: `cohorte update`. Never apply the conditions by hand instead.
+
+  What it checks, so you can explain a refusal (it is the contract `/cohorte-review` and
+  `/cohorte-verify` write):
+  - **The review gate** — `specs/reports/$ARGUMENTS.verdict.json`, never the chat: `verdict` is
+    `SHIP` with no `aborted` key; `unreviewed` is `[]`; `severity.HIGH` and `severity.MEDIUM` are both
+    `0` (route: `/cohorte-fix $ARGUMENTS`, or the human parks MEDIUMs through `/cohorte-review`'s park
+    step, which rewrites this file); the spec front-matter carries `reviewed_base` **and**
+    `reviewed_digest`. A legacy spec — `verdict.json` is absent AND the spec carries no stamp AND
+    predates the gate — fails the check: the human may still decide to ship it on their own word, and
+    then they confirm the push the gate asks them about (an unattended run cannot ship it).
+  - **Freshness** — `<core>/pipeline/scripts/feature-diff.sh --base <reviewed_base> --digest` (untracked
+    files included, `specs/` + `.claude/` and the release note excluded) equals `reviewed_digest`;
+    otherwise the verdict is **stale**: `/cohorte-review $ARGUMENTS`.
+  - **Readiness and preflight** — `specs/reports/$ARGUMENTS.readiness.json` is `READY` or
+    `RESERVATIONS` (not for `kind: refactor`), and `.claude/preflight.ok` carries this tree's digest.
+  - **Migrations need a way back** — `<core>/pipeline/scripts/verify-run.sh rollback-check
+    specs/$ARGUMENTS.md` (`migrations: true` with an empty `## Rollback` ⇒ back to `/cohorte-spec`).
+  - **Runtime gate** (`<core>/pipeline/schema/verify.md` §Ship), only when configured:
+    `specs/reports/$ARGUMENTS.verify.json` `FAIL` ⇒ **refuse**, stale or not; a `PASS` whose `digest`
+    equals `reviewed_digest` passes; absent, `SKIPPED` or a stale `PASS` ⇒ `confirm`: ask **"not
+    verified at runtime — ship anyway?"** (say which case, and that `/cohorte-verify $ARGUMENTS` would
+    settle it).
+  - **DoD** — every `- [ ]` under §`Acceptance criteria / DoD` ticked, else `confirm`: list the open
+    ones and ask the human to confirm shipping anyway (they may be deferred on purpose). Verify, don't
+    tick — `/cohorte-review` owns the ticking, `/cohorte-verify` the `· runtime` items.
+  - **Branch** — HEAD is `<prefix>$ARGUMENTS` (below), never the default branch.
 - Show `git status` + `<core>/pipeline/scripts/feature-diff.sh --default <default_branch> --numstat`
   (what ships, new files included); confirm the branch is `<prefix>$ARGUMENTS`, where `<prefix>`
   is `vcs.patch_branch_prefix` (falling back to `fix/` on a profile that predates the key) when the
@@ -122,7 +125,9 @@ See `<core>/pipeline/schema/release-notes.md`.
 
 Spawn one agent (`subagent_type: cohorte-release`):
 "Release feature `$ARGUMENTS` on branch
-`<the branch §1 resolved>`. Read `.claude/profile.json` `vcs` first. Spec: `specs/$ARGUMENTS.md` (already
+`<the branch §1 resolved>`. Before committing, run `<core>/pipeline/scripts/ship-check.sh $ARGUMENTS
+<the --confirmed list §1 used, if any>` and stop on a non-zero exit, relaying it (§2/§2b changed the
+tree, so the stamp is re-made here). Read `.claude/profile.json` `vcs` first. Spec: `specs/$ARGUMENTS.md` (already
 `status: shipped` — stage it). Write conventional commit(s), push (no force), open the PR (use `gh` if
 `host: github` + available; else emit the compare URL + drafted PR body from `<core>/templates/pr-body.md`).
 Stage **all** the feature's changes including `specs/$ARGUMENTS.md` and, if `release_notes.enabled`, the
