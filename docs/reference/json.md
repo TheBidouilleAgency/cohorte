@@ -84,7 +84,9 @@ and prints one JSON line per change, flushed as it goes:
 
 Every line has `schema`, `type`, `at` and (but `hello`) `project` (`id`, `root`). `--project PATH` watches one
 project (the default: the repo you are in); `--all` every registered project. `--once` prints `hello` and exits.
-SIGINT / SIGTERM or a closed pipe end it, exit 0. Without `--json` the same events are printed one per line for a person.
+SIGINT / SIGTERM or a closed pipe end it, exit 0. `watch` samples the state: a state that lasts less than
+`--interval` (a stage that fails at once, a checkpoint closed within the same second) may not show — the next line
+says where things are now, and `hello` / `ticket show --json` give the whole state at any time. Without `--json` the same events are printed one per line for a person.
 
 ## Pause, cancel, resume
 

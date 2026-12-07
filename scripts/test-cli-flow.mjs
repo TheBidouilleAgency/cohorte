@@ -412,6 +412,8 @@ try {
     check("pause on a feature with no autopilot → exit 1", cli(["autopilot", "second-export", "--pause"]).code === 1);
     const tk = cli(["take", W, "--json"]);
     check("take → CP1", tk.code === 2, tk.err);
+    // watch samples the state every --interval: let it see CP1 open before it closes (a person takes longer than 250 ms)
+    await until("watch sees CP1 open", async () => lines.find((x) => x.type === "checkpoint" && x.feature === W && x.checkpoint.kind === "cp1" && x.state === "opened"), 15000);
     const d = cli(["checkpoint", W, "approve", "--detach", "--note", "go", "--json"]);
     check("CP1 approve --detach", d.code === 0 && d.json?.detached?.pid, d.err);
     await until("the build waits on its question", async () => (await call("/api/inbox")).json.items.find((i) => i.kind === "question" && i.feature === W), 30000);
