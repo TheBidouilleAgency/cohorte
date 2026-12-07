@@ -1,5 +1,5 @@
 'use strict';
-// cohorte <ticket|take|lead|checkpoint|autopilot|merge|accept> — the company flow from a terminal.
+// cohorte <ticket|take|lead|checkpoint|autopilot|merge|accept|adopt|new-project|take-over> — the company flow from a terminal.
 //
 // The same engine as `cohorte ui` (ui/dist-server/server/engine.js), on the same files: a ticket filed here is on the
 // kanban page, a CP1 approved on the page can be followed here, and the reverse. Every verb is one transition the
@@ -14,6 +14,11 @@
 //   accept      CP4: ok → done; not-quite → done + a follow-up PO conversation
 //   adopt       a spec written in a plain session (no feature record) joins the flow, at the phase its files say
 //   new-project vision → foundation → scaffold → pipeline set-up, with the checkpoints of the page's Founding
+//   take-over   clears a stuck lease (a hung or vanished driver) — a person's decision, typed at a terminal
+//
+// Reads — `ticket list|show`, `autopilot <id> --status` — build a read-only engine: nothing is recovered, migrated or
+// registered (an observer that polls them changes nothing). With --json every result, and every failure, is one JSON
+// document tagged with its versioned schema (lib/schemas.js, schemas/*.json, docs/reference/json.md).
 //
 // Mid-run questions go to the decider first, exactly as in the UI; what it hands over is asked on this terminal —
 // and is on the page's inbox at the same time (run files carry what a run parked; an answer from the page reaches
@@ -32,11 +37,13 @@
 // stops at the next checkpoint). Exit codes:
 //   0 nothing waits on the developer (PR open, acceptance with the business, done, detached) · 1 error
 //   2 a checkpoint or the lead waits on the developer · 3 a question was parked (CP2) · 4 another process drives it
+//   5 a person's decision asked of something that is not one (no terminal, or an agent of a cohorte run): refused
 
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const schemas = require('../lib/schemas.js');
 
 const EXIT = { ok: 0, error: 1, waiting: 2, parked: 3, elsewhere: 4, person: 5 };
 const VERBS = ['ticket', 'take', 'lead', 'checkpoint', 'autopilot', 'merge', 'accept', 'adopt', 'new-project', 'take-over'];
@@ -98,7 +105,8 @@ function usage() {
         [--identity github | --identity "Name <email>"]   the git identity cohorte commits with, in that repo only
 
   --project PATH       the project (default: the repo of the current folder; a worktree counts as its repo)
-  --json               the result as JSON on stdout (progress goes to stderr)
+  --json               the result as JSON on stdout, tagged "schema": "cohorte.<name>/<major>" (progress goes to
+                       stderr; a failure is a cohorte.error/1 document) — docs/reference/json.md
   --no-interactive     never ask, even on a terminal
   --detach             take|lead|checkpoint|autopilot|merge|adopt in the background: returns at once, prints where
                        to follow it; its questions wait for an answer from cohorte ui or --follow
@@ -404,12 +412,14 @@ async function run(argv, globalDir) {
     line: (s) => (json ? err(s) : console.log(s)),
     say: (who, text) => (json ? err : console.log)(`\n${who}: ${text.trim().replace(/\n/g, '\n  ')}\n`),
     prompt: (s) => (json ? process.stderr : process.stdout).write(s),
-    result: (obj, human) => { if (json) console.log(JSON.stringify(obj, null, 2)); else if (human) console.log(human); },
+    /** The verb's result: its JSON (tagged with its versioned schema, lib/schemas.js) under --json, else the human text. */
+    result: (name, obj, human) => { if (json) console.log(JSON.stringify(schemas.tag(name, obj), null, 2)); else if (human) console.log(human); },
   };
 
   const { engine, tracker, docker, history, runsLib } = loadEngine();
   const registry = require('../lib/registry.js');
-  const eng = engine.createEngine({ globalDir, by: 'cli' });
+  // a read (ticket list|show, autopilot --status) builds an observer's engine: it recovers, migrates and registers nothing
+  const eng = engine.createEngine({ globalDir, by: 'cli', readOnly });
   const { flow } = eng;
   // the env can be scrubbed (`env -u`): the ancestry cannot — a cohorte run's `claude` among our ancestors is a run
   if (!readOnly && !driven) {
@@ -433,13 +443,16 @@ async function run(argv, globalDir) {
   };
   if (verb === 'new-project') return newProject({ o, pos, eng, out, reader, interactive, tty, confirm, registry, tracker, globalDir });
   const root = repoOf(path.resolve(o.project || process.cwd()));
-  const p = registry.add(globalDir, root).project; // idempotent; refuses a repo without cohorte
+  // idempotent; refuses a repo without cohorte. A read does not register the project: it reads it as it is
+  const p = readOnly ? (() => { const r = registry.resolve(globalDir, root); return r.registered ? r.project : flow.remember(r.project); })()
+    : registry.add(globalDir, root).project;
   const ask = asker(reader, out, interactive, flow, p);
   const ctx = { eng, p, out, ask, driven, remoteAnswerable: runsLib.remoteAnswerable };
   const drives = path.join(eng.dataDir, 'drives', p.id);
 
   const finish = async (code) => {
     reader.close();
+    if (readOnly) return code; // nothing was moved, nothing to flush
     await tracker.settleMoves();
     eng.runs.flush();
     return code;
@@ -469,7 +482,7 @@ async function run(argv, globalDir) {
     const t = flow.tracker(flow.project(p.id)).get(id);
     const f = flow.features.get(p.id, id);
     const next = NEXT[rest.waiting] ? NEXT[rest.waiting](id) : null;
-    out.result({ ...extra, rest, next, ticket: t, feature: f },
+    out.result('flow-step', { ...extra, rest, next, ticket: t, feature: f },
       `\n${rest.waiting === 'nothing' ? 'done' : `→ ${rest.waiting}`}${rest.reason ? ` · ${rest.reason}` : ''}${next ? `\n  next: ${next}` : ''}`);
     return finish(rest.code);
   };
@@ -482,13 +495,13 @@ async function run(argv, globalDir) {
       const adoptable = flow.adoptable(p.id);
       const human = [ts.length ? ts.map((t) => ticketLine(t, flow.features.get(p.id, t.id))).join('\n') : `no tickets (${tr.info.kind === 'local' ? tr.info.dir : tr.info.board})`];
       if (adoptable.length) human.push('', 'Started in a Claude Code session (no feature here yet — cohorte adopt <id>):', ...adoptable.map((a) => `  ${a.id.padEnd(30)} ${String(a.status).padEnd(8)} ${a.title}${a.worktree ? '' : '  (main checkout)'}`));
-      out.result({ project: p.root, tracker: tr.info, tickets: ts.map((t) => ({ ...t, feature: flow.features.get(p.id, t.id) })), adoptable }, human.join('\n'));
+      out.result('ticket-list', { project: p.root, tracker: tr.info, tickets: ts.map((t) => ({ ...t, feature: flow.features.get(p.id, t.id) })), adoptable }, human.join('\n'));
       return finish(EXIT.ok);
     }
     if (sub === 'show') {
       const t = mustTicket(pos[0]);
       const f = flow.features.get(p.id, t.id);
-      out.result({ ticket: t, feature: f }, ticketText(t, f));
+      out.result('ticket-show', { ticket: t, feature: f }, ticketText(t, f));
       return finish(EXIT.ok);
     }
     if (sub === 'create') {
@@ -498,7 +511,7 @@ async function run(argv, globalDir) {
       if (o.status !== 'validate') await confirm(`File "${o.title}" straight to the backlog, with no CP0`);
       const t = flow.createTicket(p.id, { title: o.title, type: o.type, need, value: o.value, criteria: o.criteria, outOfScope: o['out-of-scope'],
         priority: o.priority, size: o.size, parent: o.parent, requester: o.requester, status: o.status });
-      out.result({ ticket: t }, `${t.id} — ${t.title} (${t.status})\n  next: ${t.status === 'validate' ? `the requester validates it (cohorte ui, or cohorte ticket move ${t.id} backlog)` : `cohorte take ${t.id}`}`);
+      out.result('ticket', { ticket: t }, `${t.id} — ${t.title} (${t.status})\n  next: ${t.status === 'validate' ? `the requester validates it (cohorte ui, or cohorte ticket move ${t.id} backlog)` : `cohorte take ${t.id}`}`);
       return finish(EXIT.ok);
     }
     if (sub === 'move') {
@@ -516,7 +529,7 @@ async function run(argv, globalDir) {
         next = tr.update(t.id, { status: to });
         await tr.move(next);
       }
-      out.result({ ticket: next }, `${next.id}: ${t.status} → ${next.status}`);
+      out.result('ticket', { ticket: next }, `${next.id}: ${t.status} → ${next.status}`);
       return finish(EXIT.ok);
     }
     throw new UsageError(`unknown: cohorte ticket ${sub}`);
@@ -545,7 +558,7 @@ async function run(argv, globalDir) {
     const h = flow.leases.holder(p.id, id);
     await confirm(`Take over ${id}${h ? ` from ${h.by === 'ui' ? 'cohorte ui' : 'a terminal'} (pid ${h.pid}, still running — it will no longer be obeyed)` : ' (no live holder)'}`);
     const r = flow.takeOver(p.id, id);
-    out.result({ feature: r.feature, was: r.was }, `${id}: lease cleared${r.was ? ` (was pid ${r.was.pid})` : ''} · ${r.feature.phase}`);
+    out.result('take-over', { feature: r.feature, was: r.was }, `${id}: lease cleared${r.was ? ` (was pid ${r.was.pid})` : ''} · ${r.feature.phase}`);
     return finish(EXIT.ok);
   }
   if (o.detach && DRIVING.includes(verb)) {
@@ -630,7 +643,7 @@ async function run(argv, globalDir) {
       await flow.idle(p.id, id); // its end hook files the tickets it proposed
       for (const e of r.run.events) if (e.kind === 'text' && !e.sub) out.say('po', e.text);
     }
-    out.result({ ticket: flow.tracker(flow.project(p.id)).get(id), run: r.run ? eng.runs.view(r.run) : null },
+    out.result('acceptance', { ticket: flow.tracker(flow.project(p.id)).get(id), run: r.run ? eng.runs.view(r.run) : null },
       `${id}: ${r.ticket.status}${r.run ? `\n  a follow-up conversation started with the PO (run ${r.run.id}) — continue it in cohorte ui` : ''}`);
     return finish(EXIT.ok);
   }
@@ -663,10 +676,10 @@ async function detach({ args, id, p, eng, out, drives, history }) {
   const rel = (s) => s.replace(os.homedir(), '~');
   if (exited !== null) {
     out.line(fs.readFileSync(log, 'utf8').split('\n').slice(1).join('\n').trim());
-    out.result({ detached: null, exitCode: exited, log, feature: eng.flow.features.get(p.id, id) }, null);
+    out.result('detached', { detached: null, exitCode: exited, log, feature: eng.flow.features.get(p.id, id) }, null);
     return exited;
   }
-  out.result({ detached: { pid: child.pid, log }, feature: eng.flow.features.get(p.id, id), next: `cohorte autopilot ${id} --follow` },
+  out.result('detached', { detached: { pid: child.pid, log }, feature: eng.flow.features.get(p.id, id), next: `cohorte autopilot ${id} --follow` },
     `running in the background (pid ${child.pid}) — its log: ${rel(log)}\n  follow it here: cohorte autopilot ${id} --follow   (its questions are asked there, and in cohorte ui's inbox)\n  or open cohorte ui: the feature shows it as driven from a terminal`);
   return EXIT.ok;
 }
@@ -693,7 +706,7 @@ function status({ id, p, eng, out, drives, history }) {
   const lines = [ticketText(t, f)];
   if (qs.length) lines.push('', 'Waiting for an answer:', ...qs.map((q) => `  ? (${q.stage}) ${q.what}`), `  answer: cohorte autopilot ${id} --follow, or cohorte ui's inbox`);
   if (info) lines.push('', `Detached drive: ${live ? `running (pid ${info.pid})` : 'ended'} — ${info.log}`, ...tail.map((l) => `  | ${l}`));
-  out.result({ ticket: t, feature: f, waiting: qs, drive: info ? { ...info, running: !!live, tail } : null, rest: restOf(f) }, lines.join('\n'));
+  out.result('autopilot-status', { ticket: t, feature: f, waiting: qs, drive: info ? { ...info, running: !!live, tail } : null, rest: restOf(f) }, lines.join('\n'));
   return EXIT.ok;
 }
 
@@ -732,7 +745,7 @@ async function follow({ id, p, eng, out, ask, drives, history }) {
   const f = eng.flow.features.get(p.id, id);
   const rest = restOf(f);
   const next = NEXT[rest.waiting] ? NEXT[rest.waiting](id) : null;
-  out.result({ rest, next, feature: f }, `\n→ ${rest.waiting}${rest.reason ? ` · ${rest.reason}` : ''}${next ? `\n  next: ${next}` : ''}`);
+  out.result('flow-step', { rest, next, feature: f }, `\n→ ${rest.waiting}${rest.reason ? ` · ${rest.reason}` : ''}${next ? `\n  next: ${next}` : ''}`);
   return rest.code;
 }
 
@@ -786,7 +799,7 @@ async function newProject({ o, pos, eng, out, reader, interactive, tty, confirm,
     const ph = v.phase;
     if (ph === 'done' || ph === 'abandoned') {
       const done = ph === 'done';
-      out.result({ founding: v }, done ? `\n✓ ${v.root} is a cohorte project${v.warning ? `\n  ! ${v.warning}` : ''}\n  next: cohorte ticket list --project ${v.root}` : '\nabandoned');
+      out.result('new-project', { founding: v }, done ? `\n✓ ${v.root} is a cohorte project${v.warning ? `\n  ! ${v.warning}` : ''}\n  next: cohorte ticket list --project ${v.root}` : '\nabandoned');
       await tracker.settleMoves();
       runs.flush();
       return EXIT.ok;
@@ -801,7 +814,7 @@ async function newProject({ o, pos, eng, out, reader, interactive, tty, confirm,
     const needsId = ['cp-foundation', 'cp-scaffold'].includes(ph) && v.identity && v.identity.status !== 'ok';
     if (needsId) lines.push(`  ! git identity: ${v.identity.reason} — cohorte commits here: set it first (github, or Name <email>)`);
     if (!interactive) {
-      out.result({ founding: v, waiting: ph }, `${lines.join('\n')}\n  next: cohorte new-project --resume --project ${v.root} ${prompts[0]}${needsId ? ' --identity github' : ''}`);
+      out.result('new-project', { founding: v, waiting: ph }, `${lines.join('\n')}\n  next: cohorte new-project --resume --project ${v.root} ${prompts[0]}${needsId ? ' --identity github' : ''}`);
       runs.flush();
       return EXIT.waiting;
     }
@@ -833,10 +846,14 @@ async function main(argv, globalDir) {
   try {
     return await run(argv, globalDir);
   } catch (e) {
-    process.stderr.write(`error: ${e && e.message ? e.message : e}\n`);
+    const message = e && e.message ? e.message : String(e);
+    process.stderr.write(`error: ${message}\n`);
     if (e instanceof UsageError) process.stderr.write('\n' + usage() + '\n');
-    if (e instanceof PersonError) return EXIT.person;
-    return e && e.code === 409 && /being driven by/.test(e.message) ? EXIT.elsewhere : EXIT.error;
+    const kind = e instanceof PersonError ? 'person' : e instanceof UsageError ? 'usage' : e && e.code === 409 && /being driven by/.test(message) ? 'elsewhere' : 'error';
+    const code = kind === 'person' ? EXIT.person : kind === 'elsewhere' ? EXIT.elsewhere : EXIT.error;
+    // under --json the failure is JSON too, on stdout, so a consumer never has to parse stderr
+    if (argv.includes('--json') || argv.includes('--json=true')) console.log(JSON.stringify(schemas.tag('error', { error: { kind, message }, exit: code }), null, 2));
+    return code;
   }
 }
 

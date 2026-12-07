@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/ticket.json",
+  "title": "cohorte ticket create|move --json — the ticket as it is now",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "cohorte.ticket/1"
+    },
+    "ticket": {
+      "$ref": "#/$defs/ticket"
+    }
+  },
+  "required": [
+    "schema",
+    "ticket"
+  ],
+  "$defs": {
+    "ticket": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "feature",
+            "bug",
+            "tech"
+          ]
+        },
+        "status": {
+          "enum": [
+            "discussion",
+            "validate",
+            "backlog",
+            "framing",
+            "building",
+            "checkpoint",
+            "pr",
+            "acceptance",
+            "done",
+            "rejected"
+          ]
+        },
+        "requester": {
+          "type": "string"
+        },
+        "priority": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "size": {
+          "enum": [
+            "S",
+            "M",
+            "L",
+            "?"
+          ]
+        },
+        "created": {
+          "type": "string"
+        },
+        "updated": {
+          "type": "string"
+        },
+        "parent": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pr": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "need": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outOfScope": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "type",
+        "status",
+        "created",
+        "updated"
+      ]
+    }
+  }
+}

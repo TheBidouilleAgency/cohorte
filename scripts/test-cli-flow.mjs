@@ -18,6 +18,7 @@ import http from "node:http";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { standIns } from "./ci/flow-standins.mjs";
+import { loadSchema, schemaName, validate } from "./ci/json-schema-lite.mjs";
 
 const require = createRequire(import.meta.url);
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -40,6 +41,16 @@ const until = async (what, fn, ms = 20000) => {
   return null;
 };
 
+// Every --json result is checked against its published schema (schemas/<name>.json, lib/schemas.js) as it comes.
+const seenSchemas = new Set();
+const conforms = (args, json) => {
+  const name = schemaName(json);
+  if (!name) { check(`cohorte ${args.filter((a) => !a.startsWith("--project")).slice(0, 3).join(" ")} --json carries a schema`, false, JSON.stringify(json).slice(0, 200)); return; }
+  seenSchemas.add(name);
+  const errs = validate(loadSchema(name), json);
+  if (errs.length) check(`cohorte ${args.slice(0, 3).join(" ")} --json conforms to ${json.schema}`, false, errs.slice(0, 5).join("; "));
+};
+
 const { home, globalDir, storePath, proj, ghState } = standIns("cohorte-cliflow-");
 const env = { ...process.env, CLAUDE_CONFIG_DIR: globalDir, COHORTE_NO_VERSION_CHECK: "1" };
 const cliPath = join(root, "bin", "cli.js");
@@ -48,6 +59,7 @@ const cli = (args, input = "", extra = {}) => {
   const r = spawnSync(process.execPath, [cliPath, ...args, "--project", proj], { env: { ...env, ...extra }, input, encoding: "utf8", timeout: 60000 });
   let json = null;
   try { json = JSON.parse(r.stdout); } catch { /* not --json */ }
+  if (args.includes("--json")) conforms(args, json);
   return { code: r.status, out: r.stdout, err: r.stderr, json };
 };
 /** The JSON result at the end of a terminal's output (stdout and stderr are one stream there). */
@@ -58,7 +70,9 @@ const termArgs = (args, e = env) => ["python3", [PTY, process.execPath, cliPath,
 const term = (args, input = "", e = env) => {
   const r = spawnSync("python3", [PTY, process.execPath, cliPath, ...args, ...(args.includes("--project") ? [] : ["--project", proj])], { env: e, input, encoding: "utf8", timeout: 90000 });
   const out = (r.stdout || "").replace(/\r/g, "");
-  return { code: r.status, out, err: out, json: lastJson(out) };
+  const json = lastJson(out);
+  if (args.includes("--json") && json) conforms(args, json);
+  return { code: r.status, out, err: out, json };
 };
 
 const ui = create({ globalDir, version: "0.0.0-test", storePath });
@@ -384,6 +398,9 @@ try {
     check("the first version's tickets are in its backlog", nt.status === 0 && JSON.parse(nt.stdout).tickets.filter((x) => x.status === "backlog").length === 2, nt.stdout.slice(0, 300) + nt.stderr);
     check("the page lists it as an ordinary project", (await call("/api/state")).json.projects.some((x) => x.root === nroot && !x.founding));
   }
+  console.log("json contract");
+  for (const n of ["ticket", "ticket-list", "ticket-show", "flow-step", "autopilot-status", "detached", "take-over", "acceptance", "new-project", "error"])
+    check(`a ${n} output was produced and checked against schemas/${n}.json`, seenSchemas.has(n), [...seenSchemas].join(","));
 } catch (e) {
   failures++;
   console.error(e);

@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/take-over.json",
+  "title": "cohorte take-over <id> --json — the lease cleared",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "cohorte.take-over/1"
+    },
+    "feature": {
+      "$ref": "#/$defs/feature"
+    },
+    "was": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "feature",
+    "was"
+  ],
+  "$defs": {
+    "feature": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "ticketId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "worktree": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "provisioning",
+            "framing",
+            "cp1",
+            "freezing",
+            "autopilot",
+            "cp2",
+            "cp3",
+            "shipping",
+            "pr",
+            "merging",
+            "closing",
+            "acceptance",
+            "done",
+            "abandoned",
+            "failed"
+          ]
+        },
+        "checkpoint": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "cp1",
+                "cp2",
+                "cp3"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "openedAt": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "reason",
+            "openedAt"
+          ]
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "stage": {
+                "type": "string"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "running",
+                  "done",
+                  "failed",
+                  "stopped"
+                ]
+              },
+              "costUsd": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "startedAt": {
+                "type": "string"
+              },
+              "endedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "stage",
+              "runId",
+              "model",
+              "status",
+              "startedAt"
+            ]
+          }
+        },
+        "rounds": {
+          "type": "integer"
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "corrections": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "pr": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "number": {
+              "type": "integer"
+            },
+            "url": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "number",
+            "url"
+          ]
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "warning": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        },
+        "costUsd": {
+          "type": "number"
+        },
+        "driver": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "pid": {
+              "type": "integer"
+            },
+            "by": {
+              "enum": [
+                "ui",
+                "cli"
+              ]
+            },
+            "at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "pid",
+            "by"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "projectId",
+        "ticketId",
+        "title",
+        "phase",
+        "checkpoint",
+        "stages",
+        "decisions",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  }
+}

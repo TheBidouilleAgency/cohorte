@@ -28,7 +28,7 @@ import { FeatureStore, type Feature } from './features';
 import { SettingsStore } from './settings';
 import { Decider, Preferences, conventionsOf, type DeciderContext } from './decider';
 import { lastOf, proposalsOf, toAcceptance, toPlan } from '../shared/blocks';
-import { Tracker, isTicketId, ticketBrief, trackerFor } from './tracker';
+import { Tracker, isTicketId, readTracker, ticketBrief, trackerFor } from './tracker';
 import { nextStep, type Signals, type Stage } from './next';
 import { pipelineOf, reportsOf } from './pipeline';
 import { parseReviewReport } from './findings';
@@ -51,6 +51,12 @@ interface FlowOpts {
   globalDir: string; runs: Runs; jobs: Jobs; dataDir: string; decider?: Decider; changed?: (projectId: string) => void;
   /** Which front end this process is — recorded on the features it drives, named in the other's refusals. */
   by?: 'ui' | 'cli';
+  /**
+   * An observer (`cohorte ticket list|show`, `autopilot --status`, `cohorte watch`): reads, never writes. No recovery at
+   * construction (it would take leases and move stranded features to CP2), no ticket migration, and projects need not be
+   * registered (`remember`). Only the read methods are meant to be called on it.
+   */
+  readOnly?: boolean;
 }
 
 export class Flow {
@@ -69,6 +75,9 @@ export class Flow {
   leases: Leases;
   /** The person's decisions, as the paths that took them wrote them (humanlog.ts) — what a record is checked against. */
   human: HumanLog;
+  readonly readOnly: boolean;
+  /** Projects a read-only engine was shown without registering them (registry.resolve): read, never added. */
+  private transient = new Map<string, Project>();
 
   constructor(o: FlowOpts) {
     this.globalDir = o.globalDir; this.runs = o.runs; this.jobs = o.jobs;
@@ -87,6 +96,8 @@ export class Flow {
       onQuestion: (r, p) => this.onQuestion(r, p),
       onAnswered: (r, p, b, a, by) => this.onAnswered(r, p, b, a, by),
     };
+    this.readOnly = o.readOnly === true;
+    if (this.readOnly) return; // an observer changes nothing: what a restart would recover is left to the next driver
     this.recover();
     this.founding.recover();
   }
@@ -102,11 +113,13 @@ export class Flow {
   // helpers
 
   project(projectId: string): Project {
-    const p = registry.get(this.globalDir, projectId);
+    const p = registry.get(this.globalDir, projectId) || this.transient.get(projectId);
     if (!p) throw new FlowError('unknown project', 404);
     return p;
   }
-  tracker(p: Project): Tracker { return trackerFor(this.globalDir, p.root, p.id); }
+  /** A read-only engine's way to read a project that is not registered — registering it would be a write. */
+  remember(p: Project): Project { if (!this.readOnly) throw new FlowError('remember() is for a read-only engine', 500); this.transient.set(p.id, p); return p; }
+  tracker(p: Project): Tracker { return this.readOnly ? readTracker(this.globalDir, p.root, p.id) : trackerFor(this.globalDir, p.root, p.id); }
   /** Counts hook work; with a feature, the lease is kept until it is done (then released if nothing else runs). */
   private track<T>(work: Promise<T>, f?: { projectId: string; id: string }): Promise<T> {
     this.inflight += 1;

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/specs.json",
+  "title": "cohorte specs --json — the spec board",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "cohorte.specs/1"
+    },
+    "project": {
+      "type": "string"
+    },
+    "specs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "neutral",
+              "busy",
+              "ok",
+              "error",
+              "warn"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "branch",
+          "file"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "project",
+    "specs"
+  ]
+}

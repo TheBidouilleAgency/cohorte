@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/metrics.json",
+  "title": "cohorte metrics --json — cost and runtime per command, from Claude Code's transcripts",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "cohorte.metrics/1"
+    },
+    "generatedAt": {
+      "type": "string"
+    },
+    "projectRoot": {
+      "type": "string"
+    },
+    "checkouts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pricesUpdated": {
+      "type": "string"
+    },
+    "totals": {
+      "type": "object"
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "generatedAt",
+    "projectRoot",
+    "checkouts",
+    "totals",
+    "commands"
+  ]
+}
