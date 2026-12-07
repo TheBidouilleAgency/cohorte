@@ -4,7 +4,8 @@ Autonomous agents running Bash need guardrails that don't depend on the model's 
 Cohorte layers three mechanisms, all generated from the profile. None of them is a sandbox:
 together they are a strong guard against **agent mistakes** on the common forms of dangerous
 commands. The real boundary for the remote is **GitHub branch protection** on the default
-branch: no force push, no deletion, required reviews and checks. Turn it on.
+branch: no force push, no deletion, required reviews and checks, admins included — see
+[the recommended configuration](#the-real-boundary-branch-protection-on-the-host). Turn it on.
 
 ## `cohorte-gate.py` — the blocking PreToolUse hook
 
@@ -68,6 +69,82 @@ and `master`.
 
 A force push whose destination can't be resolved gets **ask**: `"$BRANCH"`, a detached HEAD,
 `remote.*.push` config. Force-pushing your own feature branch after a rebase stays free.
+
+### The default branch moves only through a pull request (always on)
+
+Merging is the developer's call, and it happens on the host, after review. So in any Cohorte
+project, with or without `gate-config.json`, an agent cannot move the default branch locally:
+
+| Denied | Example |
+| --- | --- |
+| creating, resetting, renaming, copying or deleting it | `git branch -f main HEAD`, `git branch -M main`, `git branch -m feat main`, `git branch -D main`, `git checkout -B main`, `git switch -C main` |
+| writing its ref | `git update-ref refs/heads/main …` (or `HEAD` while it is checked out), `git push . feat:main`, `git fetch origin feat:main` |
+| bringing other work into it while it is checked out | `git checkout main && git merge feat`, `git switch main && git rebase feat`, `cherry-pick`, `git reset --hard feat`, `git pull origin feat` |
+| merging past the host's protection | `gh pr merge --admin`; a `gh api` write to `branches/<b>/protection` or `rulesets`, or to `git/refs/heads/<default>` |
+
+"Checked out" means on disk, in another worktree the command `cd`s into, or after a
+`git checkout <default>` / `git switch <default>` earlier in the same chain (after `;` the
+gate assumes it may be either branch). A merge, rebase, cherry-pick or reset is allowed when
+the commit it brings is **already in the default branch's history** — an ancestor of the local
+branch or of a remote's copy (`origin/main`). So `git checkout main && git pull`,
+`git merge origin/main`, `git reset --hard origin/main` and `--abort`/`--continue` stay free,
+as do `git merge main` and `git rebase main` on a feature branch.
+
+**Ask, not deny:** `gh pr merge` without `--admin`, a `gh api` merge of a pull request and
+`glab mr merge`. Merging a reviewed PR is legitimate, but it is the developer's decision; the
+host's branch protection still applies to it. In an unattended mode the ask becomes a deny.
+(The company flow's own merge, `cohorte merge`, runs `gh pr merge` from its process after a
+person typed `yes` — it never goes through an agent's Bash.)
+
+**Not covered by this floor:** `git commit` on the default branch (a new project's first commit
+is one) — add it to `ask_on_default_branch` (the generated config does). A plain push of the
+default branch is a project rule too (`ask_on_default_branch: git push`); a force push of it is
+the hard floor above.
+
+The default branch is the profile's (`default_branch` in `gate-config.json`), else
+`origin/HEAD`, `main` and `master`.
+
+### Unwiring is the developer's call
+
+`cohorte uninstall --project`, `cohorte uninstall` and `node <core>/lib/project.js unsync` remove
+the hook registration, `cohorte-gate.py`, the pointer or the machine-wide core. An agent never
+runs them — **denied** in any mode, for the lead and every subagent, by any spelling: a path to
+the binary, `npx`/`pnpm dlx`/`npm exec`/`bunx cohorte`, `node …/cohorte/bin/cli.js`,
+`node "$CLAUDE_CONFIG_DIR/cohorte/lib/project.js" unsync`, a command name computed at run time
+(`$C uninstall --project`), inline code calling `unsync(…)`, or a script that does any of these.
+You run it yourself, in a terminal or as a `! cohorte uninstall --project .` line in Claude Code
+(`!` commands are yours: no hook sees them). `cohorte sync`, `install` and `update` stay
+available (`/cohorte-update-pipeline` runs `cohorte update`).
+
+### Scripts the agent may have written
+
+`Write x.sh` then `sh x.sh` used to be judged at neither step. Now, before a file runs, the gate
+reads it when it may be the agent's own work, and judges its content with the same rules as a
+command line:
+
+- how it runs: `sh`/`bash`/`zsh`/`dash`/… `<file>`, `source`/`.` `<file>`, any path as the command
+  name (`./x`, `scripts/gen`, `/tmp/x` — the `#!` line says how to read it; no `#!` means shell),
+  `node`/`python`/`perl`/`ruby`/`bun`/`deno run`/`tsx`/`ts-node` `<file>`, also through a package
+  runner (`npx tsx x.ts`, `uv run python x.py`);
+- which files: **not yet reviewed code.** In a git checkout, a file that is untracked or differs
+  from the merge-base of `HEAD` and the default branch (`origin/<default>` first) — so a script
+  committed on the feature branch is still read, whatever wrote it (Write, a redirection, `cp`,
+  `git apply`). With no default branch to compare against, every script is read. Outside any
+  checkout (`/tmp/x.sh`), a file modified in the last 12 hours. Never read: code already in the
+  default branch's history, git-ignored dependency folders (`node_modules/`, `.venv/`, `vendor/`,
+  …), system folders (`/usr`, `/opt`, …), the machine-wide cohorte install and the gate's own
+  files (agents can't write those). Another git-ignored file (`dist/x.sh`) is read when it is a
+  shell script;
+- how it is judged: a shell script exactly like a command (one level deeper: what it runs,
+  writes, pushes); a Python/JS/Perl/Ruby file like inline `-c`/`-e` code — a protected path or the
+  install named in it is asked about; when it starts processes, a deny pattern in its text is a
+  deny, its string literals are judged as commands, and it is asked about if it names `git`,
+  `gh`, `cohorte` or a command a gate rule names (an argv list the gate can't follow). A script
+  larger than 256 KB gets **ask**.
+
+Expect a confirmation on a new shell script the lexer can't fully parse, or that builds commands
+from variables — in unattended mode that is a deny, which is the point: commit-and-review is
+how a script becomes trusted.
 
 ### Self-protection
 
@@ -372,11 +449,18 @@ agent that runs it directly.
 
 ### What it does not guarantee
 
-- **Scripts on disk are not inspected.** `./release.sh`, `npm run deploy`, `make nuke` and a
-  git alias defined in a file the gate can't read all run whatever they contain.
-- **Other tools are out of scope.** `gh api -X DELETE …`, and inline code that builds argv
-  lists the gate can't see (`subprocess.run(["git", "push", "-f"])` only gets the generic
-  "starts processes" ask), get past the specific rules.
+- **It is not a sandbox. Reviewed scripts run whatever they contain**, and so do
+  `npm run deploy` (the `package.json` script is not read), `make nuke`, a program found on
+  `PATH` (an agent can write `~/bin/git`), an ignored build output run by an interpreter
+  (`node dist/x.js`), dependency code, and a git alias defined in a file the gate can't read.
+  A written script is judged statically: code that builds its commands at run time
+  (`spawn("git", args)`) or downloads them is asked about at best. An agent allowed to run an
+  interpreter can do anything the user can.
+- **Other tools are mostly out of scope.** Beyond `gh pr merge`, `gh api` writes to branch
+  protection/rulesets/refs and `glab mr merge`, host CLIs (`gh api -X DELETE …` on other
+  endpoints, `gh repo edit`, cloud CLIs) and inline code that builds argv lists the gate can't
+  see (`subprocess.run(["git", "push", "-f"])` only gets the generic "starts processes" ask)
+  get past the specific rules.
 - **Self-protection covers direct writes, not every way to change a file.** These can revert
   or remove a protected file without being flagged: `git checkout`/`restore`/`reset --hard`/
   `stash` (an uncommitted change to `settings.json`), `git clean -x` (the gitignored stamp or
@@ -398,6 +482,26 @@ agent that runs it directly.
 
 Branch protection on the remote, and human review before `/cohorte-ship`, remain the real
 boundaries.
+
+### The real boundary: branch protection on the host
+
+Everything above runs on the agent's machine, as the agent's user. What makes the default
+branch safe is the host refusing the push. On GitHub (Settings → Branches → a branch protection
+rule for the default branch, or Settings → Rules → a ruleset targeting it):
+
+- **Require a pull request before merging**, with **at least one approving review**; dismiss
+  stale approvals when new commits are pushed; require review from code owners if you use them;
+- **Require status checks to pass** (your CI jobs), and require branches to be up to date;
+- **Block force pushes** and **restrict deletions**;
+- **Do not allow bypassing the above settings** ("Include administrators") — otherwise
+  `gh pr merge --admin` from a token with admin rights goes through;
+- **Restrict who can push** to the default branch (or, with rulesets, no bypass list), so
+  nothing lands except through a merged PR;
+- optionally, require signed commits and linear history.
+
+The token an agent uses (`gh auth`, a CI secret) should not have admin rights on the
+repository. With this in place, the gate's floors are a fast, local early warning; without it,
+they are the only line, and they are static analysis.
 
 ## The preflight phase gate
 

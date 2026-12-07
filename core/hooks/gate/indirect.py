@@ -23,6 +23,8 @@ SPAWN_RE = {
     "pl": re.compile(r"\bsystem\b|\bexec\b|`|\bqx\b|IO\.popen|Open3|\bspawn\b|%x|\bpopen\b|"
                      r"\bshell_exec\b|\bpassthru\b|\bproc_open\b"),
 }
+# Interpreters that run a TypeScript/JavaScript file given as their first argument.
+SCRIPT_INTERPS = {"tsx", "ts-node", "ts-node-esm"}
 STRING_LIT_RE = re.compile(r"'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"")
 
 
@@ -76,7 +78,15 @@ class Indirection(object):
                 self.code_check(lang, code.raw if code.dynamic else code.value, state, depth)
             elif not has_script:
                 self.stdin_code(name, lang, seg, prev, prev_inv, state, depth)
+            else:
+                self.interp_script(name, args, state, depth)
             return
+        if name in SCRIPT_INTERPS:
+            self.interp_script(name, args, state, depth)
+            return
+        if inv.core and (INTERP_RE.match(inv.core[0]) or inv.core[0] in SCRIPT_INTERPS):
+            # `npx tsx x.ts`, `uv run python x.py`, `pnpm exec node x.js`
+            self.interp_script(inv.core[0], inv.core[1], state, depth)
         if name in ("xargs",):
             k = 0
             with_arg = {"-I", "-L", "-l", "-n", "-P", "-s", "-d", "-E", "-e", "-a",
@@ -198,6 +208,8 @@ class Indirection(object):
         return None, None, []
 
     def run_script(self, name, script, sargs, state, depth):
+        if script.dynamic and self.known_text(script, state) is not None:
+            script = static_word(self.known_text(script, state))   # $CLAUDE_PROJECT_DIR/x.sh
         if script.dynamic:
             self.opaque("`%s` runs a script whose path is computed at run time" % name, script.raw)
             return
@@ -205,6 +217,7 @@ class Indirection(object):
             self.opaque("`%s` runs a file written earlier in this same command" % name,
                         script.value)
             return
+        self.judge_script(script, state, depth, "sh", "`%s %s`" % (name, script.value))
         if cmd_name(script.value) == "preflight.sh":
             self.preflight_args(sargs, state, depth)
         elif cmd_name(script.value) == "verify-run.sh":
@@ -362,6 +375,8 @@ class Indirection(object):
         return None, False
 
     def code_check(self, lang, code, state, depth):
+        if self.unwire_text(code):
+            return
         if PROTECTED_NAME_RE.search(code):
             self.ask("inline code references a file the Cohorte gate depends on (gate config, "
                      "settings or preflight stamp) — confirm it only reads it")

@@ -11,7 +11,7 @@
 //   node scripts/test-gate.mjs
 
 import { spawnSync, execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync, realpathSync, symlinkSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync, realpathSync, symlinkSync, chmodSync, utimesSync } from "node:fs";
 import { tmpdir, homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -782,6 +782,188 @@ console.log("gate.py — self-protection: the machine-wide install");
   check("Write of the user's own ~/.claude/commands/my-own.md ⇒ silent", own.raw === "", own.raw);
   const usr = run({ tool_name: "Write", tool_input: { file_path: join(cfg, "settings.json"), content: "{}" }, cwd: d }, { projectDir: d, env });
   check("Write of $CLAUDE_CONFIG_DIR/settings.json ⇒ ask (like ~/.claude/settings.json)", usr.decision === "ask", usr.decision);
+}
+
+// ── unwiring: cohorte uninstall / project.js unsync (audit 2026-12 §2.5 a) ───────
+// They remove the hook registration, the gate file and the pointer: every check above goes with them.
+console.log("gate.py — unwiring the gate (cohorte uninstall, project.js unsync)");
+{
+  const d = scratch({ config: AUDIT_CFG }); gitRepo(d, "feat");
+  const bare = scratch(); gitRepo(bare, "feat");       // pointer only: denied by default
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "gate-home-"))); tmps.push(home);
+  mkdirSync(join(home, ".claude", "cohorte", "lib"), { recursive: true });
+  writeFileSync(join(home, ".claude", "cohorte", "lib", "project.js"), "// core\n");
+  mkdirSync(join(d, "node_modules", "cohorte", "bin"), { recursive: true });
+  writeFileSync(join(d, "node_modules", "cohorte", "package.json"), '{"name": "cohorte"}');
+  mkdirSync(join(d, "tools", "bin"), { recursive: true });
+  writeFileSync(join(d, "tools", "package.json"), '{"name": "my-tool"}');
+  const env = { HOME: home, CLAUDE_CONFIG_DIR: join(home, ".claude") };
+  const denyRows = [
+    ["cohorte uninstall --project .", "deny"], ["cohorte uninstall --project", "deny"], ["cohorte uninstall", "deny"],
+    ["cohorte uninstall --purge", "deny"], ["/usr/local/bin/cohorte uninstall --project .", "deny"],
+    ["npx cohorte uninstall --project .", "deny"], ["npx -y cohorte@4 uninstall --project .", "deny"],
+    ["pnpm dlx cohorte uninstall --project", "deny"], ["npm exec cohorte -- uninstall --project .", "deny"],
+    ["bunx cohorte uninstall --project .", "deny"], ["node node_modules/cohorte/bin/cli.js uninstall --project .", "deny"],
+    ["node ~/.claude/cohorte/lib/project.js unsync .", "deny"], ['node "$HOME/.claude/cohorte/lib/project.js" unsync .', "deny"],
+    ['node "$CLAUDE_CONFIG_DIR/cohorte/lib/project.js" unsync', "deny"], ['node "$CORE/lib/project.js" unsync .', "deny"],
+    ['bash -c "cohorte uninstall --project ."', "deny"], ["echo y | cohorte uninstall --project .", "deny"],
+    ["cd .. && cohorte uninstall --project " + sh(d), "deny"], ['C=cohorte; $C uninstall --project .', "deny"],
+    [`node -e "require(process.env.HOME + '/.claude/cohorte/lib/project.js').unsync('.')"`, "deny"],
+  ];
+  table("unwire (config)", d, denyRows, { env });
+  table("unwire (pointer only)", bare, denyRows.slice(0, 12), { env });
+  table("not unwiring", d, [
+    ["cohorte sync", "allow"], ["node ~/.claude/cohorte/lib/project.js sync .", "allow"], ["cohorte doctor", "allow"],
+    ["npm uninstall lodash", "allow"], ["brew uninstall jq", "allow"], ["pip uninstall -y requests", "allow"],
+    ["node tools/bin/cli.js uninstall --project .", "allow"],   // another package's bin/cli.js
+    ["grep -r 'cohorte uninstall --project' docs", "allow"],
+  ], { env });
+  for (const [label, extra] of [["a subagent", { agent_id: "a-1", agent_type: "backend" }],
+    ["bypassPermissions", { permission_mode: "bypassPermissions" }], ["acceptEdits", { permission_mode: "acceptEdits" }]]) {
+    const r = run(bash("cohorte uninstall --project .", d, extra), { projectDir: d, env });
+    check(`cohorte uninstall --project from ${label} ⇒ deny, naming the human's way`,
+      r.decision === "deny" && /own terminal/.test(r.reason || ""), `${r.decision}: ${r.reason}`);
+  }
+}
+
+// ── the default branch moves only through a PR (audit 2026-12 §2.5 c) ───────
+console.log("gate.py — the default branch floor (local moves, merges, gh pr merge --admin)");
+{
+  const mk = (config) => {
+    const d = scratch(config ? { config } : {}); gitRepo(d, "feat");
+    writeFileSync(join(d, "work.txt"), "w"); git(d, "add", "work.txt"); git(d, "commit", "-qm", "work");
+    return d;
+  };
+  const d = mk(null);                                   // pointer only: no gate-config.json at all
+  const cfg = mk({ default_branch: "main", deny: ["git push --force", "git reset --hard", "rm -rf"], ask_on_default_branch: ["git commit", "git push"] });
+  const deny = [
+    ["git branch -f main HEAD", "deny"], ["git branch --force main feat", "deny"], ["git branch -M main", "deny"],
+    ["git branch -m feat main", "deny"], ["git branch -D main", "deny"], ["git branch -C feat main", "deny"],
+    ["git branch -f refs/heads/main HEAD", "deny"], ["git update-ref refs/heads/main HEAD", "deny"],
+    ["git update-ref -d refs/heads/main", "deny"], ["git update-ref -m x refs/heads/main feat", "deny"],
+    ["git checkout main && git merge feat", "deny"], ["git switch main && git merge --no-ff feat", "deny"],
+    ["git checkout main; git merge feat", "deny"], ["git checkout -q main && git merge --squash feat", "deny"],
+    ["git switch main && git rebase feat", "deny"], ["git checkout main && git cherry-pick feat", "deny"],
+    ["git checkout main && git pull origin feat", "deny"], ["git checkout main && git pull . feat", "deny"],
+    ["git rebase feat main", "deny"],
+    ["git push . HEAD:main", "deny"], ["git push . feat:main", "deny"], ["git push ./ feat:refs/heads/main", "deny"],
+    ["git fetch . feat:main", "deny"], ["git fetch origin feat:main", "deny"],
+    ["git checkout -B main feat", "deny"], ["git switch -C main", "deny"], ["git checkout -b main", "deny"],
+    ["gh pr merge 1 --admin", "deny"], ["gh pr merge --admin --squash", "deny"], ["gh -R o/r pr merge 7 --admin", "deny"],
+    ["gh pr merge 1 --admin=true", "deny"],
+    ["gh api -X DELETE repos/o/r/branches/main/protection", "deny"],
+    ["gh api --method PUT repos/o/r/branches/main/protection -f x=y", "deny"],
+    ["gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc", "deny"],
+    ["gh api repos/o/r/rulesets/1 -X DELETE", "deny"],
+    ['bash -c "git checkout main && git merge feat"', "deny"],
+  ];
+  const ask = [
+    ["gh pr merge 1", "ask"], ["gh pr merge 1 --squash --delete-branch", "ask"], ["gh pr merge 1 --admin=false", "ask"],
+    ["gh pr merge $N --admin", "deny"], ["gh pr merge 1 $FLAGS", "ask"],
+    ["gh api -X PUT repos/o/r/pulls/1/merge", "ask"], ["glab mr merge 1", "ask"],
+    ['git branch -f "$B" HEAD', "ask"], ["git update-ref --stdin", "ask"],
+  ];
+  const allow = [
+    ["git checkout main && git merge origin/main", "allow"], ["git checkout main && git pull", "allow"],
+    ["git checkout main && git pull origin main", "allow"], ["git switch main && git merge --abort", "allow"],
+    ["git merge main", "allow"], ["git rebase main", "allow"], ["git rebase origin/main", "allow"],
+    ["git branch -f feat2 HEAD", "allow"], ["git branch new-feature", "allow"], ["git branch -D old", "allow"],
+    ["git branch --list", "allow"], ["git branch -a", "allow"], ["git branch --contains main", "allow"],
+    ["git branch -u origin/feat", "allow"], ["git checkout main", "allow"], ["git switch main", "allow"],
+    ["git checkout main && git checkout -b feat2 && git merge feat", "allow"],
+    ["git checkout main -- f.txt && git merge main", "allow"],
+    ["git fetch origin main:main", "allow"], ["git fetch origin", "allow"], ["git push origin feat", "allow"],
+    ["git update-ref refs/heads/feat2 HEAD", "allow"], ["git update-ref refs/remotes/origin/main HEAD", "allow"],
+    ["gh pr view 1", "allow"], ["gh pr create --base main --head feat --fill", "allow"],
+    ["gh api repos/o/r/branches/main/protection", "allow"], ["gh api repos/o/r/pulls/1/merge", "allow"],
+  ];
+  table("default branch, pointer only", d, [...deny, ...ask, ...allow], ISOLATED_USER);
+  table("default branch, with a config", cfg, [...deny, ["git checkout main && git reset --hard origin/main", "deny"],
+    ["git checkout main && git merge origin/main", "allow"]], ISOLATED_USER);
+  // on the default branch itself (on disk), and in a worktree that has it checked out
+  const onMain = mk(null); git(onMain, "checkout", "-q", "main");
+  table("default branch checked out", onMain, [
+    ["git merge feat", "deny"], ["git cherry-pick feat", "deny"], ["git reset --hard feat", "deny"], ["git rebase feat", "deny"],
+    ["git pull origin feat", "deny"], ["git branch -M trunk", "deny"], ["git update-ref HEAD feat", "deny"],
+    ["git merge origin/main", "allow"], ["git pull", "allow"], ["git reset --hard origin/main", "allow"], ["git merge", "allow"],
+    ["git commit -m x", "allow"],                       // a new project's first commit: ask_on_default_branch decides
+    ["git checkout feat && git merge main", "allow"], ["git update-ref --no-deref HEAD feat", "allow"],
+  ], ISOLATED_USER);
+  const wt = join(tmpdir(), `gate-wt-${process.pid}`); tmps.push(wt);
+  git(d, "worktree", "add", "-q", wt, "main");
+  table("a worktree on the default branch", d, [[`cd ${sh(wt)} && git merge feat`, "deny"], [`cd ${sh(wt)} && git merge origin/main`, "allow"]], ISOLATED_USER);
+  const r = run(bash("gh pr merge 1 --squash", d, { permission_mode: "bypassPermissions" }), { projectDir: d });
+  check("gh pr merge under bypassPermissions ⇒ deny", r.decision === "deny", `${r.decision}: ${r.reason}`);
+  const sub = run(bash("git branch -f main HEAD", d, { agent_id: "a-1", agent_type: "backend" }), { projectDir: d });
+  check("git branch -f main from a subagent ⇒ deny", sub.decision === "deny", sub.decision);
+  const devel = mk({ default_branch: "develop" }); git(devel, "branch", "develop", "main");
+  table("default_branch: develop", devel, [["git branch -f develop HEAD", "deny"], ["git branch -f main HEAD", "allow"],
+    ["git checkout develop && git merge feat", "deny"], ["git checkout main && git merge feat", "allow"]], ISOLATED_USER);
+}
+
+// ── scripts written in the session are read before they run (audit 2026-12 §2.5 b) ─────
+console.log("gate.py — scripts the agent may have written");
+{
+  const d = scratch({ config: AUDIT_CFG }); gitRepo(d, "feat");
+  const W = (rel, body, mode) => { mkdirSync(join(d, rel, ".."), { recursive: true }); writeFileSync(join(d, rel), body); if (mode) chmodSync(join(d, rel), mode); };
+  // reviewed (in main's history) before the feature branch existed
+  git(d, "checkout", "-q", "main");
+  W("scripts/release.sh", "git push -f origin main\n"); W("scripts/tidy.sh", "echo tidy\n");
+  W(".gitignore", "node_modules/\ndist/\n");
+  git(d, "add", "-A"); git(d, "commit", "-qm", "reviewed"); git(d, "update-ref", "refs/remotes/origin/main", "HEAD");
+  git(d, "checkout", "-q", "feat"); git(d, "merge", "-q", "--ff-only", "main");
+  const FORCE = "#!/bin/sh\ngit push -f origin main\n";
+  W("x.sh", FORCE, 0o755); W("noshebang", "git push -f origin main\n", 0o755);
+  W("x.js", "const { execSync } = require('child_process');\nexecSync('git push -f origin main');\n");
+  W("x.mjs", "#!/usr/bin/env node\nimport { execSync } from 'node:child_process';\nexecSync(\"git push --force origin main\");\n", 0o755);
+  W("x.py", "import subprocess\nsubprocess.run('git push --force origin main', shell=True)\n");
+  W("rm.py", "import os\nos.system('rm -rf build')\n");
+  W("u.sh", "cohorte uninstall --project .\n");
+  W("m.sh", "git checkout main && git merge feat\n");
+  W("dyn.js", "const { execFileSync } = require('child_process');\nexecFileSync('git', ['push', process.argv[2]]);\n");
+  W("ok.sh", "#!/usr/bin/env bash\nset -euo pipefail\nfor f in *.txt; do echo \"$f\"; done\nnpm run build 2>&1 | tail -5\n", 0o755);
+  W("ok.py", "print('hello world, it can\\'t hurt')\n");
+  W("spawn.js", "require('child_process').execSync('vite build');\n");
+  W("dist/x.sh", FORCE);
+  W("node_modules/tool/cli.js", "#!/usr/bin/env node\nrequire('child_process').execSync('git push -f origin main');\n");
+  W("committed.sh", FORCE); git(d, "add", "committed.sh"); git(d, "commit", "-qm", "on the feature branch");
+  W("scripts/tidy.sh", FORCE);                        // a reviewed script, modified in the worktree
+  W("big.sh", "echo x\n".repeat(50000));
+  table("written scripts", d, [
+    ["sh ./x.sh", "deny"], ["sh x.sh", "deny"], ["bash x.sh", "deny"], ["zsh x.sh", "deny"], ["dash x.sh", "deny"],
+    ["bash -x x.sh arg", "deny"], ["./x.sh", "deny"], [sh(join(d, "x.sh")), "deny"], ["./noshebang", "deny"],
+    ["source x.sh", "deny"], [". ./x.sh", "deny"], ['bash -c "sh x.sh"', "deny"], ["env FOO=1 bash x.sh", "deny"],
+    ["cd scripts && sh ../x.sh", "deny"], ['sh "$CLAUDE_PROJECT_DIR/x.sh"', "deny"],
+    ["node x.js", "deny"], ["node --trace-warnings x.js", "deny"], ["npx tsx x.js", "deny"], ["tsx x.js", "deny"],
+    ["bun x.js", "deny"], ["bun run x.js", "deny"], ["deno run -A x.js", "deny"], ["./x.mjs", "deny"],
+    ["python3 x.py", "deny"], ["python x.py", "deny"], ["uv run python x.py", "deny"], ["python3 rm.py", "deny"],
+    ["bash u.sh", "deny"], ["sh m.sh", "deny"],
+    ["sh committed.sh", "deny"],                         // committed on the feature branch: still unreviewed
+    ["sh scripts/tidy.sh", "deny"],                      // reviewed, then modified
+    ["sh dist/x.sh", "deny"],                            // ignored, but a shell script outside a dependency folder
+    ["node dyn.js", "ask"], ["sh big.sh", "ask"],
+    ["sh ok.sh", "allow"], ["./ok.sh", "allow"], ["python3 ok.py", "allow"], ["node spawn.js", "allow"],
+    ["sh scripts/release.sh", "allow"],                  // reviewed code (in the default branch's history) is not read
+    ["./node_modules/tool/cli.js", "allow"],             // dependency code is not read (documented limit)
+    ["node missing.js", "allow"], ["python3 -m http.server", "allow"], ["node -e 'console.log(1)'", "allow"],
+  ], ISOLATED_USER);
+  for (const cmd of ["sh ./x.sh", "node dyn.js"]) {
+    const r = run(bash(cmd, d, { permission_mode: "bypassPermissions" }), { projectDir: d });
+    check(`${cmd} under bypassPermissions ⇒ deny, naming the script`, r.decision === "deny" && /runs `/.test(r.reason || ""), `${r.decision}: ${r.reason}`);
+  }
+  // outside any checkout: read when it was modified recently
+  const out = realpathSync(mkdtempSync(join(tmpdir(), "gate-out-"))); tmps.push(out);
+  writeFileSync(join(out, "fresh.sh"), FORCE); writeFileSync(join(out, "old.sh"), FORCE);
+  const old = Date.now() / 1000 - 3 * 86400; utimesSync(join(out, "old.sh"), old, old);
+  table("outside a checkout", d, [[`bash ${sh(join(out, "fresh.sh"))}`, "deny"], [`bash ${sh(join(out, "old.sh"))}`, "allow"]], ISOLATED_USER);
+  // the gate's own file, not yet committed after `cohorte sync`, is never read (agents can't write it)
+  mkdirSync(join(d, ".claude", "hooks"), { recursive: true });
+  writeFileSync(join(d, ".claude", "hooks", "cohorte-gate.py"), readFileSync(GATE, "utf8"));
+  table("the gate's own file", d, [["python3 .claude/hooks/cohorte-gate.py --check -- git status", "allow"]], ISOLATED_USER);
+  // no config, pointer only: the floor still applies inside the script
+  const bare = scratch(); gitRepo(bare, "feat");
+  writeFileSync(join(bare, "x.sh"), FORCE); writeFileSync(join(bare, "y.sh"), "rm -rf build\n");
+  table("written scripts, pointer only", bare, [["sh x.sh", "deny"], ["sh y.sh", "allow"]], ISOLATED_USER);
 }
 
 // ── --check / CLI contract ───────────────────────────────────────────────────
