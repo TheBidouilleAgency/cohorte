@@ -20,7 +20,7 @@ from .context import CORE_TAIL_RE, CORE_TEXT_RE
 from .findings import short
 
 
-PROTECTED_HINT_RE = re.compile(r"(^|/)\.claude(/|$)|gate-config\.json|preflight\.ok|"
+PROTECTED_HINT_RE = re.compile(r"(^|/)\.claude(/|$)|gate-config\.json|preflight\.ok|ship\.ok|"
                                r"settings(\.local)?\.json|cohorte-gate\.py|pipeline\.json|"
                                r"(^|/)\.cohorte(/|$)|cohorte-ui|CLAUDE_CONFIG_DIR")
 
@@ -34,7 +34,7 @@ ENV_TAMPER_RE = re.compile(r"(^|[\s;&|(])env\s+(?:\S+\s+)*?(-u\b|--unset\b|-i\b|
 PTY_CODE_RE = re.compile(r"\bpty\b|node-pty|openpty|forkpty|posix_openpt")
 RUNNERS = {"npx", "bunx", "pnpx"}
 DLX = {"pnpm", "yarn", "bun"}
-PROTECTED_BASENAMES = {"gate-config.json", "preflight.ok", "settings.json", "settings.local.json", "profile.json",
+PROTECTED_BASENAMES = {"gate-config.json", "preflight.ok", "ship.ok", "settings.json", "settings.local.json", "profile.json",
                       "cohorte-gate.py", "pipeline.json", ".claude", ".cohorte", "hooks", "~", "",
                       ".", ".."}
 

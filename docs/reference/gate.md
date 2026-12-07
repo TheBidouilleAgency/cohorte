@@ -104,6 +104,27 @@ the hard floor above.
 The default branch is the profile's (`default_branch` in `gate-config.json`), else
 `origin/HEAD`, `main` and `master`.
 
+### A feature branch is pushed once ship-check passed
+
+`/cohorte-ship`'s conditions are checked by [`ship-check.sh`](scripts.md#ship-checksh--the-ship-conditions-in-code),
+and the gate holds the result: a `git push` of a branch — or `gh pr create` for it (`--head`, else
+the current branch) — whose last path segment is the id of a spec (`specs/<id>.md`, status past
+`draft` and before `merged`/`abandoned`) needs the `.claude/ship.ok` stamp ship-check wrote for
+that id and branch, and the **tree of the commit being pushed** must equal the stamp's digest
+(`.claude/` and `specs/` left out). Otherwise: **ask**, naming the spec and the reason (no stamp,
+code changed since, something left uncommitted) — and in an unattended mode, deny.
+
+- Unconcerned: a branch with no spec (`chore/x`), a `draft` spec, `merged`/`abandoned` (a revert
+  branch), `--dry-run`, tags, deletions (the hard floor judges those), a push from a directory the
+  gate can't resolve.
+- **The trade-off.** Pushing a feature branch for safekeeping before it is reviewed is legitimate;
+  in an interactive session it is one confirmation. Unattended, it is refused. A project that wants
+  no such check sets `"ship_check": false` in `gate-config.json` (the generated config has no such
+  key: the check is on).
+- The stamp is self-protected like `preflight.ok` (a Bash write is denied, an edit tool asks). Like
+  the preflight stamp, it proves ordering, not honesty: ship-check reads files the pipeline's own
+  agents write (`verdict.json` is the review's), and `--confirmed` is the lead's word for the human's.
+
 ### Unwiring is the developer's call
 
 `cohorte uninstall --project`, `cohorte uninstall` and `node <core>/lib/project.js unsync` remove
@@ -151,7 +172,7 @@ how a script becomes trusted.
 The agent must not be able to switch the gate off. In a Cohorte project, a Bash command that
 writes, moves, truncates or deletes one of these files is **denied**:
 
-- `.claude/gate-config.json`, `.claude/preflight.ok`, `.claude/settings.json`,
+- `.claude/gate-config.json`, `.claude/preflight.ok`, `.claude/ship.ok`, `.claude/settings.json`,
   `.claude/settings.local.json`, `.claude/hooks/cohorte-gate.py`
 - `.cohorte/gate-config.json`
 - `~/.claude/settings.json`, `~/.claude/settings.local.json`
@@ -258,8 +279,9 @@ Generated from the profile's `gate` block:
 is read as a one-element list, with a warning on stderr, never character by character. Empty
 strings are ignored with a warning. `default_branch` must be a string. `preflight` must be an
 object: `enabled` a boolean, `agents` a list of strings, `max_age_minutes` a number ≥ 0. `0` is
-respected: every stamp is stale. Anything else makes the config **invalid** (see the table
-above).
+respected: every stamp is stale. `ship_check` (default `true`) must be a boolean; `false` turns off
+[the push check](#a-feature-branch-is-pushed-once-ship-check-passed). Anything else makes the config
+**invalid** (see the table above).
 
 #### How a pattern matches
 

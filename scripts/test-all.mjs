@@ -31,6 +31,7 @@ const SUITE = [
   ["validate-core", ["scripts/validate-core.mjs"]],
   ["install", ["scripts/test-install.mjs"]],
   ["gate", ["scripts/test-gate.mjs"]],
+  ["ship-check", ["scripts/test-ship-check.mjs"], null, WIN && "POSIX shell"],
   ["lib", ["scripts/test-lib.mjs"]],
   ["workflows", ["scripts/test-workflows.mjs"]],
   ["kanban", ["scripts/test-kanban.mjs"], null, WIN && "POSIX shell locks"],

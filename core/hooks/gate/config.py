@@ -1,7 +1,7 @@
 """gate-config.json validation and project-root resolution.
 
 `validate_config` checks the shape of one `gate-config.json` (deny / ask /
-ask_on_default_branch / default_branch / preflight) and raises `ConfigError` on wrong types;
+ask_on_default_branch / default_branch / preflight / ship_check) and raises `ConfigError` on wrong types;
 `resolve_roots` lists the checkouts whose config applies (the cwd's, $CLAUDE_PROJECT_DIR, the
 main checkout of a linked worktree).
 """
@@ -62,6 +62,12 @@ def validate_config(obj, path, warnings):
     if db is not None and not isinstance(db, str):
         raise ConfigError("`default_branch` must be a string")
     cfg["default_branch"] = db.strip() if isinstance(db, str) and db.strip() else None
+    sc = obj.get("ship_check", True)
+    if isinstance(sc, dict):
+        sc = sc.get("enabled", True)
+    if not isinstance(sc, bool):
+        raise ConfigError("`ship_check` must be true or false")
+    cfg["ship_check"] = sc
     pf = obj.get("preflight")
     if pf is None:
         cfg["preflight"] = None

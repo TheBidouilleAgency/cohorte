@@ -34,7 +34,7 @@ What it does, in order of authority:
 3. Self-protection: a Bash command that writes, moves, truncates or deletes the files
    the gate depends on is denied (`.claude/gate-config.json`, `.claude/preflight.ok`,
    `.claude/settings.json`, `.claude/settings.local.json`, `.claude/hooks/cohorte-gate.py`,
-   the legacy `.cohorte/gate-config.json`, `~/.claude/settings*.json`). The same applies to
+   the legacy `.cohorte/gate-config.json`, `.claude/ship.ok`, `~/.claude/settings*.json`). The same applies to
    deleting `.claude/pipeline.json` or a directory that contains any of them, and to
    `git checkout`/`git restore` of them (`git reset --hard`, and `.`/directory/glob/`:/`
    pathspecs, count only when git reports one of them differs from what is restored). A
@@ -55,6 +55,11 @@ What it does, in order of authority:
    (protect.py run_guard). Parsing cannot see into interpreters: nothing a person decides rests on it alone.
 4. Project rules from `.claude/gate-config.json` (`deny` / `ask` / `ask_on_default_branch`).
    These are matched as tokens, not substrings (see "Matching").
+4b. Ship gate (shipgate.py): `git push` of a branch — or `gh pr create` for it — whose last path
+   segment is the id of a spec past `draft` (`specs/<id>.md`, not `merged`/`abandoned`) needs a
+   `.claude/ship.ok` written by `<core>/pipeline/scripts/ship-check.sh <id>` for that branch, whose
+   digest equals the pushed commit's tree (`.claude` and `specs` left out); else "ask".
+   `"ship_check": false` in gate-config.json turns it off.
 5. Preflight phase gate: a Task/Agent dispatch of a listed subagent needs a fresh
    `.claude/preflight.ok` stamp whose content digest equals the dispatch checkout's.
 6. Surface ownership: a subagent (payload `agent_id`) whose `agent_type` is a surface agent
@@ -177,8 +182,8 @@ Branch protection on the remote is the real boundary.
 #   - everything after that block is copied verbatim, and all modules share one namespace:
 #     a top-level name must be defined in exactly one module;
 #   - code that runs at import time (constants, `_START`) runs in build order.
-# The Bash analyzer spans seven modules: findings, rules, protect, indirect, defaultbranch and
-# scriptfile each hold one mixin class (methods only, no state of their own — scriptfile keeps two
+# The Bash analyzer spans eight modules: findings, rules, protect, indirect, defaultbranch,
+# scriptfile and shipgate each hold one mixin class (methods only, no state of their own — scriptfile keeps two
 # per-evaluation caches), and analyze — built last of them — composes
 # them into `Analyzer`. A method name must be unique across the mixins and `Analyzer`.
 # scripts/test-gate.mjs checks that the import lines are complete and accurate.

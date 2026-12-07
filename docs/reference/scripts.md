@@ -36,6 +36,42 @@ branch (local or `origin/`, whichever is newer), so commits landing on `main` me
 as deletions. `.claude/` and `specs/` are excluded. Exit 3 means the base could not be resolved;
 callers stop rather than fall back to a plain `git diff`.
 
+## `ship-check.sh` — the ship conditions, in code
+
+```sh
+<core>/pipeline/scripts/ship-check.sh <id> [--json] [--confirmed verify,dod] [--no-stamp]
+```
+
+What `/cohorte-ship` §1 and the `cohorte-release` agent run before anything leaves the machine. Run
+from the feature's checkout, it reads every condition from files and names each one that fails:
+
+| check | passes when |
+| --- | --- |
+| `spec` | `specs/<id>.md` exists and is not `merged`/`abandoned` |
+| `branch` | HEAD is `<prefix><id>` (`vcs.patch_branch_prefix` for `kind: patch`, else `vcs.feature_branch_prefix`), not the default branch |
+| `verdict` | `specs/reports/<id>.verdict.json`: `SHIP`, no `aborted`, `unreviewed` = `[]`, `severity.HIGH` = `severity.MEDIUM` = 0 |
+| `stamp` | the spec carries `reviewed_base` and `reviewed_digest` |
+| `freshness` | `feature-diff.sh --base <reviewed_base> --digest` = `reviewed_digest` (the release note left out) |
+| `readiness` | `specs/reports/<id>.readiness.json` is `READY` or `RESERVATIONS` (skipped for `kind: refactor`) |
+| `preflight` | `.claude/preflight.ok` holds this tree's content digest (skipped when `gate-config.json` turns the preflight off) |
+| `rollback` | `verify-run.sh rollback-check` (a `migrations: true` spec has a filled `## Rollback`) |
+| `verify` | runtime gate configured ⇒ `verify.json` not `FAIL`; a `PASS` on `reviewed_digest`, or the human's yes (`--confirmed verify`) for absent / `SKIPPED` / stale |
+| `dod` | every DoD box ticked, or the human's yes (`--confirmed dod`) |
+
+Exit **0** all hold · **1** a condition fails (nothing waives it) · **3** only the human's questions
+are left (`confirm`) · **2** usage / not a git checkout. `--json` prints
+`{"schema": "cohorte.ship-check/1", id, ok, exit, branch, checks: [{name, status, detail}], missing: [...], stamp}`,
+`status` being `pass` · `fail` · `confirm` · `skip`.
+
+On exit 0 it writes `.claude/ship.ok` (`<epoch> <id> <branch> <tree digest>` — the digest
+`preflight.sh` computes, `.claude/` and `specs/` left out; local and gitignored). The gate checks it
+before a `git push` or `gh pr create` of a branch that has a spec: the pushed commit's tree must be
+the tree that passed (see [gate.md](gate.md#a-feature-branch-is-pushed-once-ship-check-passed)).
+A failing run deletes a stale stamp. `--confirmed` records an answer the human gave in the
+session; it is the lead's to pass, like `verify-run.sh --confirmed`.
+
+The script is a small Node program behind a `sh` entry point (`node` is already required by cohorte).
+
 ## `verify-run.sh` — the runtime check behind `/cohorte-verify`
 
 Owns everything a prompt must not improvise about processes: starts `commands.dev` in its own process
