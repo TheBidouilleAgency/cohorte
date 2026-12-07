@@ -77,6 +77,9 @@ export class Flow {
   /** The person's decisions, as the paths that took them wrote them (humanlog.ts) — what a record is checked against. */
   human: HumanLog;
   readonly readOnly: boolean;
+  /** Pause / cancel requests (`cohorte autopilot <id> --pause|--cancel`), one file per feature, applied by its driver. */
+  private controlDir = '';
+  private controlTimer: NodeJS.Timeout | null = null;
   /** Projects a read-only engine was shown without registering them (registry.resolve): read, never added. */
   private transient = new Map<string, Project>();
 
@@ -100,6 +103,9 @@ export class Flow {
     this.readOnly = o.readOnly === true;
     if (this.readOnly) return;
     this.features.onPhase = (f) => this.declare(f);
+    this.controlDir = path.join(o.dataDir, 'control');
+    this.controlTimer = setInterval(() => { void this.pollControl().catch(() => { /* never fatal */ }); }, 400);
+    this.controlTimer.unref();
     this.runs.hooks.onSession = (r) => { if (r.meta.featureId) { const f = this.features.get(r.projectId, r.meta.featureId); if (f) this.declare(f, r); } }; // an observer changes nothing: what a restart would recover is left to the next driver
     this.recover();
     this.founding.recover();
@@ -110,7 +116,54 @@ export class Flow {
     this.prTimer = setInterval(() => { void this.pollPRs(); }, PR_POLL_MS);
     this.prTimer.unref();
   }
-  stop(): void { if (this.prTimer) clearInterval(this.prTimer); this.prTimer = null; }
+  stop(): void { if (this.prTimer) clearInterval(this.prTimer); this.prTimer = null; if (this.controlTimer) clearInterval(this.controlTimer); this.controlTimer = null; }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // Pause / cancel: a request any process may file (not an agent of a run: the CLI refuses it), applied by the one
+  // that drives the feature — a pause when the stage in flight ends (nothing is lost), a cancel at once (the run is
+  // stopped). Both rest the feature at CP2, from which continue (or `autopilot --resume`) goes on.
+
+  private controlFile(projectId: string, id: string): string | null {
+    return /^[A-Za-z0-9._-]+$/.test(projectId) && /^[A-Za-z0-9._-]+$/.test(id) && this.controlDir ? path.join(this.controlDir, projectId, `${id}.json`) : null;
+  }
+  /** The pending request for a feature, if any. */
+  controlRequest(projectId: string, id: string): { action: 'pause' | 'cancel'; at: string; by: string } | null {
+    const f = this.controlFile(projectId, id);
+    if (!f) return null;
+    try { const v = JSON.parse(fs.readFileSync(f, 'utf8')); return v && (v.action === 'pause' || v.action === 'cancel') ? v : null; } catch { return null; }
+  }
+  /** Files a request (atomically: tmp + rename). Returns false when the feature has no autopilot to pause or cancel. */
+  requestControl(projectId: string, id: string, action: 'pause' | 'cancel'): boolean {
+    const f = this.mustFeature(this.project(projectId).id, id);
+    if (f.phase !== 'autopilot') return false;
+    const file = this.controlFile(projectId, id);
+    if (!file) return false;
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify({ action, at: now(), by: this.by }));
+    fs.renameSync(tmp, file);
+    return true;
+  }
+  clearControl(projectId: string, id: string): boolean {
+    const file = this.controlFile(projectId, id);
+    if (!file || !fs.existsSync(file)) return false;
+    try { fs.rmSync(file, { force: true }); return true; } catch { return false; }
+  }
+  private static controlReason(c: { action: string; by: string }): string {
+    const from = c.by === 'ui' ? 'cohorte ui' : 'a terminal';
+    return c.action === 'pause' ? `paused from ${from} — resume (continue) to go on` : `cancelled from ${from}: the stage in flight was stopped — continue to run it again`;
+  }
+  /** The driver's side: a cancel stops the run this process drives now; a pause waits for advance(). */
+  private async pollControl(): Promise<void> {
+    if (this.readOnly) return;
+    for (const r of [...this.runs.runs.values()]) {
+      if (r.status !== 'running' || !r.child || r.meta.role !== 'stage' || !r.meta.featureId) continue;
+      const c = this.controlRequest(r.projectId, r.meta.featureId);
+      if (!c || c.action !== 'cancel') continue;
+      this.clearControl(r.projectId, r.meta.featureId);
+      await this.park(r.projectId, r.meta.featureId, Flow.controlReason(c));
+    }
+  }
 
   // -------------------------------------------------------------------------------------------------------------
   // helpers
@@ -199,7 +252,7 @@ export class Flow {
 
   /** features.ts calls it when another process rewrote `f`: what it claims a person did must be on file. */
   private checkIntegrity(before: { phase: Feature['phase']; openedAt: string | null; updatedAt: string; decisions: Set<string> }, f: Feature): void {
-    if (f.integrity) return;
+    if (f.integrity || this.readOnly) return; // an observer flags nothing: the next driver to read the record will
     const why: string[] = [];
     const PAST_CP3 = ['shipping', 'pr', 'merging', 'closing', 'acceptance', 'done'];
     if (before.phase === 'cp3' && PAST_CP3.includes(f.phase) && f.phase !== 'cp3' && !this.human.has(f.projectId, f.id, 'cp3-approve', { since: before.openedAt }))
@@ -595,6 +648,7 @@ export class Flow {
     const p = this.project(projectId);
     this.mustFeature(p.id, id);
     this.claim(p.id, id);
+    this.clearControl(p.id, id); // a person acted at the checkpoint: an older pause or cancel no longer applies
     try { return this.checkpointHeld(p, id, body); } finally { this.release(p.id, id); }
   }
 
@@ -754,6 +808,13 @@ export class Flow {
       const spec = this.specOf(f);
       if (!spec) { this.features.phase(f, 'cp2', { kind: 'cp2', reason: `no specs/${f.id}.md in the worktree`, openedAt: now() }); return; }
       if (!s.autopilot) { this.features.phase(f, 'cp2', { kind: 'cp2', reason: 'the autopilot is off for this project — continue to run the next stage', openedAt: now() }); return; }
+      const c = this.controlRequest(p.id, f.id);
+      if (c) { // paused (or cancelled between two stages): rest at CP2 instead of starting the next one
+        this.clearControl(p.id, f.id);
+        this.features.phase(f, 'cp2', { kind: 'cp2', reason: Flow.controlReason(c), openedAt: now() });
+        this.setTicket(p, f.id, { status: 'building' });
+        return;
+      }
       const step = nextStep(f.id, this.signals(f, spec), f, s);
       if (step.kind === 'checkpoint') {
         this.features.phase(f, step.cp, { kind: step.cp, reason: step.reason, openedAt: now() });
@@ -1123,7 +1184,9 @@ export class Flow {
 
   inbox(): InboxItem[] {
     const out: InboxItem[] = [];
-    for (const p of registry.load(this.globalDir)) {
+    const known = registry.load(this.globalDir);
+    // a read-only engine also reads the projects it was shown without registering them (remember)
+    for (const p of [...known, ...[...this.transient.values()].filter((t) => !known.some((k) => k.id === t.id))]) {
       if (!fs.existsSync(p.root)) continue;
       const name = this.profileOf(p.root).name || path.basename(p.root);
       const base = { projectId: p.id, projectName: name };

@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/watch-event.json",
+  "title": "cohorte watch --json — one NDJSON line per change (the first line, type hello, is the whole state)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "cohorte.watch-event/1"
+    },
+    "type": {
+      "enum": [
+        "hello",
+        "feature",
+        "checkpoint",
+        "stage",
+        "ticket",
+        "waiting",
+        "error"
+      ]
+    },
+    "at": {
+      "type": "string"
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "root": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "root"
+      ]
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "root": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "root"
+        ]
+      }
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "tickets": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "waiting": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "interval": {
+      "type": "integer"
+    },
+    "feature": {
+      "type": [
+        "object",
+        "string"
+      ]
+    },
+    "previous": {
+      "type": [
+        "object",
+        "string",
+        "null"
+      ]
+    },
+    "state": {
+      "enum": [
+        "opened",
+        "closed",
+        "added",
+        "resolved"
+      ]
+    },
+    "checkpoint": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "cp1",
+            "cp2",
+            "cp3"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "openedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "reason",
+        "openedAt"
+      ]
+    },
+    "stage": {
+      "type": "string"
+    },
+    "runId": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "ticket": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "discussion",
+            "validate",
+            "backlog",
+            "framing",
+            "building",
+            "checkpoint",
+            "pr",
+            "acceptance",
+            "done",
+            "rejected"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "status"
+      ]
+    },
+    "item": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "ref"
+      ]
+    },
+    "message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "type",
+    "at"
+  ]
+}

@@ -46,10 +46,10 @@ const { spawnSync } = require('child_process');
 const schemas = require('../lib/schemas.js');
 
 const EXIT = { ok: 0, error: 1, waiting: 2, parked: 3, elsewhere: 4, person: 5 };
-const VERBS = ['ticket', 'take', 'lead', 'checkpoint', 'autopilot', 'merge', 'accept', 'adopt', 'new-project', 'take-over'];
+const VERBS = ['ticket', 'take', 'lead', 'checkpoint', 'autopilot', 'merge', 'accept', 'adopt', 'new-project', 'take-over', 'watch'];
 /** The verbs that drive runs — the ones --detach can send to the background. */
 const DRIVING = ['take', 'lead', 'checkpoint', 'autopilot', 'merge', 'adopt'];
-const BOOL = new Set(['help', 'json', 'no-lead', 'no-interactive', 'skip-docker-check', 'detach', 'driven', 'follow', 'idea', 'stack', 'resume']);
+const BOOL = new Set(['help', 'json', 'no-lead', 'no-interactive', 'skip-docker-check', 'detach', 'driven', 'follow', 'idea', 'stack', 'resume', 'pause', 'cancel', 'once', 'all']);
 /** A value when one follows (`ticket list --status backlog`), else a switch (`autopilot <id> --status`). */
 const OPTIONAL = new Set(['status']);
 const MULTI = new Set(['criteria', 'out-of-scope']);
@@ -111,6 +111,13 @@ function usage() {
   --detach             take|lead|checkpoint|autopilot|merge|adopt in the background: returns at once, prints where
                        to follow it; its questions wait for an answer from cohorte ui or --follow
   cohorte take-over <ticket>                  clear a stuck lease (a hung or vanished driver) — typed at a terminal
+  cohorte autopilot <ticket> --pause          stop at CP2 when the stage in flight ends (nothing is lost)
+  cohorte autopilot <ticket> --cancel         stop the stage in flight now, rest at CP2
+  cohorte autopilot <ticket> --resume         go on from that CP2 (CP2 continue; from a pipe, with --note), or
+                                              withdraw a pause not applied yet
+  cohorte watch [--all] [--interval MS] [--once] --json
+                                              one NDJSON line per change — features, stages, checkpoints, tickets,
+                                              what waits on a person — until stopped; writes nothing
 
   A person's decisions — ticket move (CP0), ticket create to the backlog, CP3 approve (ship), abandon, accept (CP4),
   merge, take-over — are confirmed at a terminal (type yes) or made in cohorte ui; a pipe or an agent cannot.
@@ -396,14 +403,14 @@ const NEXT = {
 
 async function run(argv, globalDir) {
   const { pos, o } = parse(argv);
-  const verb = pos.shift();
+  let verb = pos.shift();
   if (!verb || o.help) { console.log(usage()); return EXIT.ok; }
   const json = o.json === true;
   const driven = o.driven === true; // the background half of --detach
   // a person at a terminal: stdin is a TTY (a pipe, an agent's Bash call, a detached drive are not)
   const tty = !driven && !!process.stdin.isTTY;
   const interactive = tty && !o['no-interactive'];
-  const readOnly = (verb === 'ticket' && ['list', 'show', undefined].includes(pos[0])) || (verb === 'autopilot' && o.status === true);
+  const readOnly = (verb === 'ticket' && ['list', 'show', undefined].includes(pos[0])) || (verb === 'autopilot' && o.status === true) || verb === 'watch';
   if ('COHORTE_RUN_ID' in process.env && !readOnly) {
     throw new PersonError(`cohorte ${verb} is not available to an agent of a cohorte run (run ${process.env.COHORTE_RUN_ID || '?'}) — moving the flow is the developer's: say what you need in your answer instead`);
   }
@@ -441,6 +448,7 @@ async function run(argv, globalDir) {
     const l = await reader.next();
     if (!l || l.trim().toLowerCase() !== 'yes') throw new PersonError('not confirmed — nothing was done');
   };
+  if (verb === 'watch' && o.all) return watch({ o, eng, out, projects: registry.load(globalDir), json });
   if (verb === 'new-project') return newProject({ o, pos, eng, out, reader, interactive, tty, confirm, registry, tracker, globalDir });
   const root = repoOf(path.resolve(o.project || process.cwd()));
   // idempotent; refuses a repo without cohorte. A read does not register the project: it reads it as it is
@@ -535,7 +543,35 @@ async function run(argv, globalDir) {
     throw new UsageError(`unknown: cohorte ticket ${sub}`);
   }
 
+  if (verb === 'watch') return watch({ o, eng, out, projects: [p], json });
   const id = pos.shift();
+  // pause / cancel: a request the driver applies (Flow.requestControl); resume: CP2 continue, or a pause withdrawn
+  if (verb === 'autopilot' && (o.pause || o.cancel)) {
+    if (o.pause && o.cancel) throw new UsageError('--pause or --cancel, not both');
+    mustTicket(id);
+    const f = flow.mustFeature(p.id, id);
+    const action = o.pause ? 'pause' : 'cancel';
+    if (!flow.requestControl(p.id, id, action)) throw new Error(`${id} is not running the autopilot (it is at ${f.checkpoint ? f.checkpoint.kind.toUpperCase() : f.phase}) — nothing to ${action}`);
+    // a cancel is applied at once by the driver (it stops the run): wait for it a little; a pause waits for the stage's end
+    const end = Date.now() + (action === 'cancel' ? 15000 : 0);
+    let g = flow.features.get(p.id, id);
+    while (Date.now() < end && g && g.phase === 'autopilot') { await sleep(200); g = flow.features.get(p.id, id); }
+    const applied = !!g && g.phase !== 'autopilot';
+    out.result('autopilot-control', { action, state: applied ? 'applied' : 'requested', feature: g, rest: restOf(g) },
+      applied ? `${id}: ${action === 'pause' ? 'paused' : 'cancelled'} · ${g.checkpoint ? g.checkpoint.reason : g.phase}\n  next: cohorte autopilot ${id} --resume`
+        : `${id}: ${action} requested — ${action === 'pause' ? 'the autopilot stops at CP2 when the stage in flight ends' : 'its driver has not applied it yet'}${flow.drivenElsewhere(g) ? '' : ' (no process drives it now: the next one to drive it applies it)'}`);
+    return finish(EXIT.ok);
+  }
+  if (verb === 'autopilot' && o.resume) {
+    mustTicket(id);
+    const f = flow.mustFeature(p.id, id);
+    if (f.phase === 'autopilot' && flow.clearControl(p.id, id)) { // the pause had not been applied yet: withdrawn
+      out.result('autopilot-control', { action: 'resume', state: 'withdrawn', feature: f, rest: restOf(f) }, `${id}: the pending pause is withdrawn — the autopilot goes on`);
+      return finish(EXIT.ok);
+    }
+    if (f.checkpoint?.kind !== 'cp2') throw new Error(`${id} is not paused (it is at ${f.checkpoint ? f.checkpoint.kind.toUpperCase() : f.phase})`);
+    verb = 'checkpoint'; pos.unshift('continue'); // resuming is CP2's continue — the same rules (a pipe relays it with --note)
+  }
   // what this call may decide, settled before anything runs (and before --detach hands it to a background process)
   let relayed = false;
   let confirmed = false;
@@ -747,6 +783,85 @@ async function follow({ id, p, eng, out, ask, drives, history }) {
   const next = NEXT[rest.waiting] ? NEXT[rest.waiting](id) : null;
   out.result('flow-step', { rest, next, feature: f }, `\n→ ${rest.waiting}${rest.reason ? ` · ${rest.reason}` : ''}${next ? `\n  next: ${next}` : ''}`);
   return rest.code;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Watch — what changes, as it changes, for a tool that would otherwise poll the verbs above (cohorte.watch-event/1)
+
+/** What a watcher compares between two ticks: per project, its features, their stages, its tickets, what waits. */
+function snapshotOf(flow, p) {
+  const features = new Map(); const stages = new Map(); const tickets = new Map(); const waiting = new Map();
+  for (const f of flow.features.list(p.id)) {
+    const running = [...f.stages].reverse().find((x) => x.status === 'running');
+    features.set(f.id, { id: f.id, ticketId: f.ticketId, title: f.title, phase: f.phase, checkpoint: f.checkpoint || null, stage: running ? running.stage : null,
+      pr: f.pr ? { number: f.pr.number, url: f.pr.url, state: f.pr.state } : null, driver: f.driver ? { pid: f.driver.pid, by: f.driver.by } : null });
+    for (const st of f.stages) stages.set(`${f.id}/${st.runId}`, { feature: f.id, stage: st.stage, runId: st.runId, model: st.model, status: st.status, costUsd: st.costUsd ?? null });
+  }
+  try { for (const t of flow.tracker(p).list()) tickets.set(t.id, { id: t.id, title: t.title, type: t.type, status: t.status }); } catch { /* no tracker yet */ }
+  for (const w of flow.inbox()) {
+    if (w.projectId !== p.id) continue;
+    waiting.set(`${w.kind}:${w.ref}`, { kind: w.kind, ref: w.ref, feature: w.feature, title: w.title, detail: w.detail, at: w.at });
+  }
+  return { features, stages, tickets, waiting };
+}
+
+function* changes(prev, cur, project) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [id, f] of cur.features) {
+    const b = prev.features.get(id);
+    if (!b || b.phase !== f.phase || b.stage !== f.stage || !same(b.pr, f.pr)) yield { type: 'feature', project, feature: f, previous: b ? { phase: b.phase, stage: b.stage } : null };
+    const was = b && b.checkpoint; const now = f.checkpoint;
+    if (now && (!was || was.kind !== now.kind || was.openedAt !== now.openedAt)) yield { type: 'checkpoint', project, feature: id, state: 'opened', checkpoint: now };
+    if (was && (!now || was.kind !== now.kind || was.openedAt !== now.openedAt)) yield { type: 'checkpoint', project, feature: id, state: 'closed', checkpoint: was };
+  }
+  for (const [id, b] of prev.features) if (!cur.features.has(id)) yield { type: 'feature', project, feature: { ...b, phase: 'removed' }, previous: { phase: b.phase, stage: b.stage } };
+  for (const [k, st] of cur.stages) { const b = prev.stages.get(k); if (!b || b.status !== st.status) yield { type: 'stage', project, ...st, previous: b ? b.status : null }; }
+  for (const [id, t] of cur.tickets) { const b = prev.tickets.get(id); if (!b || b.status !== t.status || b.title !== t.title) yield { type: 'ticket', project, ticket: t, previous: b ? b.status : null }; }
+  for (const [k, w] of cur.waiting) if (!prev.waiting.has(k)) yield { type: 'waiting', project, state: 'added', item: w };
+  for (const [k, w] of prev.waiting) if (!cur.waiting.has(k)) yield { type: 'waiting', project, state: 'resolved', item: w };
+}
+
+const EMPTY = { features: new Map(), stages: new Map(), tickets: new Map(), waiting: new Map() };
+
+/** Emits `hello` (the whole state), then one event per change, every --interval ms (default 1000), until stopped. */
+async function watch({ o, eng, out, projects, json }) {
+  const interval = Math.max(200, Number(o.interval) || 1000);
+  const { flow } = eng;
+  const emit = (ev) => {
+    const line = schemas.tag('watch-event', { type: ev.type, at: new Date().toISOString(), ...ev });
+    if (json) process.stdout.write(JSON.stringify(line) + '\n');
+    else {
+      const where = ev.project ? `${path.basename(ev.project.root)} ` : '';
+      const what = ev.type === 'feature' ? `${ev.feature.id} → ${ev.feature.phase}${ev.feature.stage ? ` · ${ev.feature.stage}` : ''}`
+        : ev.type === 'checkpoint' ? `${ev.feature} ${ev.checkpoint.kind.toUpperCase()} ${ev.state} · ${ev.checkpoint.reason}`
+          : ev.type === 'stage' ? `${ev.feature} ${ev.stage} ${ev.status} (${ev.model})`
+            : ev.type === 'ticket' ? `ticket ${ev.ticket.id} ${ev.previous || 'new'} → ${ev.ticket.status}`
+              : ev.type === 'waiting' ? `${ev.state === 'added' ? 'waiting on you' : 'no longer waiting'}: ${ev.item.kind} ${ev.item.title} — ${ev.item.detail}`
+                : ev.type === 'hello' ? `watching ${ev.projects.map((x) => x.root).join(', ') || 'no project'}`
+                  : ev.message || ev.type;
+      console.log(`${new Date().toLocaleTimeString()} ${where}${what}`);
+    }
+  };
+  process.stdout.on('error', () => process.exit(0)); // the reader went away (a closed pipe): stop quietly
+  const refs = projects.map((p) => ({ id: p.id, root: p.root }));
+  const last = new Map();
+  const tick = (first) => {
+    for (const p of projects) {
+      let cur;
+      try { cur = snapshotOf(flow, p); } catch (e) { emit({ type: 'error', project: { id: p.id, root: p.root }, message: String(e && e.message || e) }); continue; }
+      if (!first) for (const ev of changes(last.get(p.id) || EMPTY, cur, { id: p.id, root: p.root })) emit(ev);
+      last.set(p.id, cur);
+    }
+  };
+  tick(true);
+  const all = (k) => [...last.entries()].flatMap(([pid, s]) => [...s[k].values()].map((v) => ({ project: refs.find((r) => r.id === pid), ...v })));
+  emit({ type: 'hello', projects: refs, features: all('features'), tickets: all('tickets'), waiting: all('waiting'), interval });
+  if (o.once) return EXIT.ok;
+  let stop = false;
+  const bye = () => { stop = true; };
+  process.on('SIGINT', bye); process.on('SIGTERM', bye);
+  while (!stop) { await sleep(interval); if (!stop) tick(false); }
+  return EXIT.ok;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

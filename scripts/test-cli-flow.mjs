@@ -398,8 +398,67 @@ try {
     check("the first version's tickets are in its backlog", nt.status === 0 && JSON.parse(nt.stdout).tickets.filter((x) => x.status === "backlog").length === 2, nt.stdout.slice(0, 300) + nt.stderr);
     check("the page lists it as an ordinary project", (await call("/api/state")).json.projects.some((x) => x.root === nroot && !x.founding));
   }
+  console.log("watch, pause, cancel, resume");
+  {
+    const W = "third-export";
+    // watch: a read-only NDJSON stream, started before anything happens to the feature
+    const lines = [];
+    const watcher = spawn(process.execPath, [cliPath, "watch", "--json", "--interval", "250", "--project", proj], { env, stdio: ["ignore", "pipe", "pipe"] });
+    let buf = "";
+    watcher.stdout.on("data", (d) => { buf += d; let i; while ((i = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, i); buf = buf.slice(i + 1); if (l.trim()) lines.push(JSON.parse(l)); } });
+    await until("watch says hello", async () => lines.find((x) => x.type === "hello"), 15000);
+    await post(`${P}/settings`, { autonomy: "prudent" }); // the build's question is handed over: the stage stays in flight
+    term(["ticket", "create", "--title", "Third export", "--type", "feature"], "yes\n");
+    check("pause on a feature with no autopilot → exit 1", cli(["autopilot", "second-export", "--pause"]).code === 1);
+    const tk = cli(["take", W, "--json"]);
+    check("take → CP1", tk.code === 2, tk.err);
+    const d = cli(["checkpoint", W, "approve", "--detach", "--note", "go", "--json"]);
+    check("CP1 approve --detach", d.code === 0 && d.json?.detached?.pid, d.err);
+    await until("the build waits on its question", async () => (await call("/api/inbox")).json.items.find((i) => i.kind === "question" && i.feature === W), 30000);
+    // pause: filed, applied when the stage in flight ends
+    const pz = cli(["autopilot", W, "--pause", "--json"]);
+    check("--pause while a stage runs: requested, not applied yet (exit 0)", pz.code === 0 && pz.json?.action === "pause" && pz.json.state === "requested", pz.out + pz.err);
+    const rz = cli(["autopilot", W, "--resume", "--json"]);
+    check("--resume before it applies: the pause is withdrawn", rz.code === 0 && rz.json?.state === "withdrawn", rz.out + rz.err);
+    check("…the feature never left the autopilot", (await call(`${P}/features/${W}`)).json.phase === "autopilot");
+    // cancel: the driver (the detached process) stops the run at once
+    const cz = cli(["autopilot", W, "--cancel", "--json"]);
+    check("--cancel: applied by the driver, the feature at CP2 (exit 0)", cz.code === 0 && cz.json?.state === "applied" && cz.json.feature?.checkpoint?.kind === "cp2" && /cancelled/.test(cz.json.feature.checkpoint.reason), cz.out + cz.err);
+    const fc = (await call(`${P}/features/${W}`)).json;
+    check("…the stage in flight was stopped", fc.stages.at(-1).stage === "build" && fc.stages.at(-1).status === "stopped", JSON.stringify(fc.stages.at(-1)));
+    check("--resume from a pipe without --note → refused, as CP2 continue is", cli(["autopilot", W, "--resume"]).code === 1);
+    check("an agent of a cohorte run may not pause", cli(["autopilot", W, "--pause"], "", { COHORTE_RUN_ID: "r1" }).code === 5);
+    // resume in the background: the build runs again and waits on its question; a pause now applies when it ends
+    const rd = cli(["autopilot", W, "--resume", "--detach", "--note", "go on", "--json"]);
+    check("--resume --detach --note: CP2 continue in the background", rd.code === 0 && rd.json?.detached?.pid, rd.out + rd.err);
+    const item = await until("the second build waits on its question", async () => (await call("/api/inbox")).json.items.find((i) => i.kind === "question" && i.feature === W), 30000);
+    const p2 = cli(["autopilot", W, "--pause", "--json"]);
+    check("--pause: requested", p2.json?.state === "requested", p2.out + p2.err);
+    const q = item && (await call(`${P}/runs/${item.ref}`)).json.pending?.[0];
+    if (q) await post(`${P}/runs/${item.ref}/respond`, { requestId: q.requestId, behavior: "allow", answers: { [q.questions[0].question]: ["zod (Recommended)"] } });
+    const fp = await until("the pause applies when the build ends: CP2, paused", async () => { const f = (await call(`${P}/features/${W}`)).json; return f.phase === "cp2" && /paused/.test(f.checkpoint?.reason || "") ? f : null; }, 30000);
+    check("…the build finished (done), no review was started", fp && fp.stages.at(-1).stage === "build" && fp.stages.at(-1).status === "done", JSON.stringify(fp?.stages.at(-1)));
+    await post(`${P}/settings`, { autonomy: "balanced" });
+    const re = cli(["autopilot", W, "--resume", "--note", "go on", "--json"]);
+    check("--resume --note: the autopilot goes on from the pause (review → fix; the fix's security question parks it: exit 3)", re.code === 3 && re.json?.feature?.stages.some((x) => x.stage === "review"), `${re.code} ${re.err.slice(-300)}`);
+    await sleep(800);
+    watcher.kill("SIGTERM");
+    await new Promise((r) => watcher.once("exit", r));
+    const evs = lines.filter((x) => x.project?.root === proj || x.type === "hello");
+    const mine = (x) => x.feature === W || x.feature?.id === W || x.ticket?.id === W || x.item?.feature === W;
+    check("watch: every line is a cohorte.watch-event/1", lines.length > 3 && lines.every((x) => x.schema === "cohorte.watch-event/1"), JSON.stringify(lines.slice(0, 2)));
+    for (const x of lines) { const errs = validate(loadSchema("watch-event"), x); if (errs.length) { check(`watch ${x.type} conforms`, false, errs.join("; ")); break; } }
+    seenSchemas.add("watch-event"); seenSchemas.add("autopilot-control");
+    check("watch: the ticket appeared", evs.some((x) => x.type === "ticket" && x.ticket.id === W && x.previous === null));
+    check("watch: CP1 opened, then closed", evs.some((x) => x.type === "checkpoint" && x.feature === W && x.checkpoint.kind === "cp1" && x.state === "opened") && evs.some((x) => x.type === "checkpoint" && x.feature === W && x.checkpoint.kind === "cp1" && x.state === "closed"));
+    check("watch: the build stage ran, then was stopped", evs.some((x) => x.type === "stage" && x.feature === W && x.stage === "build" && x.status === "running") && evs.some((x) => x.type === "stage" && x.feature === W && x.stage === "build" && x.status === "stopped"));
+    check("watch: the question waited, then no longer", evs.some((x) => x.type === "waiting" && x.state === "added" && x.item.kind === "question" && x.item.feature === W) && evs.some((x) => x.type === "waiting" && x.state === "resolved" && x.item.feature === W));
+    check("watch: the cancel's CP2 opened", evs.some((x) => x.type === "checkpoint" && x.feature === W && x.checkpoint.kind === "cp2" && /cancelled/.test(x.checkpoint.reason)));
+    check("watch: feature phases in order", evs.filter((x) => x.type === "feature" && mine(x)).map((x) => x.feature.phase).join(",").includes("cp1"), evs.filter((x) => x.type === "feature" && mine(x)).map((x) => x.feature.phase).join(","));
+  }
+
   console.log("json contract");
-  for (const n of ["ticket", "ticket-list", "ticket-show", "flow-step", "autopilot-status", "detached", "take-over", "acceptance", "new-project", "error"])
+  for (const n of ["ticket", "ticket-list", "ticket-show", "flow-step", "autopilot-status", "autopilot-control", "detached", "take-over", "acceptance", "new-project", "watch-event", "error"])
     check(`a ${n} output was produced and checked against schemas/${n}.json`, seenSchemas.has(n), [...seenSchemas].join(","));
 } catch (e) {
   failures++;

@@ -148,7 +148,10 @@ records, checkpoints and questions — so a ticket filed in a terminal is on the
 the page can be followed in a terminal, and the reverse. Each verb takes `--project <path>` (default: the
 repo you are in) and `--json`.
 
-The reads — `ticket list`, `ticket show`, `autopilot <id> --status` — change nothing (no lease, no recovery, no
+`cohorte autopilot <id> --pause` stops at CP2 when the stage in flight ends, `--cancel` stops it now, `--resume`
+goes on; `cohorte watch --json` streams every change (one JSON line each) for a tool that shows the flow.
+
+The reads — `ticket list`, `ticket show`, `autopilot <id> --status`, `watch` — change nothing (no lease, no recovery, no
 registration), so any tool may poll them; every `--json` output is versioned (see
 [JSON outputs](../reference/json.md)).
 
