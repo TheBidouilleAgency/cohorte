@@ -29,15 +29,14 @@ core reliable, gives other tools a contract they can read, and closes the gate's
   (and `tsx`, `bun`, `deno run`, `uv run python`) of a file that is not yet reviewed code — untracked, or
   changed on the feature branch — is judged with the same rules as a command. `docs/reference/gate.md` lists
   what still isn't inspected, and the GitHub branch protection to turn on: it is the real boundary.
-
-- **Reads write nothing.** `cohorte ticket list|show` and `autopilot <id> --status` no longer register the
-  project nor "recover" stranded features (which took a lease and moved them to CP2): a tool that polls them
-  changes nothing. `specs`, `doctor` and `metrics` were already pure reads; a test now proves all six.
-- **A versioned JSON contract.** Every `--json` output starts with `"schema": "cohorte.<name>/<major>"`; the JSON
-  Schemas ship in the package (`schemas/`) and are described, with the exit codes 0–5, in the new
-  [JSON outputs](docs/reference/json.md) page. Within a major, fields are only added. Under `--json`, a failing
-  flow verb now prints a `cohorte.error/1` document on stdout.
-- `cohorte --help` lists every flow verb (`adopt`, `new-project` and `take-over` were missing) and exit code 5.
+- **Shipping is checked by code.** `<core>/pipeline/scripts/ship-check.sh <id>` verifies every condition of
+  `/cohorte-ship` from the files — SHIP verdict with nothing unreviewed and no HIGH/MEDIUM, the review stamp
+  still fresh, readiness, the preflight stamp, rollback, the runtime verdict, the DoD, the branch — and names
+  what is missing (`--json`: `cohorte.ship-check/1`). `/cohorte-ship` and the release agent run it and stop
+  on a failure; a runtime or DoD question still goes to you.
+- **A feature branch is pushed only once ship-check passed on that code.** `git push` / `gh pr create` of a
+  branch with a spec asks (refused unattended) until `ship-check.sh` stamped exactly the commit being pushed.
+  `"ship_check": false` in `gate-config.json` turns it off.
 
 - **Reads write nothing.** `cohorte ticket list|show` and `autopilot <id> --status` no longer register the
   project nor "recover" stranded features (which took a lease and moved them to CP2): a tool that polls them

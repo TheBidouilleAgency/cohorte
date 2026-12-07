@@ -25,6 +25,7 @@ from .protect import SelfProtection
 from .indirect import Indirection
 from .defaultbranch import created_branch, DefaultBranch, positional_words
 from .scriptfile import ScriptFiles
+from .shipgate import ShipGate
 
 
 MAX_DEPTH = 6
@@ -75,7 +76,7 @@ class Inv(object):
         self.prefixes = []
 
 
-class Analyzer(DefaultBranch, ScriptFiles, Indirection, SelfProtection, RuleChecks, Findings):
+class Analyzer(ShipGate, DefaultBranch, ScriptFiles, Indirection, SelfProtection, RuleChecks, Findings):
     def __init__(self, ctx):
         self.ctx = ctx
         self.findings = []
@@ -198,6 +199,7 @@ class Analyzer(DefaultBranch, ScriptFiles, Indirection, SelfProtection, RuleChec
             self.eval_push(inv, state, here_unknown)
         self.match_config(inv, state, here_unknown)
         self.default_floor(inv, state, seg_unknown)
+        self.ship_gate(inv, state, seg_unknown)
         self.indirection(inv, seg, prev, prev_inv, state, depth)
         if path_cmd is not None:
             self.judge_script(path_cmd, state, depth, None, "`%s`" % short(path_cmd.raw, 60))

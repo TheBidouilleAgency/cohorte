@@ -120,6 +120,12 @@ const SCHEMAS = {
     title: "cohorte new-project --json — the founding, done or waiting at a checkpoint",
     ...obj({ schema: tag("new-project"), founding: obj({ phase: str, root: str }, ["phase", "root"]), waiting: str }, ["schema", "founding"]),
   },
+  "ship-check": {
+    title: "<core>/pipeline/scripts/ship-check.sh <id> --json — every /cohorte-ship condition, checked from the files",
+    ...obj({ schema: tag("ship-check"), id: str, ok: bool, exit: { type: "integer", minimum: 0, maximum: 3 }, branch: strOrNull,
+      checks: arr(obj({ name: str, status: { enum: ["pass", "fail", "confirm", "skip"] }, detail: str }, ["name", "status"])),
+      missing: arr(str), stamp: { type: ["object", "null"] } }, ["schema", "id", "ok", "exit", "checks", "missing"]),
+  },
   error: {
     title: "any flow verb's failure under --json (stdout; the message is on stderr too)",
     ...obj({ schema: tag("error"), error: obj({ kind: { enum: ["usage", "person", "elsewhere", "error"] }, message: str }), exit: { type: "integer", minimum: 1, maximum: 5 } }),

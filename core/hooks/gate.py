@@ -2,7 +2,8 @@
 # GENERATED from core/hooks/gate/*.py by scripts/build-gate.mjs — edit the modules, then run
 # `node scripts/build-gate.mjs`. validate-core fails when this file and the modules disagree.
 # Build order: runtime, shell, git, config, ownership, patterns, approve, context, findings,
-# rules, protect, indirect, defaultbranch, scriptfile, analyze, preflight, evaluate, main.
+# rules, protect, indirect, defaultbranch, scriptfile, shipgate, analyze, preflight, evaluate,
+# main.
 """Cohorte PreToolUse gate for Claude Code (3.0 — Claude Code only).
 
 Installed per project as `.claude/hooks/cohorte-gate.py` and registered in the project's
@@ -39,7 +40,7 @@ What it does, in order of authority:
 3. Self-protection: a Bash command that writes, moves, truncates or deletes the files
    the gate depends on is denied (`.claude/gate-config.json`, `.claude/preflight.ok`,
    `.claude/settings.json`, `.claude/settings.local.json`, `.claude/hooks/cohorte-gate.py`,
-   the legacy `.cohorte/gate-config.json`, `~/.claude/settings*.json`). The same applies to
+   the legacy `.cohorte/gate-config.json`, `.claude/ship.ok`, `~/.claude/settings*.json`). The same applies to
    deleting `.claude/pipeline.json` or a directory that contains any of them, and to
    `git checkout`/`git restore` of them (`git reset --hard`, and `.`/directory/glob/`:/`
    pathspecs, count only when git reports one of them differs from what is restored). A
@@ -60,6 +61,11 @@ What it does, in order of authority:
    (protect.py run_guard). Parsing cannot see into interpreters: nothing a person decides rests on it alone.
 4. Project rules from `.claude/gate-config.json` (`deny` / `ask` / `ask_on_default_branch`).
    These are matched as tokens, not substrings (see "Matching").
+4b. Ship gate (shipgate.py): `git push` of a branch — or `gh pr create` for it — whose last path
+   segment is the id of a spec past `draft` (`specs/<id>.md`, not `merged`/`abandoned`) needs a
+   `.claude/ship.ok` written by `<core>/pipeline/scripts/ship-check.sh <id>` for that branch, whose
+   digest equals the pushed commit's tree (`.claude` and `specs` left out); else "ask".
+   `"ship_check": false` in gate-config.json turns it off.
 5. Preflight phase gate: a Task/Agent dispatch of a listed subagent needs a fresh
    `.claude/preflight.ok` stamp whose content digest equals the dispatch checkout's.
 6. Surface ownership: a subagent (payload `agent_id`) whose `agent_type` is a surface agent
@@ -1402,6 +1408,12 @@ def validate_config(obj, path, warnings):
     if db is not None and not isinstance(db, str):
         raise ConfigError("`default_branch` must be a string")
     cfg["default_branch"] = db.strip() if isinstance(db, str) and db.strip() else None
+    sc = obj.get("ship_check", True)
+    if isinstance(sc, dict):
+        sc = sc.get("enabled", True)
+    if not isinstance(sc, bool):
+        raise ConfigError("`ship_check` must be true or false")
+    cfg["ship_check"] = sc
     pf = obj.get("preflight")
     if pf is None:
         cfg["preflight"] = None
@@ -2159,7 +2171,7 @@ class Ctx(object):
         self.errors = []
         self.config_found = False
         merged = {"deny": [], "ask": [], "ask_on_default_branch": [], "default_branches": [],
-                  "preflight": None}
+                  "preflight": None, "ship_check": True}
         for r in self.roots:
             for sub in (".claude", ".cohorte"):
                 p = os.path.join(r, sub, "gate-config.json")
@@ -2185,6 +2197,8 @@ class Ctx(object):
                             merged[k].append(pat)
                 if cfg["default_branch"] and cfg["default_branch"] not in merged["default_branches"]:
                     merged["default_branches"].append(cfg["default_branch"])
+                if cfg["ship_check"] is False:
+                    merged["ship_check"] = False
                 if merged["preflight"] is None and cfg["preflight"] is not None:
                     merged["preflight"] = cfg["preflight"]
         self.cfg = merged
@@ -2220,6 +2234,7 @@ class Ctx(object):
 
         for r in self.roots:
             for rel in ((".claude", "gate-config.json"), (".claude", "preflight.ok"),
+                        (".claude", "ship.ok"),
                         (".claude", "settings.json"), (".claude", "settings.local.json"),
                         (".claude", "hooks", "cohorte-gate.py"), (".cohorte", "gate-config.json"),
                         # profile.json drives ownership enforcement: as protected as the config.
@@ -2579,7 +2594,7 @@ class RuleChecks(object):
 
 
 # ══ core/hooks/gate/protect.py ═══════════════════════════════════════════════
-PROTECTED_HINT_RE = re.compile(r"(^|/)\.claude(/|$)|gate-config\.json|preflight\.ok|"
+PROTECTED_HINT_RE = re.compile(r"(^|/)\.claude(/|$)|gate-config\.json|preflight\.ok|ship\.ok|"
                                r"settings(\.local)?\.json|cohorte-gate\.py|pipeline\.json|"
                                r"(^|/)\.cohorte(/|$)|cohorte-ui|CLAUDE_CONFIG_DIR")
 
@@ -2593,7 +2608,7 @@ ENV_TAMPER_RE = re.compile(r"(^|[\s;&|(])env\s+(?:\S+\s+)*?(-u\b|--unset\b|-i\b|
 PTY_CODE_RE = re.compile(r"\bpty\b|node-pty|openpty|forkpty|posix_openpt")
 RUNNERS = {"npx", "bunx", "pnpx"}
 DLX = {"pnpm", "yarn", "bun"}
-PROTECTED_BASENAMES = {"gate-config.json", "preflight.ok", "settings.json", "settings.local.json", "profile.json",
+PROTECTED_BASENAMES = {"gate-config.json", "preflight.ok", "ship.ok", "settings.json", "settings.local.json", "profile.json",
                       "cohorte-gate.py", "pipeline.json", ".claude", ".cohorte", "hooks", "~", "",
                       ".", ".."}
 
@@ -3269,7 +3284,7 @@ class SelfProtection(object):
 
 
 # ══ core/hooks/gate/indirect.py ══════════════════════════════════════════════
-PROTECTED_NAME_RE = re.compile(r"gate-config\.json|preflight\.ok|\.claude/settings(\.local)?\.json|"
+PROTECTED_NAME_RE = re.compile(r"gate-config\.json|preflight\.ok|ship\.ok|\.claude/settings(\.local)?\.json|"
                                r"cohorte-gate\.py|\.claude/profile\.json")
 SPAWN_RE = {
     "py": re.compile(r"\bos\.(system|popen|exec\w*|spawn\w*)|\bsubprocess\b|\bpty\.spawn|"
@@ -4250,6 +4265,160 @@ class ScriptFiles(object):
                      "follow — confirm" % "`, `".join(hit[:3]))
 
 
+# ══ core/hooks/gate/shipgate.py ══════════════════════════════════════════════
+# ── the ship gate ────────────────────────────────────────────────────────────
+SHIP_FREE_STATUSES = {"draft", "merged", "abandoned"}
+GH_CREATE_WITH_ARG = {"-B", "--base", "-H", "--head", "-t", "--title", "-b", "--body", "-F",
+                      "--body-file", "-R", "--repo", "-a", "--assignee", "-l", "--label", "-m",
+                      "--milestone", "-p", "--project", "-r", "--reviewer", "-T", "--template"}
+
+
+def commit_tree_digest(rev, cwd):
+    """The tree of commit `rev` with `.claude` and `specs` left out — what ship-check.sh (and
+    preflight.sh) digest from the working tree, so a commit of exactly that content matches."""
+    tmp = tempfile.mkdtemp(prefix="cohorte-ship-")
+    try:
+        env = git_env({"GIT_INDEX_FILE": os.path.join(tmp, "index")})
+        r = run_git(["read-tree", rev], cwd, env=env)
+        if not r or r[0] != 0:
+            return None
+        run_git(["rm", "--cached", "-r", "-q", "--ignore-unmatch", "--", ".claude", "specs"],
+                cwd, env=env)
+        w = run_git(["write-tree"], cwd, env=env)
+        return w[1].strip() if w and w[0] == 0 and w[1].strip() else None
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def spec_status(path):
+    """The `status:` of a spec's front-matter ("" when it has none), None when unreadable."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as fh:
+            lines = fh.read(16384).replace("\r", "").split("\n")
+    except OSError:
+        return None
+    if not lines or lines[0] != "---":
+        return ""
+    for ln in lines[1:]:
+        if ln == "---":
+            break
+        m = re.match(r"^status:\s*['\"]?([A-Za-z-]+)", ln)
+        if m:
+            return m.group(1)
+    return ""
+
+
+class ShipGate(object):
+    def ship_gate(self, inv, state, seg_unknown):
+        if self.ctx.cfg.get("ship_check") is False:
+            return
+        if inv.name == "gh":
+            vals = [w.value for w in inv.args if not is_flag_word(w)]
+            if vals[:2] != ["pr", "create"] or not state.cwd_known or seg_unknown:
+                return
+            head = None
+            a = inv.args
+            for k, w in enumerate(a):
+                if not w.dynamic and w.value in ("-H", "--head") and k + 1 < len(a):
+                    head = a[k + 1]
+                elif not w.dynamic and w.value.startswith("--head="):
+                    head = w.value.split("=", 1)[1]
+            if head is not None and not isinstance(head, str):
+                if head.dynamic:
+                    return
+                head = head.value
+            if head is not None:
+                head = head.split(":", 1)[-1]
+            else:
+                head = self.branch_at(state)
+            if head:
+                self.ship_branch(head, state, "`gh pr create`")
+            return
+        if inv.git is None or inv.git.sub != "push" or inv.push is None:
+            return
+        if seg_unknown or not state.cwd_known or inv.git.relocated:
+            return
+        pi = inv.push
+        if pi.flags & {"-n", "--dry-run", "--delete", "-d", "--tags"} or pi.delete_like:
+            return
+        refs = pi.positionals if pi.repo is not None else pi.positionals[1:]
+        srcs = []
+        skip = False
+        for r in refs:
+            if skip:
+                skip = False
+                continue
+            if r.dynamic:
+                if BRANCH_SUBST_RE.match(r.raw):
+                    srcs.append(self.branch_at(state))
+                continue
+            v = r.value.lstrip("+")
+            if v == "tag":
+                skip = True
+                continue
+            src = v.split(":", 1)[0]
+            if not src:
+                continue
+            if src in ("HEAD", "@"):
+                srcs.append(self.branch_at(state))
+            elif src.startswith("refs/heads/"):
+                srcs.append(src[len("refs/heads/"):])
+            elif not src.startswith("refs/"):
+                srcs.append(src)
+        if not refs and not pi.all and not pi.mirror:
+            srcs.append(self.branch_at(state))
+        for b in dict.fromkeys(s for s in srcs if s):
+            self.ship_branch(b, state, "`git push`")
+
+    def ship_branch(self, branch, state, via):
+        sid = branch.rsplit("/", 1)[-1]
+        if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]*$", sid) or self.ctx.is_default(branch):
+            return
+        top = git_top_and_common(state.cwd)[0]
+        roots = [r for r in [top] + list(self.ctx.roots) if r]
+        spec = None
+        for r in dict.fromkeys(roots):
+            p = os.path.join(r, "specs", sid + ".md")
+            if os.path.isfile(p):
+                spec = p
+                break
+        if spec is None:
+            return
+        status = spec_status(spec)
+        if status in SHIP_FREE_STATUSES:
+            return
+        cur = self.branch_at(state)
+        rev = "refs/heads/" + branch
+        rr = run_git(["rev-parse", "--verify", "-q", rev], state.cwd)
+        if rr is None or rr[0] != 0:
+            if branch != cur:
+                return                          # no such local branch: git will refuse it
+            rev = "HEAD"
+        why = None
+        stamps = []
+        for r in dict.fromkeys(roots):
+            p = os.path.join(r, ".claude", "ship.ok")
+            try:
+                with open(p, "r", encoding="utf-8", errors="replace") as fh:
+                    stamps.append(fh.read(4096).split())
+            except OSError:
+                continue
+        mine = [f for f in stamps if len(f) >= 4 and f[1] == sid and f[2] == branch]
+        if not mine:
+            why = "no ship-check stamp for it (.claude/ship.ok)"
+        else:
+            digest = commit_tree_digest(rev, state.cwd)
+            if digest is None:
+                why = "the gate could not compute the content digest of `%s`" % branch
+            elif not any(f[3] == digest for f in mine):
+                why = ("the code to push is not the code ship-check passed (changed since, or not "
+                       "everything is committed)")
+        if why:
+            self.ask("%s of `%s` (spec `%s`, status `%s`): ship-check has not passed — %s. Run "
+                     "<core>/pipeline/scripts/ship-check.sh %s first (/cohorte-ship does), or "
+                     "confirm a work-in-progress push" % (via, branch, sid, status or "none", why, sid))
+
+
 # ══ core/hooks/gate/analyze.py ═══════════════════════════════════════════════
 MAX_DEPTH = 6
 WRITE_OPS = {">", ">>", ">|", "&>", "&>>", "<>"}
@@ -4299,7 +4468,7 @@ class Inv(object):
         self.prefixes = []
 
 
-class Analyzer(DefaultBranch, ScriptFiles, Indirection, SelfProtection, RuleChecks, Findings):
+class Analyzer(ShipGate, DefaultBranch, ScriptFiles, Indirection, SelfProtection, RuleChecks, Findings):
     def __init__(self, ctx):
         self.ctx = ctx
         self.findings = []
@@ -4422,6 +4591,7 @@ class Analyzer(DefaultBranch, ScriptFiles, Indirection, SelfProtection, RuleChec
             self.eval_push(inv, state, here_unknown)
         self.match_config(inv, state, here_unknown)
         self.default_floor(inv, state, seg_unknown)
+        self.ship_gate(inv, state, seg_unknown)
         self.indirection(inv, seg, prev, prev_inv, state, depth)
         if path_cmd is not None:
             self.judge_script(path_cmd, state, depth, None, "`%s`" % short(path_cmd.raw, 60))
@@ -4892,6 +5062,10 @@ def unattended_hint(mode, reason):
         how.append("or, for a command the pipeline should run unattended, declare it in the "
                    "profile (PIPELINE.md `commands`, a surface's `*_cmd`) and run `cohorte sync`, "
                    "or add a `Bash(…)` rule to permissions.allow in .claude/settings.json")
+    if "ship-check has not passed" in reason:
+        how.append("or run <core>/pipeline/scripts/ship-check.sh <id> (/cohorte-ship does it) so the "
+                   "pushed code is the code that passed; `\"ship_check\": false` in gate-config.json "
+                   "turns this check off")
     if "run time" in reason or "can't parse" in reason or "can't check" in reason:
         how.append("or write the command with literal paths and arguments so the gate can check it")
     return (" (denied outright: permission mode `%s` has nobody to confirm. To allow it: %s. "

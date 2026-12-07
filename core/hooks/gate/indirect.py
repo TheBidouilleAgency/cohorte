@@ -13,7 +13,7 @@ from .shell import cmd_name, INTERP_RE, Seg, SHELLS, static_word, wildcard_word
 from .findings import short
 
 
-PROTECTED_NAME_RE = re.compile(r"gate-config\.json|preflight\.ok|\.claude/settings(\.local)?\.json|"
+PROTECTED_NAME_RE = re.compile(r"gate-config\.json|preflight\.ok|ship\.ok|\.claude/settings(\.local)?\.json|"
                                r"cohorte-gate\.py|\.claude/profile\.json")
 SPAWN_RE = {
     "py": re.compile(r"\bos\.(system|popen|exec\w*|spawn\w*)|\bsubprocess\b|\bpty\.spawn|"
