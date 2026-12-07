@@ -4,6 +4,8 @@
 // locally with `node scripts/validate-core.mjs`.
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 // fileURLToPath, not .pathname — on Windows the latter yields "/C:/…", which
@@ -534,6 +536,15 @@ for (const f of readdirSync(join(root, "scripts")).filter((f) => /^(test-.*|vali
 }
 if (!/"test":\s*"node scripts\/test-all\.mjs"/.test(read("package.json")))
   fail("package.json", "npm test must be `node scripts/test-all.mjs` (the hermetic runner)");
+
+// ── the JSON contract: schemas/ is what build-schemas writes, every name is tagged somewhere ──
+{
+  const r = spawnSync(process.execPath, [join(root, "scripts", "build-schemas.mjs"), "--check"], { encoding: "utf8" });
+  if (r.status !== 0) fail("schemas/", (r.stderr || r.stdout || "").trim() || "out of date — run node scripts/build-schemas.mjs");
+  if (!read("docs/reference/json.md").includes("cohorte.ticket-list/1")) fail("docs/reference/json.md", "does not describe the outputs");
+  const { MAJOR } = createRequire(import.meta.url)(join(root, "lib", "schemas.js"));
+  for (const n of Object.keys(MAJOR)) if (!read("docs/reference/json.md").includes(`cohorte.${n}/${MAJOR[n]}`)) fail("docs/reference/json.md", `does not list cohorte.${n}/${MAJOR[n]}`);
+}
 
 // ── packaging: no build artifacts in the published tarball ──────────────────
 // `.npmignore` is INERT under an explicit package.json `files` allowlist, so its

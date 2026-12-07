@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/doctor.json",
+  "title": "cohorte doctor --json — the /cohorte-doctor checks",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "cohorte.doctor/1"
+    },
+    "project": {
+      "type": "string"
+    },
+    "runtimes": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "versions": {
+      "type": "object"
+    },
+    "profile": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "specs": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "warn",
+              "bad",
+              "skip"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "status",
+          "detail"
+        ]
+      }
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "integer"
+        },
+        "warn": {
+          "type": "integer"
+        },
+        "bad": {
+          "type": "integer"
+        },
+        "skip": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ok",
+        "warn",
+        "bad",
+        "skip"
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "project",
+    "runtimes",
+    "versions",
+    "profile",
+    "specs",
+    "checks",
+    "summary"
+  ]
+}

@@ -10,6 +10,7 @@
     "lib",
     "core",
     "profile",
+    "schemas",
     "scripts",
     "ui/dist-server",
     "ui/dist-web",

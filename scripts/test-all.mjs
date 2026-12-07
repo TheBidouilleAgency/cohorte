@@ -41,6 +41,7 @@ const SUITE = [
   ["ui-unit", [join(ui, "node_modules", "vitest", "vitest.mjs"), "run"], ui],
   ["flow", ["scripts/test-flow.mjs"]],
   ["cli-flow", ["scripts/test-cli-flow.mjs"]],
+  ["json", ["scripts/test-json.mjs"]],
 ];
 // Later lots add their scripts here; a script listed above that does not exist is a failure, not a skip.
 

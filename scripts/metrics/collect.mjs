@@ -509,7 +509,8 @@ function main(argv) {
   }
 
   if (flag('json')) {
-    const out = { generatedAt: new Date().toISOString(), projectRoot: root,
+    // the versioned contract (lib/schemas.js, schemas/metrics.json): bump with it
+    const out = { schema: 'cohorte.metrics/1', generatedAt: new Date().toISOString(), projectRoot: root,
                   checkouts: [...checkouts], pricesUpdated: PRICES.updated, totals, commands: rows };
     if (flag('runs')) {
       out.runs = segments.map((s) => ({
