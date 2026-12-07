@@ -257,6 +257,11 @@
             },
             "openedAt": {
               "type": "string"
+            },
+            "answerAt": {
+              "enum": [
+                "terminal"
+              ]
             }
           },
           "required": [
@@ -420,6 +425,11 @@
         },
         "reason": {
           "type": "string"
+        },
+        "answerAt": {
+          "enum": [
+            "terminal"
+          ]
         }
       },
       "required": [

@@ -316,11 +316,11 @@ export class Flow {
    * Stops what this process runs for the feature, leaving it where a restart of cohorte ui would: an autopilot stage
    * becomes CP2 (`reason`), a lead turn goes back to framing. For a terminal that cannot answer what a run asks.
    */
-  async park(projectId: string, id: string, reason: string): Promise<Feature> {
+  async park(projectId: string, id: string, reason: string, o: { answerAt?: 'terminal' } = {}): Promise<Feature> {
     const p = this.project(projectId);
     const f = this.mustFeature(p.id, id);
     if (['autopilot', 'shipping', 'closing'].includes(f.phase)) {
-      this.features.phase(f, 'cp2', { kind: 'cp2', reason, openedAt: now() });
+      this.features.phase(f, 'cp2', { kind: 'cp2', reason, openedAt: now(), ...(o.answerAt ? { answerAt: o.answerAt } : {}) });
       this.setTicket(p, f.id, { status: 'building' });
     }
     for (const r of this.runs.runs.values()) if (r.projectId === p.id && r.meta.featureId === f.id && r.status === 'running' && r.child) this.runs.stop(r);

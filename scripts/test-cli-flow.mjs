@@ -251,6 +251,7 @@ try {
     const r = q && await post(`${P}/runs/${item.ref}/respond`, { requestId: q.requestId, behavior: "allow", answers: { [q.questions[0].question]: ["zod (Recommended)"] } });
     check("the page answers it", r && r.status === 200, JSON.stringify(r?.json));
     const f2 = await until("the fix's SECURITY question parks the detached drive at CP2 — never answerable from elsewhere", async () => { const f = (await call(`${P}/features/${S}`)).json; return f.phase === "cp2" && !f.driver ? f : null; }, 30000);
+    check("…marked answerAt: terminal (a host must not offer continue for it)", f2 && f2.checkpoint.answerAt === "terminal" && cli(["autopilot", S, "--status", "--json"]).json?.rest?.answerAt === "terminal", JSON.stringify(f2?.checkpoint));
     check("…the question in the reason, the fix stage stopped", f2 && /admin role/.test(f2.checkpoint.reason) && /only at the terminal/.test(f2.checkpoint.reason) && f2.stages.at(-1).stage === "fix" && f2.stages.at(-1).status === "stopped", JSON.stringify(f2 && { c: f2.checkpoint, s: f2.stages.at(-1) }));
     check("the page's answer is on the record as remote — not as the developer's own", f2 && f2.decisions.some((x) => x.by === "remote" && x.chosen === "zod (Recommended)") && !f2.decisions.some((x) => x.by === "human" && x.chosen === "zod (Recommended)"), JSON.stringify(f2?.decisions));
     const text = log ? readFileSync(log, "utf8") : "";

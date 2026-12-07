@@ -189,7 +189,7 @@ function until(cond, ms = 250) {
 
 function restOf(f) {
   if (!f) return { code: EXIT.ok, waiting: 'nothing' };
-  if (f.checkpoint) return { code: EXIT.waiting, waiting: f.checkpoint.kind, reason: f.checkpoint.reason };
+  if (f.checkpoint) return { code: EXIT.waiting, waiting: f.checkpoint.kind, reason: f.checkpoint.reason, ...(f.checkpoint.answerAt ? { answerAt: f.checkpoint.answerAt } : {}) };
   if (f.phase === 'framing' && f.sessionLead) return { code: EXIT.ok, waiting: 'framing', reason: `framed in your Claude Code session, in ${f.worktree}` };
   if (f.phase === 'framing') return { code: EXIT.waiting, waiting: 'lead', reason: f.error || 'the lead waits for your reply' };
   if (f.phase === 'failed') return { code: EXIT.error, waiting: 'failed', reason: f.error || 'failed' };
@@ -251,8 +251,8 @@ async function drive(ctx, id, { mode }) {
         ? `${r.meta.stage || r.meta.role} asks to run ${whatOf(x)} — a permission is answered only where its run runs: run \`cohorte autopilot ${id}\` in a terminal`
         : `${r.meta.stage || r.meta.role} asks: ${whatOf(x)} — a ${(x.questions || [])[0]?.header || 'ship'} question is answered only at the terminal that runs it: run \`cohorte autopilot ${id}\` in a terminal`;
       out.line(`! ${reason}`);
-      await flow.park(p.id, id, reason);
-      return { code: EXIT.parked, waiting: 'question', reason };
+      await flow.park(p.id, id, reason, { answerAt: 'terminal' });
+      return { code: EXIT.parked, waiting: 'question', reason, answerAt: 'terminal' };
     }
     if (asked.length && ctx.driven) {
       // detached: nobody types here — the question waits on disk for the page or `--follow`
@@ -266,8 +266,10 @@ async function drive(ctx, id, { mode }) {
       const what = whatOf(x);
       if (!ask.interactive) {
         const reason = `a question waits for you (${r.meta.stage || r.meta.role}): ${what} — ${r.meta.role === 'lead' ? `answer it with \`cohorte lead ${id} --note "…"\`` : `run \`cohorte autopilot ${id}\` in a terminal to answer it`}`;
-        await flow.park(p.id, id, reason);
-        return { code: EXIT.parked, waiting: 'question', reason, question: x.kind === 'question' ? x.questions : what };
+        // a question only a terminal may answer (security/irreversible/cost/ship, a permission) says so in a field
+        const atTerminal = !ctx.remoteAnswerable(r, x) ? { answerAt: 'terminal' } : {};
+        await flow.park(p.id, id, reason, atTerminal);
+        return { code: EXIT.parked, waiting: 'question', reason, question: x.kind === 'question' ? x.questions : what, ...atTerminal };
       }
       const a = await ask.pending(r, x, until(() => !r.pending.has(x.requestId)));
       if (a && a.cancelled) { out.line('  (answered elsewhere)'); continue; }

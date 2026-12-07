@@ -45,7 +45,7 @@ const DEFS = {
   feature: obj({
     id: str, projectId: str, ticketId: str, title: str, worktree: strOrNull, branch: strOrNull,
     phase: { enum: PHASES },
-    checkpoint: nullable(obj({ kind: { enum: ["cp1", "cp2", "cp3"] }, reason: str, openedAt: str })),
+    checkpoint: nullable(obj({ kind: { enum: ["cp1", "cp2", "cp3"] }, reason: str, openedAt: str, answerAt: { enum: ["terminal"] } }, ["kind", "reason", "openedAt"])),
     stages: arr(obj({ stage: str, runId: str, model: str, status: { enum: RUN_STATUS }, costUsd: { type: ["number", "null"] }, startedAt: str, endedAt: strOrNull },
       ["stage", "runId", "model", "status", "startedAt"])),
     rounds: int, decisions: arr({ type: "object" }), corrections: arr({ type: "object" }),
@@ -53,7 +53,7 @@ const DEFS = {
     error: strOrNull, warning: strOrNull, createdAt: str, updatedAt: str, costUsd: num,
     driver: nullable(obj({ pid: int, by: { enum: ["ui", "cli"] }, at: str }, ["pid", "by"])),
   }, ["id", "projectId", "ticketId", "title", "phase", "checkpoint", "stages", "decisions", "createdAt", "updatedAt"]),
-  rest: obj({ code: { type: "integer", minimum: 0, maximum: 5 }, waiting: str, reason: str }, ["code", "waiting"]),
+  rest: obj({ code: { type: "integer", minimum: 0, maximum: 5 }, waiting: str, reason: str, answerAt: { enum: ["terminal"] } }, ["code", "waiting"]),
   tracker: obj({ kind: { enum: ["obsidian", "local"] }, dir: str, board: strOrNull, reason: str }, ["kind", "dir"]),
 };
 

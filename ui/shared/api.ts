@@ -167,7 +167,9 @@ export type FeaturePhase =
   | 'provisioning' | 'framing' | 'cp1' | 'freezing' | 'autopilot' | 'cp2' | 'cp3'
   | 'shipping' | 'pr' | 'merging' | 'closing' | 'acceptance' | 'done' | 'abandoned' | 'failed';
 export type CheckpointKind = 'cp1' | 'cp2' | 'cp3';
-export interface Checkpoint { kind: CheckpointKind; reason: string; openedAt: string }
+/** `answerAt: 'terminal'`: the CP2 was opened for a question or permission only a terminal running the feature may answer
+ *  (security / irreversible / cost / ship questions, permissions) — continue from a pipe or the page would ask it again. */
+export interface Checkpoint { kind: CheckpointKind; reason: string; openedAt: string; answerAt?: 'terminal' }
 export interface StageRecord { stage: string; runId: string; model: string; status: RunStatus; costUsd: number | null; startedAt: string; endedAt: string | null; note?: string }
 /** `recommendation`: a reversible choice nothing written settles — the asking agent's own recommended option was taken. */
 export interface DecisionSource { kind: 'spec' | 'decision' | 'convention' | 'preference' | 'code' | 'plan' | 'recommendation' | 'none'; ref: string; quote: string }

@@ -57,6 +57,9 @@ core reliable, gives other tools a contract they can read, and closes the gate's
   It writes nothing.
 - **`cohorte autopilot <id> --pause | --cancel | --resume`**: pause at the end of the stage in flight (nothing is
   lost), cancel it now, then go on — all resting at CP2. Exit codes are in the [JSON outputs](docs/reference/json.md) page.
+- A CP2 opened for a question only a terminal may answer (security, irreversible, cost, ship, a permission) now
+  says so in a field — `rest.answerAt: "terminal"`, also on the checkpoint — so a host interface stops offering
+  "continue", which would only ask it again.
 
 ## 4.2.0 — 2026-11-24
 

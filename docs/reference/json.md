@@ -56,6 +56,10 @@ starting — but no read does.
 
 `cohorte.flow-step/1` says where the flow rests: `rest.waiting` (`cp1`, `cp2`, `cp3`, `lead`, `pr`, `acceptance`,
 `nothing`, a phase…), `rest.code` (the exit code), `rest.reason`, and `next` — the command to type next, or null.
+`rest.answerAt: "terminal"` (also on the feature's `checkpoint`) marks a CP2 opened for a question or permission
+that only a terminal running the feature may answer (a security, irreversible, cost or ship question, a
+permission): continuing from a pipe or a page would only ask it again — show the person
+`cohorte autopilot <id>` to run in a terminal instead.
 
 A failure under `--json` prints, on stdout:
 
