@@ -430,12 +430,13 @@ console.log("audit.js / refactor.js");
     Object.keys(result.domains || {}).join(",") === "backend,frontend,shared", JSON.stringify(result.domains));
 }
 {
-  const { result } = await run("refactor.js", replier([
+  const { result, prompts } = await run("refactor.js", replier([
     ["profile", PROFILE],
     ["read-backlog", { domains: [{ key: "backend", items: ["- [ ] a", "- [ ] b"] }] }],
   ]), { domains: "all" });
-  check("refactor skips a domain below the item threshold",
-    result.skipped && result.skipped.backend === 2, JSON.stringify(result));
+  // 4.3.0: the workflow is the only refactor — a small domain is refactored, never handed back
+  check("refactor takes a domain with only two items (no size threshold since 4.3.0)",
+    !result.skipped && Object.keys(prompts || {}).some((l) => /backend/.test(l) && !/profile|read-backlog/.test(l)), JSON.stringify(result).slice(0, 300));
 }
 
 // ── review.js — the machine verdict contract the loop reduces on ─────────────

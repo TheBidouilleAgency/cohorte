@@ -317,18 +317,19 @@ Rules that make it safe:
   their eventual reviews diff against reality.
 - `/cohorte-doctor` check 6 shows the live slot table (feature ↔ worktree ↔ ports) when you lose track.
 
-### Workflows — deterministic multi-agent runs (opt-in)
+### Workflows — deterministic multi-agent runs
 
 Four **workflow scripts** ship for the Claude Code Workflow runtime — the same fan-out the
 commands orchestrate, but driven by a deterministic script instead of the lead reasoning it out
-turn by turn. They are installed in `~/.claude/workflows/`. Three are opt-in variants of their
-same-named commands; the fourth, `cohorte-loop.js`, exists **only** as a workflow:
+turn by turn. They are installed in `~/.claude/workflows/`. `cohorte-audit.js` and `cohorte-refactor.js` are
+the **only** implementation of `/cohorte-audit` and `/cohorte-refactor` (the commands launch them);
+`cohorte-review.js` is an opt-in variant of `/cohorte-review`; `cohorte-loop.js` exists **only** as a workflow:
 
 | Script                  | What it runs                                                                              |
 | ----------------------- | ----------------------------------------------------------------------------------------- |
 | `cohorte-review.js`     | Preflight gate (aborts while red — zero agents), one reviewer per touched surface, adversarial cross-check of CRITICAL/security findings, merged verdict only. |
 | `cohorte-audit.js`      | One auditor per domain (every surface + shared) concurrently, prioritized `specs/refactor-backlog.md`. |
-| `cohorte-refactor.js`   | Big domains only: `shared` first and alone, then parallel surface implementers, per-domain verify + one retry. |
+| `cohorte-refactor.js`   | `shared` first and alone, then parallel surface implementers, per-domain verify + one retry. |
 | `cohorte-loop.js`       | The loop workflow — build → review → [fix → review]* for one feature, unattended and resumable; exits on zero blocking findings, treading water, maxRounds, or anything that needs a human (contract change, unreviewed surface). No conversational fallback, on purpose. |
 
 The essentials:
@@ -384,7 +385,7 @@ core/
   hooks/gate.py         # the gate (copied into each project as .claude/hooks/cohorte-gate.py)
   hooks/gate/           # its source modules — gate.py is built from them (scripts/build-gate.mjs)
   templates/            # handoff / brainstorm-return / design-brief / review-feedback / pr-body / spec + step files
-  workflows/            # Workflow-runtime scripts: review / audit / refactor (opt-in variants) + loop (workflow-only)
+  workflows/            # Workflow-runtime scripts: audit / refactor (run by their commands), review (opt-in variant), loop
 profile/
   PIPELINE.template.md  # the profile skeleton /cohorte-init-pipeline fills
   SCHEMA.md             # index of schema/ — one line per topic file

@@ -63,6 +63,15 @@ core reliable, gives other tools a contract they can read, and closes the gate's
 - A pause or cancel requested but not yet applied shows as `control` on `autopilot <id> --status --json` and on
   the feature in `cohorte watch` — a host can show "pausing…" and still knows it after a restart.
 
+- **`/cohorte-audit` and `/cohorte-refactor` run their workflow, and only it.** The conversational copies are gone
+  (two written copies of the same procedure drifted); the commands launch the workflows and say so plainly when
+  the session has no Workflow runtime (Claude Code ≥ 2.1.154 with workflows). The refactor workflow now takes
+  small domains too.
+- `/cohorte-review` keeps both forms (the conversational default and the opt-in workflow), with the verdict rule
+  stated once, in the review agent — a check keeps the command and the workflow from restating it.
+- New guide page, [Where a feature starts](docs/guide/where-to-start.md): `/cohorte-intake` → `/cohorte-brainstorm`
+  → `/cohorte-spec` when you ask, `/cohorte-po` → `/cohorte-lead` when someone else asks.
+
 ## 4.2.0 — 2026-11-24
 
 **The company flow from the terminal.** Everything `cohorte ui` does can now be done from a Claude Code
