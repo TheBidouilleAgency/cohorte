@@ -421,9 +421,13 @@ try {
     // pause: filed, applied when the stage in flight ends
     const pz = cli(["autopilot", W, "--pause", "--json"]);
     check("--pause while a stage runs: requested, not applied yet (exit 0)", pz.code === 0 && pz.json?.action === "pause" && pz.json.state === "requested", pz.out + pz.err);
+    const sz = cli(["autopilot", W, "--status", "--json"]);
+    check("…--status shows the pending request (control.action pause)", sz.json?.control?.action === "pause" && !!sz.json.control.at, JSON.stringify(sz.json?.control));
+    await until("…and watch reports it on the feature", async () => lines.find((x) => x.type === "feature" && x.feature.id === W && x.feature.control?.action === "pause"), 10000);
     const rz = cli(["autopilot", W, "--resume", "--json"]);
     check("--resume before it applies: the pause is withdrawn", rz.code === 0 && rz.json?.state === "withdrawn", rz.out + rz.err);
     check("…the feature never left the autopilot", (await call(`${P}/features/${W}`)).json.phase === "autopilot");
+    check("…and --status shows no pending request any more", cli(["autopilot", W, "--status", "--json"]).json?.control === null);
     // cancel: the driver (the detached process) stops the run at once
     const cz = cli(["autopilot", W, "--cancel", "--json"]);
     check("--cancel: applied by the driver, the feature at CP2 (exit 0)", cz.code === 0 && cz.json?.state === "applied" && cz.json.feature?.checkpoint?.kind === "cp2" && /cancelled/.test(cz.json.feature.checkpoint.reason), cz.out + cz.err);

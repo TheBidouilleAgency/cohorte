@@ -101,9 +101,9 @@ export class Flow {
       onAnswered: (r, p, b, a, by) => this.onAnswered(r, p, b, a, by),
     };
     this.readOnly = o.readOnly === true;
+    this.controlDir = path.join(o.dataDir, 'control'); // an observer reads pending requests too (autopilot --status, watch)
     if (this.readOnly) return;
     this.features.onPhase = (f) => this.declare(f);
-    this.controlDir = path.join(o.dataDir, 'control');
     this.controlTimer = setInterval(() => { void this.pollControl().catch(() => { /* never fatal */ }); }, 400);
     this.controlTimer.unref();
     this.runs.hooks.onSession = (r) => { if (r.meta.featureId) { const f = this.features.get(r.projectId, r.meta.featureId); if (f) this.declare(f, r); } }; // an observer changes nothing: what a restart would recover is left to the next driver

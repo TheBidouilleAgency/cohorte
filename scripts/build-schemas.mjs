@@ -101,7 +101,9 @@ const SCHEMAS = {
     ...obj({ schema: tag("autopilot-status"), ticket: ref("ticket"), feature: nullable(ref("feature")),
       waiting: arr(obj({ run: str, stage: str, requestId: str, kind: { enum: ["question", "permission"] }, what: str, questions: { type: ["array", "null"] } }, ["run", "requestId", "kind", "what"])),
       drive: nullable(obj({ pid: int, log: str, running: bool, tail: arr(str) }, ["pid", "log", "running"])),
-      rest: ref("rest") }),
+      rest: ref("rest"),
+      control: nullable(obj({ action: { enum: ["pause", "cancel"] }, at: str, by: { enum: ["ui", "cli"] } })) },
+    ["schema", "ticket", "feature", "waiting", "drive", "rest"]),
   },
   "autopilot-control": {
     title: "cohorte autopilot <id> --pause|--cancel|--resume --json — the request filed, applied, or withdrawn",

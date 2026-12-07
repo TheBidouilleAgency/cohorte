@@ -100,7 +100,9 @@ says where things are now, and `hello` / `ticket show --json` give the whole sta
 | `cohorte autopilot <id> --cancel` | the driver **stops the stage in flight** (within a second) and rests the feature at CP2, "cancelled"; the command waits up to 15 s to report it | 0 (`applied`, or `requested` when no live process drives it — the next one applies it) · 1 as above |
 | `cohorte autopilot <id> --resume` | a pause not applied yet is withdrawn (`state`: `withdrawn`); at CP2, it is **CP2 continue** — the same rules: typed at a terminal, or relayed from a pipe with `--note "<the developer's words>"`; `--detach` works | as `checkpoint continue`: 0, 2, 3, 4 · 1 when the feature is not paused |
 
-The requests are files under `<data>/cohorte-ui/control/` that only the feature's driver consumes; a checkpoint
+A request filed and not applied yet shows as `control: {action, at, by}` on `autopilot <id> --status --json` (null
+otherwise) and on the feature of `watch` events (a change of it is a `feature` event). The requests are files under
+`<data>/cohorte-ui/control/` that only the feature's driver consumes — read them through these, not on disk; a checkpoint
 decision clears a stale one. An agent of a cohorte run cannot pause, cancel or resume (exit 5), as it cannot move
 the flow. These are not a person's decisions: stopping is always safe, and going on is CP2's continue.
 

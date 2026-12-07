@@ -744,7 +744,10 @@ function status({ id, p, eng, out, drives, history }) {
   const lines = [ticketText(t, f)];
   if (qs.length) lines.push('', 'Waiting for an answer:', ...qs.map((q) => `  ? (${q.stage}) ${q.what}`), `  answer: cohorte autopilot ${id} --follow, or cohorte ui's inbox`);
   if (info) lines.push('', `Detached drive: ${live ? `running (pid ${info.pid})` : 'ended'} — ${info.log}`, ...tail.map((l) => `  | ${l}`));
-  out.result('autopilot-status', { ticket: t, feature: f, waiting: qs, drive: info ? { ...info, running: !!live, tail } : null, rest: restOf(f) }, lines.join('\n'));
+  // a pause or cancel filed but not applied yet (the driver applies it): what a host shows as "pausing…"
+  const control = eng.flow.controlRequest(p.id, id);
+  if (control) lines.push('', `${control.action === 'pause' ? 'Pause' : 'Cancel'} requested ${control.at} — the driver applies it ${control.action === 'pause' ? 'when the stage in flight ends' : 'within a second'}`);
+  out.result('autopilot-status', { ticket: t, feature: f, waiting: qs, drive: info ? { ...info, running: !!live, tail } : null, rest: restOf(f), control }, lines.join('\n'));
   return EXIT.ok;
 }
 
@@ -796,7 +799,8 @@ function snapshotOf(flow, p) {
   for (const f of flow.features.list(p.id)) {
     const running = [...f.stages].reverse().find((x) => x.status === 'running');
     features.set(f.id, { id: f.id, ticketId: f.ticketId, title: f.title, phase: f.phase, checkpoint: f.checkpoint || null, stage: running ? running.stage : null,
-      pr: f.pr ? { number: f.pr.number, url: f.pr.url, state: f.pr.state } : null, driver: f.driver ? { pid: f.driver.pid, by: f.driver.by } : null });
+      pr: f.pr ? { number: f.pr.number, url: f.pr.url, state: f.pr.state } : null, driver: f.driver ? { pid: f.driver.pid, by: f.driver.by } : null,
+      control: flow.controlRequest(p.id, f.id) });
     for (const st of f.stages) stages.set(`${f.id}/${st.runId}`, { feature: f.id, stage: st.stage, runId: st.runId, model: st.model, status: st.status, costUsd: st.costUsd ?? null });
   }
   try { for (const t of flow.tracker(p).list()) tickets.set(t.id, { id: t.id, title: t.title, type: t.type, status: t.status }); } catch { /* no tracker yet */ }
@@ -811,7 +815,7 @@ function* changes(prev, cur, project) {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   for (const [id, f] of cur.features) {
     const b = prev.features.get(id);
-    if (!b || b.phase !== f.phase || b.stage !== f.stage || !same(b.pr, f.pr)) yield { type: 'feature', project, feature: f, previous: b ? { phase: b.phase, stage: b.stage } : null };
+    if (!b || b.phase !== f.phase || b.stage !== f.stage || !same(b.pr, f.pr) || !same(b.control, f.control)) yield { type: 'feature', project, feature: f, previous: b ? { phase: b.phase, stage: b.stage } : null };
     const was = b && b.checkpoint; const now = f.checkpoint;
     if (now && (!was || was.kind !== now.kind || was.openedAt !== now.openedAt)) yield { type: 'checkpoint', project, feature: id, state: 'opened', checkpoint: now };
     if (was && (!now || was.kind !== now.kind || was.openedAt !== now.openedAt)) yield { type: 'checkpoint', project, feature: id, state: 'closed', checkpoint: was };

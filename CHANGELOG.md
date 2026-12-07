@@ -60,6 +60,8 @@ core reliable, gives other tools a contract they can read, and closes the gate's
 - A CP2 opened for a question only a terminal may answer (security, irreversible, cost, ship, a permission) now
   says so in a field — `rest.answerAt: "terminal"`, also on the checkpoint — so a host interface stops offering
   "continue", which would only ask it again.
+- A pause or cancel requested but not yet applied shows as `control` on `autopilot <id> --status --json` and on
+  the feature in `cohorte watch` — a host can show "pausing…" and still knows it after a restart.
 
 ## 4.2.0 — 2026-11-24
 
