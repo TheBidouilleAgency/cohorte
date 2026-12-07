@@ -18,6 +18,26 @@ core reliable, gives other tools a contract they can read, and closes the gate's
   set, and read that folder's `.claude.json`).
 - **A git checkout never runs a stale dashboard build.** `cohorte ui` and the flow verbs refuse a
   `ui/dist-*` older than its sources and say to run `npm run build:ui` (the published package is unaffected).
+- **The gate can't be unwired by an agent.** `cohorte uninstall` (with or without `--project`) and
+  `<core>/lib/project.js unsync` are denied, by any spelling and from any agent — run them yourself in a
+  terminal or as a `!` command.
+- **The default branch moves only through a pull request.** A built-in floor, no config needed: `git branch
+  -f|-M|-D main`, `git update-ref refs/heads/main`, `git checkout main && git merge feat` (and rebase,
+  cherry-pick, `reset`, `pull` of another branch), `git push . x:main`, `gh pr merge --admin` and `gh api`
+  writes to branch protection are denied; `gh pr merge` asks. Updating `main` from its remote stays free.
+- **A script the agent wrote is read before it runs.** `sh x.sh`, `./x`, `source`, `node x.js`, `python x.py`
+  (and `tsx`, `bun`, `deno run`, `uv run python`) of a file that is not yet reviewed code — untracked, or
+  changed on the feature branch — is judged with the same rules as a command. `docs/reference/gate.md` lists
+  what still isn't inspected, and the GitHub branch protection to turn on: it is the real boundary.
+
+- **Reads write nothing.** `cohorte ticket list|show` and `autopilot <id> --status` no longer register the
+  project nor "recover" stranded features (which took a lease and moved them to CP2): a tool that polls them
+  changes nothing. `specs`, `doctor` and `metrics` were already pure reads; a test now proves all six.
+- **A versioned JSON contract.** Every `--json` output starts with `"schema": "cohorte.<name>/<major>"`; the JSON
+  Schemas ship in the package (`schemas/`) and are described, with the exit codes 0–5, in the new
+  [JSON outputs](docs/reference/json.md) page. Within a major, fields are only added. Under `--json`, a failing
+  flow verb now prints a `cohorte.error/1` document on stdout.
+- `cohorte --help` lists every flow verb (`adopt`, `new-project` and `take-over` were missing) and exit code 5.
 
 - **Reads write nothing.** `cohorte ticket list|show` and `autopilot <id> --status` no longer register the
   project nor "recover" stranded features (which took a lease and moved them to CP2): a tool that polls them
