@@ -75,6 +75,9 @@ core reliable, gives other tools a contract they can read, and closes the gate's
 - **`--panel` is deprecated** (on `specs`, `doctor`, `metrics`) and goes in 5.0: its only reader, the
   `francois-plugin-cohorte` extension, is retired — Francois reads cohorte natively (`--json`, `cohorte watch`).
   It still works and prints a warning on stderr.
+- Maintainers: `scripts/ci/llm-e2e.sh` now drives the whole core cycle with a real model on a throwaway toy
+  repo — spec → build → (a planted defect) → review → fix → review → verify → ship to a local bare remote —
+  and refuses to start without `LLM_E2E_CONFIRM=yes` (it costs money). Not in CI.
 
 ## 4.2.0 — 2026-11-24
 

@@ -1,19 +1,30 @@
 #!/usr/bin/env bash
 #
-# llm-e2e.sh — drive the REAL pipeline with a real model on a toy repo:
-#   cohorte install → sync → /cohorte-build sum → /cohorte-review sum
-# and assert on what lands on disk (code + tests, build.json, readiness.json, verdict.json) — never
-# on prose. It is the only test that can catch a regression in the prompts themselves.
+# llm-e2e.sh — drive the REAL pipeline with a real model on a toy repo, the whole core cycle:
+#   cohorte install → sync → /cohorte-spec → /cohorte-build → (a planted defect) → /cohorte-review
+#   → /cohorte-fix → /cohorte-review → /cohorte-verify → /cohorte-ship
+# and assert on what lands on disk (spec status, code + tests, build.json, readiness.json, verdict.json,
+# verify.json, the ship commit, the local remote) — never on prose. It is the only test that can catch a
+# regression in the prompts themselves.
 #
-#   ANTHROPIC_API_KEY=… scripts/ci/llm-e2e.sh            (or a logged-in `claude` CLI)
+#   LLM_E2E_CONFIRM=yes scripts/ci/llm-e2e.sh                      the full cycle
+#   LLM_E2E_CONFIRM=yes LLM_E2E_STAGES="build review" scripts/ci/llm-e2e.sh   the 4.2.0 subset
 #
-# Costs a few dollars per run (two Sonnet-pinned commands + their subagents). Not in CI: run it by
-# hand before a release that changes the commands' prompts.
+# It runs a REAL `claude` (ANTHROPIC_API_KEY, or the logged-in CLI) and costs money: a few dollars for
+# build + review, roughly $5–15 for the full cycle (six Sonnet-pinned commands and their subagents).
+# It refuses to start without LLM_E2E_CONFIRM=yes. Everything happens in a throwaway folder (mktemp, or
+# LLM_E2E_DIR, which must be empty): the toy repo, its bare "origin", and the cohorte install
+# (CLAUDE_CONFIG_DIR) — never one of your projects, never your own ~/.claude. Not in CI: run it by hand,
+# once, before a release that changes the commands' prompts.
 
 set -uo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+[ "${LLM_E2E_CONFIRM:-}" = yes ] || { echo "llm-e2e: runs a real claude and costs money — set LLM_E2E_CONFIRM=yes to run it"; exit 2; }
 command -v claude >/dev/null || { echo "llm-e2e: no claude CLI on PATH"; exit 2; }
+STAGES=${LLM_E2E_STAGES:-"spec build defect review fix review2 verify ship"}
+has() { case " $STAGES " in *" $1 "*) return 0;; *) return 1;; esac; }
 work=${LLM_E2E_DIR:-$(mktemp -d)}
+if [ -n "${LLM_E2E_DIR:-}" ] && [ -n "$(ls -A "$work" 2>/dev/null)" ]; then echo "llm-e2e: LLM_E2E_DIR must be empty"; exit 2; fi
 home="$work/home"; repo="$work/repo"; logs="$work/logs"
 mkdir -p "$home" "$repo" "$logs"
 fails=0
@@ -117,7 +128,7 @@ cat > specs/sum.md <<'EOF'
 ---
 feature_id: sum
 title: Sum of two numbers
-status: frozen
+status: draft
 branch: feature/sum
 created: 2026-01-01
 migrations: false
@@ -172,8 +183,11 @@ Not applicable (no migrations).
 
 ## Remediation
 EOF
-printf 'node_modules/\n' > .gitignore
+printf 'node_modules/\nspecs/reports/\n.claude/preflight.ok\n' > .gitignore
+# a local bare remote: /cohorte-ship pushes there, never anywhere real (vcs.host: none ⇒ no PR)
+git init -q --bare "$work/origin.git" && git remote add origin "$work/origin.git"
 git add -A && git commit -q -m "toy repo"
+git push -q origin main
 CLAUDE_CONFIG_DIR="$home/.claude" COHORTE_NO_VERSION_CHECK=1 node "$root/bin/cli.js" sync . >"$logs/sync.log" 2>&1 \
   && pass "cohorte sync" || fail "cohorte sync"
 git add -A && git commit -q -m "wire cohorte"
@@ -186,11 +200,22 @@ cp "$home/.claude/commands/"cohorte-*.md .claude/commands/
 cp "$home/.claude/agents/"cohorte-*.md .claude/agents/
 run() { # run <name> <prompt>
   local name=$1 prompt=$2
-  claude -p "$prompt" --permission-mode acceptEdits \
+  claude -p "$prompt" --permission-mode acceptEdits --output-format json \
     --allowedTools "Bash Read Write Edit Glob Grep Agent Task" \
     --max-turns 60 < /dev/null > "$logs/$name.log" 2>&1
   echo $?
 }
+# --- spec: freeze the draft (every section is answered: nothing to ask) ---
+if has spec; then
+  rc=$(run spec "/cohorte-spec sum — every section of specs/sum.md is answered and the human approved it as written: freeze it without asking anything.")
+  [ "$rc" = 0 ] && pass "/cohorte-spec exits 0" || fail "/cohorte-spec exits $rc"
+  grep -q '^status: frozen' specs/sum.md && pass "the spec is frozen" || fail "specs/sum.md is not frozen"
+else
+  sed -i.bak 's/^status: draft/status: frozen/' specs/sum.md && rm -f specs/sum.md.bak
+fi
+git checkout -q -b feature/sum 2>/dev/null || git checkout -q feature/sum
+
+has build || { echo "llm-e2e: no build stage — nothing more to do"; exit $(( fails > 0 )); }
 rc=$(run build "/cohorte-build sum")
 [ "$rc" = 0 ] && pass "/cohorte-build exits 0" || fail "/cohorte-build exits $rc"
 [ -f src/sum.js ] && pass "the surface agent wrote src/sum.js" || fail "src/sum.js missing"
@@ -199,8 +224,33 @@ node --test >"$logs/test.log" 2>&1 && pass "the built code passes its tests" || 
 [ -f specs/reports/sum.readiness.json ] && pass "readiness.json written" || fail "readiness.json missing"
 [ -f specs/reports/sum.build.json ] && pass "build.json written" || fail "build.json missing"
 
+verdict() { node -p "require('./specs/reports/sum.verdict.json').verdict" 2>/dev/null; }
+
+# --- a planted defect, so that review has something to find and fix something to fix ---
+if has defect && [ -f src/sum.js ]; then
+  # the contract's error message, changed: a spec violation any reviewer must catch
+  sed -i.bak "s/sum expects two finite numbers/bad input/" src/sum.js && rm -f src/sum.js.bak
+  grep -q "bad input" src/sum.js && pass "defect planted (wrong TypeError message)" || fail "could not plant the defect"
+  git add -A && git commit -q -m "wip" || true
+fi
+
 rc=$(run review "/cohorte-review sum")
 [ "$rc" = 0 ] && pass "/cohorte-review exits 0" || fail "/cohorte-review exits $rc"
+if has defect; then
+  v=$(verdict)
+  [ "$v" = REVISE ] || [ "$v" = BLOCK ] && pass "the planted defect is caught ($v)" || fail "the planted defect was not caught (verdict '$v')"
+fi
+if has fix; then
+  rc=$(run fix "/cohorte-fix sum")
+  [ "$rc" = 0 ] && pass "/cohorte-fix exits 0" || fail "/cohorte-fix exits $rc"
+  grep -q "sum expects two finite numbers" src/sum.js && pass "the fix restored the contract's message" || fail "src/sum.js still violates the contract"
+  grep -q '^## Remediation' specs/sum.md && [ "$(sed -n '/^## Remediation/,$p' specs/sum.md | wc -l)" -gt 1 ] && pass "the review was appended to the spec's Remediation" || fail "Remediation is empty"
+  node --test >"$logs/test-fix.log" 2>&1 && pass "tests green after the fix" || fail "node --test red after the fix"
+fi
+if has review2; then
+  rc=$(run review2 "/cohorte-review sum")
+  [ "$rc" = 0 ] && pass "second /cohorte-review exits 0" || fail "second /cohorte-review exits $rc"
+fi
 if [ -f specs/reports/sum.verdict.json ]; then
   v=$(node -p "require('./specs/reports/sum.verdict.json').verdict" 2>/dev/null)
   case "$v" in SHIP|REVISE|BLOCK) pass "verdict.json has a verdict ($v)";; *) fail "verdict.json verdict is '$v'";; esac
@@ -210,6 +260,34 @@ else
   fail "verdict.json missing"
 fi
 [ -f .claude/preflight.ok ] && pass "the preflight ran and stamped" || fail "no preflight stamp"
+
+if has verify; then
+  rc=$(run verify "/cohorte-verify sum")
+  [ "$rc" = 0 ] && pass "/cohorte-verify exits 0" || fail "/cohorte-verify exits $rc"
+  if [ -f specs/reports/sum.verify.json ]; then
+    vv=$(node -p "require('./specs/reports/sum.verify.json').verdict" 2>/dev/null)
+    case "$vv" in PASS|SKIPPED) pass "verify.json written ($vv)";; *) fail "verify.json verdict is '$vv'";; esac
+  else fail "verify.json missing"; fi
+fi
+
+if has ship; then
+  if [ "$(verdict)" != SHIP ]; then fail "not SHIP after the fix round — /cohorte-ship skipped"
+  else
+    # 4.3.0 (lot 4): the code check the command and the gate rely on, when this checkout ships it
+    if [ -x "$home/.claude/cohorte/pipeline/scripts/ship-check.sh" ]; then
+      "$home/.claude/cohorte/pipeline/scripts/ship-check.sh" sum >"$logs/ship-check.log" 2>&1 && pass "ship-check passes before /cohorte-ship" || fail "ship-check fails (see logs/ship-check.log)"
+    fi
+    before=$(git -C "$work/origin.git" rev-parse main)
+    rc=$(run ship "/cohorte-ship sum — the human approved shipping. vcs.host is none: commit and push the feature branch, no PR.")
+    [ "$rc" = 0 ] && pass "/cohorte-ship exits 0" || fail "/cohorte-ship exits $rc"
+    git -C "$work/origin.git" rev-parse -q --verify refs/heads/feature/sum >/dev/null && pass "feature/sum pushed to the (local) remote" || fail "feature/sum not on the remote"
+    [ "$(git -C "$work/origin.git" rev-parse main)" = "$before" ] && pass "the remote's main is untouched" || fail "the remote's main moved"
+    grep -Eq '^status: (shipped|in-review)' specs/sum.md && pass "the spec's status moved on ($(sed -n 's/^status: //p' specs/sum.md))" || fail "spec status is $(sed -n 's/^status: //p' specs/sum.md)"
+    [ -z "$(git status --porcelain -- src)" ] && pass "nothing left uncommitted in src/" || fail "src/ has uncommitted changes"
+  fi
+fi
+cost=$(cat "$logs"/*.log 2>/dev/null | grep -o '"total_cost_usd":[0-9.]*' | cut -d: -f2 | paste -sd+ - | bc 2>/dev/null)
+[ -n "$cost" ] && echo "  (reported cost: \$$cost)"
 
 echo ""
 echo "logs: $logs"
