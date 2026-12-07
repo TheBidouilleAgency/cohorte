@@ -25,6 +25,7 @@ import { registry, doctor, type Project } from './legacy';
 import type { Jobs, Job } from './jobs';
 import type { AnsweredBy, Pending, Run, Runs } from './runs';
 import { FeatureStore, type Feature } from './features';
+import { declareMission, missionStatus } from './hameau';
 import { SettingsStore } from './settings';
 import { Decider, Preferences, conventionsOf, type DeciderContext } from './decider';
 import { lastOf, proposalsOf, toAcceptance, toPlan } from '../shared/blocks';
@@ -97,7 +98,9 @@ export class Flow {
       onAnswered: (r, p, b, a, by) => this.onAnswered(r, p, b, a, by),
     };
     this.readOnly = o.readOnly === true;
-    if (this.readOnly) return; // an observer changes nothing: what a restart would recover is left to the next driver
+    if (this.readOnly) return;
+    this.features.onPhase = (f) => this.declare(f);
+    this.runs.hooks.onSession = (r) => { if (r.meta.featureId) { const f = this.features.get(r.projectId, r.meta.featureId); if (f) this.declare(f, r); } }; // an observer changes nothing: what a restart would recover is left to the next driver
     this.recover();
     this.founding.recover();
   }
@@ -1060,6 +1063,19 @@ export class Flow {
       if (f && r.meta.role === 'stage') this.features.addDecision(f, { id: did, runId: r.id, stage: r.meta.stage || '', question: q.question, header: q.header, options: q.options.map((x) => x.label),
         chosen: a, by, agreement: null, category: p.advice?.category || null, source: null, rationale: [origin, p.advice ? `the decider handed it over: ${p.advice.escalated}` : ''].filter(Boolean).join(' — ') });
     }
+  }
+
+  /**
+   * Tells Hameau (optional, hameau.ts) what a feature's session is doing: the run in flight, else the Claude Code
+   * session this process was called from (a `cohorte` verb in a session). Fire-and-forget; nothing when Hameau is absent.
+   */
+  private declare(f: Feature, run?: Run | null): void {
+    const last = f.currentRunId || f.stages[f.stages.length - 1]?.runId || f.leadRunId;
+    const r = run || (last ? this.runs.get(last) : null);
+    // the run in flight, or the one that just ended (a checkpoint opens as a stage ends): that session's mission moves on
+    const session = (r && r.sessionId) || process.env.CLAUDE_CODE_SESSION_ID || null;
+    const stage = r && r.meta.featureId === f.id ? r.meta.stage || r.meta.role : null;
+    declareMission(session, { title: `${f.ticketId} · ${f.title}`, status: missionStatus(f.phase, f.checkpoint, stage), link: f.pr?.url || null });
   }
 
   /** After a restart nothing is running: a feature that was mid-stage opens CP2 instead of guessing. */

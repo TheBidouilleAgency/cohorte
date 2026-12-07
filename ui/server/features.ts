@@ -97,7 +97,10 @@ export class FeatureStore {
   phase(f: Feature, phase: FeaturePhase, checkpoint: Checkpoint | null = null, error: string | null = null): void {
     f.phase = phase; f.checkpoint = checkpoint; f.error = error;
     this.save(f);
+    try { this.onPhase?.(f); } catch { /* a listener never breaks a transition */ }
   }
+  /** Called after every phase change this process makes (the flow tells Hameau, when it is there). */
+  onPhase: ((f: Feature) => void) | null = null;
 
   addDecision(f: Feature, d: Omit<DecisionRecord, 'id' | 'at' | 'contested' | 'confirmed'> & { id?: string }): DecisionRecord {
     const rec: DecisionRecord = { ...d, id: d.id || FeatureStore.newId(), at: new Date().toISOString(), contested: null, confirmed: false };
