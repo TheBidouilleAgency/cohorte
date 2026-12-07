@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Tests for `cohorte ui`: the project registry and the dashboard's HTTP surface.
-// The security cases matter most — this origin will launch commands in a later release.
+// The security cases matter most — this origin launches `claude` sessions.
 //
 //   node scripts/test-ui.mjs
 
@@ -31,6 +31,8 @@ const git = (cwd, ...a) => spawnSync("git", ["-C", cwd, ...a], { encoding: "utf8
 
 const home = scratch();
 process.env.HOME = home; // the doctor must not read the developer's real ~/.claude
+// …nor the folder CLAUDE_CONFIG_DIR moves it to: the doctor reads <CLAUDE_CONFIG_DIR>/.claude.json first.
+delete process.env.CLAUDE_CONFIG_DIR;
 const globalDir = join(home, ".claude");
 const storePath = join(home, ".claude.json");
 

@@ -122,6 +122,7 @@ function loadEngine() {
   if (!fs.existsSync(path.join(dist, 'engine.js'))) {
     throw new Error('the flow engine is not built in this checkout — run `npm run build:ui` here first (the published package ships it built)');
   }
+  require('../lib/ui-build.js').assertFresh(path.join(__dirname, '..', 'ui'), 'dist-server'); // a checkout's stale build is refused
   return { engine: require(path.join(dist, 'engine.js')), tracker: require(path.join(dist, 'tracker.js')), docker: require(path.join(dist, 'docker.js')), history: require(path.join(dist, 'proc.js')),
     runsLib: require(path.join(dist, 'runs.js')) };
 }

@@ -139,6 +139,11 @@ if (mode === 'ui') {
     console.error('error: the dashboard is not built in this checkout.\n       Run `npm run build:ui` here first (the published package ships it built).');
     process.exit(1);
   }
+  try {
+    const { assertFresh } = require('../lib/ui-build.js');
+    assertFresh(path.join(__dirname, '..', 'ui'), 'dist-server');
+    assertFresh(path.join(__dirname, '..', 'ui'), 'dist-web');
+  } catch (e) { console.error(`error: ${e.message}`); process.exit(1); }
   const { create } = require(built);
   const ui = create({ globalDir, version: VERSION });
   const bye = () => { ui.jobs.stopAll(); ui.runs.stopAll(); ui.runs.flush(); process.exit(0); };
