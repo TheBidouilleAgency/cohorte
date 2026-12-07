@@ -6,7 +6,8 @@
 //   cohorte sync [project]    # wire one repo: gate hook, pointer, .gitignore (init/update run it)
 //   cohorte update            # refresh the machine-wide install (same as install, idempotent)
 //   cohorte uninstall         # remove exactly what install wrote
-//   cohorte ticket|take|lead|checkpoint|autopilot|merge|accept   # the company flow from a terminal (bin/flow.js)
+//   cohorte ticket|take|lead|checkpoint|autopilot|merge|accept|adopt|new-project|take-over
+//                             # the company flow from a terminal (bin/flow.js)
 //
 // One mode since 3.0.0: the machine gets the commands and the generic core; everything that
 // describes a project (PIPELINE.md, surface agents, gate config, the gate hook) lives in that
@@ -48,7 +49,16 @@ The company flow from a terminal — the same tickets, features and checkpoints 
   cohorte autopilot <ticket>                build → review → fix → verify here; CP2/CP3 and questions asked here
   cohorte merge <ticket>                    merge the PR → journal → acceptance note
   cohorte accept <ticket> ok|not-quite [--note TEXT]
-  \`cohorte ticket --help\` for the details and the exit codes.
+  cohorte adopt <spec-id>                   a spec written in a plain session joins the flow
+  cohorte new-project --idea "BRIEF" --name N | --stack --name N | --existing PATH | --resume
+                                            vision → foundations → skeleton → pipeline set-up
+  cohorte take-over <ticket>                clear a stuck lease (typed at a terminal)
+  Exit codes: 0 nothing waits on you · 1 error · 2 a checkpoint or the lead waits on you · 3 a question was
+  parked (CP2) · 4 another process drives this feature · 5 a person's decision, refused here (no terminal, or an agent)
+  \`cohorte ticket --help\` for the details.
+
+--json: every output carries "schema": "cohorte.<name>/<major>" (JSON Schemas in the package's schemas/,
+docs/reference/json.md). Reads — specs, doctor, metrics, ticket list|show, autopilot --status — write nothing.
 
 Where things go:
   This machine (${displayHome(globalDir)}):
@@ -167,7 +177,7 @@ if (mode === 'specs' || mode === 'doctor') {
   const { state, scanSpecs } = require('../lib/doctor.js');
   if (mode === 'specs') {
     const records = report.specRecords(project, scanSpecs);
-    if (format === 'json') console.log(JSON.stringify({ project, specs: records }, null, 2));
+    if (format === 'json') console.log(JSON.stringify(require('../lib/schemas.js').tag('specs', { project, specs: records }), null, 2));
     else if (format === 'porcelain') { if (records.length) console.log(report.specsPorcelain(records)); }
     else if (format === 'panel') console.log(report.specsPanel(records));
     else console.log(report.specsHuman(records));
@@ -175,7 +185,7 @@ if (mode === 'specs' || mode === 'doctor') {
   }
   state({ projectRoot: project, globalDir, cliVersion: VERSION }).then((s) => {
     const records = report.checkRecords(s);
-    if (format === 'json') console.log(JSON.stringify(s, null, 2));
+    if (format === 'json') console.log(JSON.stringify(require('../lib/schemas.js').tag('doctor', s), null, 2));
     else if (format === 'porcelain') { if (records.length) console.log(report.doctorPorcelain(records)); }
     else if (format === 'panel') console.log(report.doctorPanel(records));
     else console.log(report.doctorHuman(s, records));

@@ -24,6 +24,8 @@ export interface EngineOpts {
   /** Every job change, before the flow reacts to it (the server pushes it to the page). */
   onJob?: (job: Job) => void;
   decider?: Decider;
+  /** An observer's engine: nothing recovered, migrated or registered (Flow's readOnly). */
+  readOnly?: boolean;
 }
 export interface Engine { dataDir: string; jobs: Jobs; runs: Runs; flow: Flow }
 
@@ -31,7 +33,7 @@ export function createEngine(o: EngineOpts): Engine {
   const dataDir = path.join(o.globalDir, 'cohorte-ui');
   const jobs = new Jobs();
   const runs = new Runs({ store: new RunStore(path.join(dataDir, 'runs')) });
-  const flow = new Flow({ globalDir: o.globalDir, runs, jobs, dataDir, decider: o.decider, changed: o.changed, by: o.by });
+  const flow = new Flow({ globalDir: o.globalDir, runs, jobs, dataDir, decider: o.decider, changed: o.changed, by: o.by, readOnly: o.readOnly });
   jobs.onChange = (j) => {
     o.onJob?.(j);
     try { flow.onJob(j); flow.onMergeJob(j); } catch { /* the flow never takes a job down */ }

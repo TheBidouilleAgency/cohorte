@@ -253,6 +253,9 @@ function openTracker(globalDir: string, root: string, projectId: string): Tracke
  * board connected before the migration existed, or by hand in cohorte.config.yaml), they are migrated now —
  * once: the marker in the local store keeps a ticket deleted from the vault on purpose from coming back.
  */
+/** The project's ticket store as it is — no migration, nothing written: what a read-only engine lists. */
+export function readTracker(globalDir: string, root: string, projectId: string): Tracker { return openTracker(globalDir, root, projectId); }
+
 export function trackerFor(globalDir: string, root: string, projectId: string): Tracker {
   const tr = openTracker(globalDir, root, projectId);
   if (tr.info.kind === 'obsidian') { try { void migrateLocal(globalDir, projectId, tr).cards; } catch { /* the vault is unwritable: list what is there */ } }

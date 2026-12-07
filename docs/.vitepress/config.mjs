@@ -61,6 +61,7 @@ export default defineConfig({
             { text: 'The profile (PIPELINE.md)', link: '/reference/profile' },
             { text: 'Gate & permissions', link: '/reference/gate' },
             { text: 'Shipped scripts', link: '/reference/scripts' },
+            { text: 'JSON outputs (the CLI contract)', link: '/reference/json' },
             { text: 'Installers & updates', link: '/reference/installers' },
             { text: 'Dashboard (cohorte ui)', link: '/reference/dashboard' },
             { text: 'Migrating from 2.x', link: '/reference/installers#migrating-from-2-x' },

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/new-project.json",
+  "title": "cohorte new-project --json — the founding, done or waiting at a checkpoint",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "cohorte.new-project/1"
+    },
+    "founding": {
+      "type": "object",
+      "properties": {
+        "phase": {
+          "type": "string"
+        },
+        "root": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "phase",
+        "root"
+      ]
+    },
+    "waiting": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "founding"
+  ]
+}

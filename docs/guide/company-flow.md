@@ -148,6 +148,10 @@ records, checkpoints and questions — so a ticket filed in a terminal is on the
 the page can be followed in a terminal, and the reverse. Each verb takes `--project <path>` (default: the
 repo you are in) and `--json`.
 
+The reads — `ticket list`, `ticket show`, `autopilot <id> --status` — change nothing (no lease, no recovery, no
+registration), so any tool may poll them; every `--json` output is versioned (see
+[JSON outputs](../reference/json.md)).
+
 | In `cohorte ui` | From a terminal | From a Claude Code session |
 | --- | --- | --- |
 | Talk to the PO, CP0 drafts | — (the chat is Claude Code itself) | `/cohorte-po` files what the requester confirms with `cohorte ticket create --status validate` |

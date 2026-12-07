@@ -19,6 +19,15 @@ core reliable, gives other tools a contract they can read, and closes the gate's
 - **A git checkout never runs a stale dashboard build.** `cohorte ui` and the flow verbs refuse a
   `ui/dist-*` older than its sources and say to run `npm run build:ui` (the published package is unaffected).
 
+- **Reads write nothing.** `cohorte ticket list|show` and `autopilot <id> --status` no longer register the
+  project nor "recover" stranded features (which took a lease and moved them to CP2): a tool that polls them
+  changes nothing. `specs`, `doctor` and `metrics` were already pure reads; a test now proves all six.
+- **A versioned JSON contract.** Every `--json` output starts with `"schema": "cohorte.<name>/<major>"`; the JSON
+  Schemas ship in the package (`schemas/`) and are described, with the exit codes 0–5, in the new
+  [JSON outputs](docs/reference/json.md) page. Within a major, fields are only added. Under `--json`, a failing
+  flow verb now prints a `cohorte.error/1` document on stdout.
+- `cohorte --help` lists every flow verb (`adopt`, `new-project` and `take-over` were missing) and exit code 5.
+
 ## 4.2.0 — 2026-11-24
 
 **The company flow from the terminal.** Everything `cohorte ui` does can now be done from a Claude Code

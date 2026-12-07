@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/error.json",
+  "title": "any flow verb's failure under --json (stdout; the message is on stderr too)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "cohorte.error/1"
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "usage",
+            "person",
+            "elsewhere",
+            "error"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "message"
+      ]
+    },
+    "exit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    }
+  },
+  "required": [
+    "schema",
+    "error",
+    "exit"
+  ]
+}
