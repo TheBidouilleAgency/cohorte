@@ -7,6 +7,18 @@ short, user-facing, most recent first. One `## <version> — <YYYY-MM-DD>` secti
 > They are history and are deliberately not rewritten — every command gained a `cohorte-` prefix
 > in 2.0.0.
 
+## 4.3.0 — unreleased
+
+**A steadier core.** No new feature in the company flow or the dashboard (frozen): this release makes the
+core reliable, gives other tools a contract they can read, and closes the gate's known gaps.
+
+- **The test suite is hermetic.** `npm test` runs every suite through one runner (`scripts/test-all.mjs`):
+  a failing suite no longer hides the ones after it, and the run fails if any test reads or writes your real
+  `~/.claude*`, `~/.cohorte` or `CLAUDE_CONFIG_DIR` (it used to fail on a machine with `CLAUDE_CONFIG_DIR`
+  set, and read that folder's `.claude.json`).
+- **A git checkout never runs a stale dashboard build.** `cohorte ui` and the flow verbs refuse a
+  `ui/dist-*` older than its sources and say to run `npm run build:ui` (the published package is unaffected).
+
 ## 4.2.0 — 2026-11-24
 
 **The company flow from the terminal.** Everything `cohorte ui` does can now be done from a Claude Code

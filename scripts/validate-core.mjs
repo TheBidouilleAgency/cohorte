@@ -513,22 +513,27 @@ for (const f of workflowNames) {
     fail("lib/doctor.js", `checkWorkflows() does not list cohorte-${f}`);
 }
 
-// ── every test suite must run in BOTH workflows ──────────────────────────────
+// ── every test suite runs, in BOTH workflows ─────────────────────────────────
 // publish.yml re-runs the test suites under the comment "same gate as CI", because
 // it has no dependency on the CI workflow's conclusion — a merge whose CI failed
-// would otherwise still ship to npm. That only holds if the two lists agree, and
-// they drift the moment a suite is added to one: test-loop.mjs landed in ci.yml and
-// publish.yml kept publishing without it. Neither list is the source of truth —
-// the directory is.
+// would otherwise still ship to npm. Both run scripts/test-all.mjs (4.3.0: one hermetic
+// runner), so the runner's list is what must be complete: a suite added to scripts/
+// and not to it is a suite nothing runs. The directory is the source of truth.
 const ciYml = existsSync(join(root, ".github/workflows/ci.yml")) ? read(".github/workflows/ci.yml") : "";
 const publishYml = existsSync(join(root, ".github/workflows/publish.yml"))
   ? read(".github/workflows/publish.yml") : "";
-for (const f of readdirSync(join(root, "scripts")).filter((f) => /^test-.*\.mjs$/.test(f))) {
-  if (ciYml && !ciYml.includes(`scripts/${f}`))
-    fail(".github/workflows/ci.yml", `never runs scripts/${f} — a suite CI does not run is a suite that does not exist`);
-  if (publishYml && !publishYml.includes(`scripts/${f}`))
-    fail(".github/workflows/publish.yml", `never runs scripts/${f} — publish would ship past a failure that gate is meant to catch`);
+const runner = existsSync(join(root, "scripts/test-all.mjs")) ? read("scripts/test-all.mjs") : "";
+if (!runner) fail("scripts/test-all.mjs", "missing — npm test, CI and publish run the suite through it");
+for (const [name, yml] of [[".github/workflows/ci.yml", ciYml], [".github/workflows/publish.yml", publishYml]]) {
+  if (yml && !yml.includes("scripts/test-all.mjs"))
+    fail(name, "never runs scripts/test-all.mjs — a suite the workflow does not run is a suite that does not exist");
 }
+for (const f of readdirSync(join(root, "scripts")).filter((f) => /^(test-.*|validate-core)\.mjs$/.test(f) && f !== "test-all.mjs")) {
+  if (runner && !runner.includes(`"scripts/${f}"`))
+    fail("scripts/test-all.mjs", `never runs scripts/${f} — add it to SUITE`);
+}
+if (!/"test":\s*"node scripts\/test-all\.mjs"/.test(read("package.json")))
+  fail("package.json", "npm test must be `node scripts/test-all.mjs` (the hermetic runner)");
 
 // ── packaging: no build artifacts in the published tarball ──────────────────
 // `.npmignore` is INERT under an explicit package.json `files` allowlist, so its

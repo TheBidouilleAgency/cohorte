@@ -70,48 +70,16 @@ jobs:
         run: |
           npm run build:ui
           npm --prefix ui run typecheck
-          npm --prefix ui test
 
-      - name: Structural invariants
-        run: node scripts/validate-core.mjs
-
-      - name: Installer, uninstall and project wiring
-        run: node scripts/test-install.mjs
-
-      - name: Gate hook behaviour
-        run: node scripts/test-gate.mjs
-
-      - name: Shared readers (doctor, specs, yaml)
-        run: node scripts/test-lib.mjs
-
-      - name: Workflow behaviour
-        run: node scripts/test-workflows.mjs
-
-      - name: Kanban mirror
-        if: runner.os != 'Windows'
-        run: node scripts/test-kanban.mjs
-
-      - name: Metrics collector
-        run: node scripts/test-metrics.mjs
-
-      - name: Verify runner (dev server lifecycle, migrations, rollback)
-        if: runner.os != 'Windows'
-        run: node scripts/test-verify.mjs
-
-      - name: Dashboard (registry, local HTTP security)
-        run: node scripts/test-ui.mjs
-
-      - name: Dashboard unit tests (vitest)
-        run: npm --prefix ui test
-
-      - name: Company flow (PO → CP0 → lead → CP1 → autopilot + decider → CP3 → PR → acceptance)
-        run: node scripts/test-flow.mjs
-
-      - name: Company flow from the CLI (ticket → take → checkpoint → autopilot → merge → accept, with the UI running)
-        run: node scripts/test-cli-flow.mjs
-
-      - name: End-to-end (install → sync → feature diff → preflight → gate → kanban → uninstall)
-        run: node scripts/test-e2e.mjs
+      # One runner for every suite (validate-core, install, gate, lib, workflows, kanban, metrics, e2e, verify,
+      # ui, vitest, flow, cli-flow): each in its own process, all of them run even when one fails, HOME isolated,
+      # and the run fails if any test touched a real Claude Code / cohorte folder. CLAUDE_CONFIG_DIR is set to a
+      # folder the suite must ignore — a developer machine with the variable set must pass the same way.
+      - name: Test suite (hermetic)
+        shell: bash
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/not-the-suites-config
+        run: node scripts/test-all.mjs
 
       # install.ps1 runs on Windows PowerShell 5.1 AND PowerShell 7; 5.1 mangles native-argument
       # quoting (the 2.x Node probe reported every Node as v0 there), so run both.

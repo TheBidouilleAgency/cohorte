@@ -41,22 +41,11 @@ jobs:
           node-version: 24
 
       # The same suites CI just ran, re-run on the exact tree about to be packed: cheap, and
-      # it keeps this workflow honest if CI's job list ever drifts (validate-core pins both).
+      # the same runner as CI (scripts/test-all.mjs; validate-core checks both run it and that it lists every suite).
       - name: Test suites (same gate as CI)
         run: |
           npm run build:ui
-          node scripts/validate-core.mjs
-          node scripts/test-install.mjs
-          node scripts/test-gate.mjs
-          node scripts/test-lib.mjs
-          node scripts/test-workflows.mjs
-          node scripts/test-kanban.mjs
-          node scripts/test-metrics.mjs
-          node scripts/test-verify.mjs
-          node scripts/test-ui.mjs
-          node scripts/test-flow.mjs
-          node scripts/test-cli-flow.mjs
-          node scripts/test-e2e.mjs
+          node scripts/test-all.mjs
           python3 -B -m py_compile core/hooks/gate.py
 
       - name: Verify package contents

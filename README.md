@@ -214,8 +214,16 @@ Bump `"version"` in `package.json` and add its `## X.Y.Z — YYYY-MM-DD` section
 merge to `main`. [`publish.yml`](.github/workflows/publish.yml) starts only **after CI succeeded** on
 that commit, re-runs the suites, and waits for a maintainer's approval (the `npm-publish` environment)
 before publishing with provenance, tagging `vX.Y.Z` and creating the GitHub release. A pre-release
-version (`3.1.0-rc.1`) is published under the `next` dist-tag, never `latest`. `npm test` runs every
-suite locally.
+version (`3.1.0-rc.1`) is published under the `next` dist-tag, never `latest`.
+
+**Running the tests.** `npm test` builds the dashboard, then runs every suite through
+[`scripts/test-all.mjs`](scripts/test-all.mjs): each script in its own process with a throwaway `HOME`,
+all of them even when one fails, and a summary at the end. The suite never reads or writes your real
+Claude Code or cohorte folders, whatever your shell sets (`CLAUDE_CONFIG_DIR` included): a preloaded
+guard records any file access under `~/.claude*`, `~/.cohorte` or the starting `CLAUDE_CONFIG_DIR`, and
+the run fails if there is one. `node scripts/test-all.mjs --only gate,ui` runs a subset; `--list` names them.
+From a git checkout, `cohorte ui` and the flow verbs refuse to run a `ui/dist-*` build older than its
+sources: `npm run build:ui` refreshes it.
 
 ## The commands
 
@@ -362,7 +370,7 @@ rest of the pipeline's rulebook sits next to it, one file per topic, indexed by 
 ## Layout of this repo
 
 ```
-package.json            # npm package (cohorte) — semver source of truth; `npm test` runs every suite
+package.json            # npm package (cohorte) — semver source of truth; `npm test` runs every suite (scripts/test-all.mjs)
 bin/cli.js              # the CLI: install / update / sync / uninstall / doctor / specs / metrics / version
 bin/report.js           # the four renderings of `specs` / `doctor` (human, porcelain, json, panel)
 lib/install.js          # the machine install: manifest, ownership rules, 2.x migration, uninstall

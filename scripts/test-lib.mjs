@@ -34,6 +34,8 @@ const os = require('node:os');
 const originalHomedir = os.homedir;
 os.homedir = () => isolatedHome;
 const isolatedHome = scratch();
+// …nor its CLAUDE_CONFIG_DIR: the doctor reads <CLAUDE_CONFIG_DIR>/.claude.json before ~/.claude.json.
+delete process.env.CLAUDE_CONFIG_DIR;
 
 // ── yaml.js ──────────────────────────────────────────────────────────────────
 console.log("yaml.js — the profile parser");

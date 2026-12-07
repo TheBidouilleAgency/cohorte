@@ -35,6 +35,8 @@ const git = (cwd, ...a) => spawnSync("git", ["-C", cwd, ...a], { encoding: "utf8
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const { home, globalDir, storePath, proj, vault, ghState, log } = standIns();
+// the trust check reads <CLAUDE_CONFIG_DIR>/.claude.json first: the developer's own must never be the one read
+delete process.env.CLAUDE_CONFIG_DIR;
 
 const ui = create({ globalDir, version: "0.0.0-test", storePath });
 const l = await ui.listen(0);
