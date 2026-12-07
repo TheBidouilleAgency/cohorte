@@ -52,6 +52,17 @@ core reliable, gives other tools a contract they can read, and closes the gate's
   as piloted), and each stage or checkpoint change updates the mission's status — only when a `hameau` command is
   on your `PATH`, never waited for, never an error. Nothing changes without it; `COHORTE_HAMEAU=0` turns it off.
 
+- **`cohorte watch --json`**: one JSON line per change — a feature's phase or stage, a checkpoint opened or
+  closed, a ticket, what starts or stops waiting on you — so a tool that shows the flow no longer polls the CLI.
+  It writes nothing.
+- **`cohorte autopilot <id> --pause | --cancel | --resume`**: pause at the end of the stage in flight (nothing is
+  lost), cancel it now, then go on — all resting at CP2. Exit codes are in the [JSON outputs](docs/reference/json.md) page.
+- A CP2 opened for a question only a terminal may answer (security, irreversible, cost, ship, a permission) now
+  says so in a field — `rest.answerAt: "terminal"`, also on the checkpoint — so a host interface stops offering
+  "continue", which would only ask it again.
+- A pause or cancel requested but not yet applied shows as `control` on `autopilot <id> --status --json` and on
+  the feature in `cohorte watch` — a host can show "pausing…" and still knows it after a restart.
+
 ## 4.2.0 — 2026-11-24
 
 **The company flow from the terminal.** Everything `cohorte ui` does can now be done from a Claude Code

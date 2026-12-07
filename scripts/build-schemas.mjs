@@ -45,7 +45,7 @@ const DEFS = {
   feature: obj({
     id: str, projectId: str, ticketId: str, title: str, worktree: strOrNull, branch: strOrNull,
     phase: { enum: PHASES },
-    checkpoint: nullable(obj({ kind: { enum: ["cp1", "cp2", "cp3"] }, reason: str, openedAt: str })),
+    checkpoint: nullable(obj({ kind: { enum: ["cp1", "cp2", "cp3"] }, reason: str, openedAt: str, answerAt: { enum: ["terminal"] } }, ["kind", "reason", "openedAt"])),
     stages: arr(obj({ stage: str, runId: str, model: str, status: { enum: RUN_STATUS }, costUsd: { type: ["number", "null"] }, startedAt: str, endedAt: strOrNull },
       ["stage", "runId", "model", "status", "startedAt"])),
     rounds: int, decisions: arr({ type: "object" }), corrections: arr({ type: "object" }),
@@ -53,7 +53,7 @@ const DEFS = {
     error: strOrNull, warning: strOrNull, createdAt: str, updatedAt: str, costUsd: num,
     driver: nullable(obj({ pid: int, by: { enum: ["ui", "cli"] }, at: str }, ["pid", "by"])),
   }, ["id", "projectId", "ticketId", "title", "phase", "checkpoint", "stages", "decisions", "createdAt", "updatedAt"]),
-  rest: obj({ code: { type: "integer", minimum: 0, maximum: 5 }, waiting: str, reason: str }, ["code", "waiting"]),
+  rest: obj({ code: { type: "integer", minimum: 0, maximum: 5 }, waiting: str, reason: str, answerAt: { enum: ["terminal"] } }, ["code", "waiting"]),
   tracker: obj({ kind: { enum: ["obsidian", "local"] }, dir: str, board: strOrNull, reason: str }, ["kind", "dir"]),
 };
 
@@ -101,7 +101,27 @@ const SCHEMAS = {
     ...obj({ schema: tag("autopilot-status"), ticket: ref("ticket"), feature: nullable(ref("feature")),
       waiting: arr(obj({ run: str, stage: str, requestId: str, kind: { enum: ["question", "permission"] }, what: str, questions: { type: ["array", "null"] } }, ["run", "requestId", "kind", "what"])),
       drive: nullable(obj({ pid: int, log: str, running: bool, tail: arr(str) }, ["pid", "log", "running"])),
-      rest: ref("rest") }),
+      rest: ref("rest"),
+      control: nullable(obj({ action: { enum: ["pause", "cancel"] }, at: str, by: { enum: ["ui", "cli"] } })) },
+    ["schema", "ticket", "feature", "waiting", "drive", "rest"]),
+  },
+  "autopilot-control": {
+    title: "cohorte autopilot <id> --pause|--cancel|--resume --json — the request filed, applied, or withdrawn",
+    ...obj({ schema: tag("autopilot-control"), action: { enum: ["pause", "cancel", "resume"] }, state: { enum: ["requested", "applied", "withdrawn"] },
+      feature: nullable(ref("feature")), rest: ref("rest") }),
+  },
+  "watch-event": {
+    title: "cohorte watch --json — one NDJSON line per change (the first line, type hello, is the whole state)",
+    ...obj({ schema: tag("watch-event"), type: { enum: ["hello", "feature", "checkpoint", "stage", "ticket", "waiting", "error"] }, at: str,
+      project: obj({ id: str, root: str }),
+      projects: arr(obj({ id: str, root: str })), features: arr({ type: "object" }), tickets: arr({ type: "object" }), waiting: arr({ type: "object" }), interval: int,
+      feature: { type: ["object", "string"] }, previous: { type: ["object", "string", "null"] },
+      state: { enum: ["opened", "closed", "added", "resolved"] },
+      checkpoint: obj({ kind: { enum: ["cp1", "cp2", "cp3"] }, reason: str, openedAt: str }),
+      stage: str, runId: str, model: str, status: str,
+      ticket: obj({ id: str, title: str, status: { enum: TICKET_STATUS } }, ["id", "status"]),
+      item: obj({ kind: str, ref: str, title: str, detail: str, at: str }, ["kind", "ref"]),
+      message: str }, ["schema", "type", "at"]),
   },
   detached: {
     title: "<verb> --detach --json — the background drive started (or the verb ended at once)",

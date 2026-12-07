@@ -32,6 +32,7 @@ not in the registry is read as it is, not added:
 | `cohorte ticket show <id> --json` | `cohorte.ticket-show/1` |
 | `cohorte autopilot <id> --status --json` | `cohorte.autopilot-status/1` |
 | `<core>/pipeline/scripts/ship-check.sh <id> --json` (exit 0 all hold · 1 a condition fails · 3 only the person's confirmations are missing · 2 usage) | `cohorte.ship-check/1` |
+| `cohorte watch [--all] [--interval MS] [--once] --json` | `cohorte.watch-event/1`, one per line (NDJSON) |
 
 `scripts/test-json.mjs` leaves a feature stranded mid-stage (what a restart would move to CP2), runs each of these,
 and checks that not one byte of the state folder, the registry or the project changed.
@@ -49,11 +50,16 @@ starting — but no read does.
 | any of the driving verbs with `--detach --json` | `cohorte.detached/1` |
 | `cohorte accept <id> ok\|not-quite --json` | `cohorte.acceptance/1` |
 | `cohorte take-over <id> --json` | `cohorte.take-over/1` |
+| `cohorte autopilot <id> --pause\|--cancel --json`, and `--resume` when it withdraws a pause | `cohorte.autopilot-control/1` |
 | `cohorte new-project … --json` | `cohorte.new-project/1` |
 | any flow verb that fails, under `--json` | `cohorte.error/1` |
 
 `cohorte.flow-step/1` says where the flow rests: `rest.waiting` (`cp1`, `cp2`, `cp3`, `lead`, `pr`, `acceptance`,
 `nothing`, a phase…), `rest.code` (the exit code), `rest.reason`, and `next` — the command to type next, or null.
+`rest.answerAt: "terminal"` (also on the feature's `checkpoint`) marks a CP2 opened for a question or permission
+that only a terminal running the feature may answer (a security, irreversible, cost or ship question, a
+permission): continuing from a pipe or a page would only ask it again — show the person
+`cohorte autopilot <id>` to run in a terminal instead.
 
 A failure under `--json` prints, on stdout:
 
@@ -63,6 +69,42 @@ A failure under `--json` prints, on stdout:
 
 `kind` is `usage` (bad arguments), `person` (a person's decision asked of a pipe or an agent), `elsewhere` (another
 process drives the feature) or `error`. The message is on stderr too.
+
+## `cohorte watch` — changes as they happen
+
+Instead of polling the reads above every few seconds, a tool can keep one `cohorte watch --json` running. It builds
+the same read-only engine (it writes nothing), compares the state every `--interval` ms (default 1000, at least 200)
+and prints one JSON line per change, flushed as it goes:
+
+| `type` | When | Fields |
+|---|---|---|
+| `hello` | first line: the whole state | `projects[]`, `features[]`, `tickets[]`, `waiting[]`, `interval` |
+| `feature` | a feature appears, changes phase or stage, gets a PR | `feature` (`id`, `ticketId`, `title`, `phase`, `checkpoint`, `stage`, `pr`, `driver`), `previous` |
+| `checkpoint` | a checkpoint opens or closes | `feature` (its id), `state`: `opened` \| `closed`, `checkpoint` (`kind`, `reason`, `openedAt`) |
+| `stage` | a stage starts or ends | `feature`, `stage`, `runId`, `model`, `status`, `costUsd`, `previous` |
+| `ticket` | a ticket appears or changes status | `ticket` (`id`, `title`, `type`, `status`), `previous` |
+| `waiting` | something starts or stops waiting on a person (CP0–CP4, a question, a permission, a PR, a founding step) | `state`: `added` \| `resolved`, `item` (`kind`, `ref`, `feature`, `title`, `detail`, `at`) |
+| `error` | a project could not be read this tick (the watch goes on) | `message` |
+
+Every line has `schema`, `type`, `at` and (but `hello`) `project` (`id`, `root`). `--project PATH` watches one
+project (the default: the repo you are in); `--all` every registered project. `--once` prints `hello` and exits.
+SIGINT / SIGTERM or a closed pipe end it, exit 0. `watch` samples the state: a state that lasts less than
+`--interval` (a stage that fails at once, a checkpoint closed within the same second) may not show — the next line
+says where things are now, and `hello` / `ticket show --json` give the whole state at any time. Without `--json` the same events are printed one per line for a person.
+
+## Pause, cancel, resume
+
+| Command | What it does | Exit |
+|---|---|---|
+| `cohorte autopilot <id> --pause` | files a request; the process that drives the feature applies it **when the stage in flight ends** (nothing is lost): the feature rests at CP2, "paused" | 0 (`state`: `requested`, or `applied` if no stage was in flight) · 1 when the feature is not in the autopilot |
+| `cohorte autopilot <id> --cancel` | the driver **stops the stage in flight** (within a second) and rests the feature at CP2, "cancelled"; the command waits up to 15 s to report it | 0 (`applied`, or `requested` when no live process drives it — the next one applies it) · 1 as above |
+| `cohorte autopilot <id> --resume` | a pause not applied yet is withdrawn (`state`: `withdrawn`); at CP2, it is **CP2 continue** — the same rules: typed at a terminal, or relayed from a pipe with `--note "<the developer's words>"`; `--detach` works | as `checkpoint continue`: 0, 2, 3, 4 · 1 when the feature is not paused |
+
+A request filed and not applied yet shows as `control: {action, at, by}` on `autopilot <id> --status --json` (null
+otherwise) and on the feature of `watch` events (a change of it is a `feature` event). The requests are files under
+`<data>/cohorte-ui/control/` that only the feature's driver consumes — read them through these, not on disk; a checkpoint
+decision clears a stale one. An agent of a cohorte run cannot pause, cancel or resume (exit 5), as it cannot move
+the flow. These are not a person's decisions: stopping is always safe, and going on is CP2's continue.
 
 ## Exit codes (the flow verbs)
 
