@@ -34,7 +34,7 @@ const write = (p, s) => { mkdirSync(join(p, ".."), { recursive: true }); writeFi
 const git = (cwd, ...a) => spawnSync("git", ["-C", cwd, ...a], { encoding: "utf8" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const { home, globalDir, storePath, proj, vault, ghState, log } = standIns();
+const { home, globalDir, storePath, proj, vault, ghState, log, hameauLog } = standIns();
 // the trust check reads <CLAUDE_CONFIG_DIR>/.claude.json first: the developer's own must never be the one read
 delete process.env.CLAUDE_CONFIG_DIR;
 
@@ -281,6 +281,21 @@ try {
     check("the set-up may read the core without asking — a Read rule, nothing that writes", setup.length && tools.includes(`Read(/${core}/**)`) && !/\b(Write|Edit)\(/.test(tools), tools);
     check("no run is ever given an extra working directory (--add-dir)", runs.every((x) => !x.argv.includes("--add-dir")), JSON.stringify(runs.filter((x) => x.argv.includes("--add-dir")).map((x) => x.argv)));
     check("a cohorte project cannot be set up twice", (await post("/api/founding", { mode: "existing", path: ex })).status === 409);
+  }
+
+  console.log("hameau (optional declarations)");
+  {
+    const calls = readFileSync(log, "utf8").trim().split("\n").map((x) => JSON.parse(x));
+    const stages = calls.filter((x) => x.hameau.control === "piloted");
+    check("an autopilot stage's session is declared piloted, team cohorte, its mission the ticket", stages.some((x) => x.hameau.mission?.includes(ticketId)) && calls.filter((x) => !x.argv.includes("--no-session-persistence")).every((x) => x.hameau.team === "cohorte"), JSON.stringify([...new Set(calls.map((x) => `${x.hameau.control}:${x.hameau.mission}`))]));
+    const convo = calls.filter((x) => x.hameau.control === "observed");
+    check("a conversation (PO, lead) is declared observed — a person answers it", convo.length > 0);
+    const decl = existsSync(hameauLog) ? readFileSync(hameauLog, "utf8").trim().split("\n").filter(Boolean).map((x) => JSON.parse(x)) : [];
+    check("hameau mission is called with the run's session, a title and a status", decl.length > 0 && decl.every((a) => a[0] === "mission" && a[1] === "--session" && /^[0-9a-f-]{8,}$/.test(a[2]) && a.includes("--title") && a.includes("--status")), JSON.stringify(decl.slice(0, 3)));
+    check("…a checkpoint shows in the status", decl.some((a) => /^CP[123] — /.test(a[a.indexOf("--status") + 1])), JSON.stringify(decl.map((a) => a[a.indexOf("--status") + 1])));
+    check("…the PR link is sent once there is one", decl.some((a) => a.includes("--link") && a[a.indexOf("--link") + 1].startsWith("https://")));
+    // (the decider's one-shot votes are not sessions: --no-session-persistence, no declaration)
+    // the fake hameau fails after 1.5 s on every call: the whole flow above ran anyway, without waiting for it
   }
 
   console.log("restart");

@@ -48,7 +48,15 @@ if (a[0] === "pr" && a[1] === "merge") { s.state = "MERGED"; s.merged = a; fs.wr
 process.exit(1);
 `);
 chmodSync(join(bin, "gh"), 0o755);
+// ---- fake hameau: records each declaration, then fails slowly — the flow must neither wait for it nor care ----
+const hameauLog = join(home, "hameau-calls.jsonl");
+write(join(bin, "hameau"), `#!/usr/bin/env node
+require("fs").appendFileSync(${JSON.stringify(hameauLog)}, JSON.stringify(process.argv.slice(2)) + "\\n");
+setTimeout(() => process.exit(1), 1500);
+`);
+chmodSync(join(bin, "hameau"), 0o755);
 process.env.PATH = `${bin}:${process.env.PATH}`;
+process.env.COHORTE_HAMEAU = "1"; // the runner turns it off for the other suites (no test talks to a real daemon)
 
 // ---- fake claude ----
 const log = join(home, "claude-calls.jsonl");
@@ -58,7 +66,7 @@ const fs = require("fs"), path = require("path");
 const argv = process.argv.slice(2);
 const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
 const out = (o) => process.stdout.write(JSON.stringify(o) + "\\n");
-fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ argv, cwd: process.cwd() }) + "\\n");
+fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ argv, cwd: process.cwd(), hameau: { team: process.env.HAMEAU_TEAM || null, control: process.env.HAMEAU_CONTROL || null, mission: process.env.HAMEAU_MISSION || null } }) + "\\n");
 
 if (!argv.includes("--input-format")) {           // the decider: one prompt on stdin, one JSON result
   let buf = ""; process.stdin.on("data", (d) => { buf += d; });
@@ -71,7 +79,7 @@ if (!argv.includes("--input-format")) {           // the decider: one prompt on 
   return;
 }
 
-const sid = opt("--resume") || ("s" + Math.random().toString(16).slice(2, 10));
+const sid = opt("--resume") || require("crypto").randomUUID(); // a real session id is a UUID
 const rl = require("readline").createInterface({ input: process.stdin });
 let pending = null;
 const text = (t) => out({ type: "assistant", message: { content: [{ type: "text", text: t }] } });
@@ -187,5 +195,5 @@ rl.on("close", () => process.exit(0));
 `);
 chmodSync(fake, 0o755);
 process.env.COHORTE_CLAUDE_BIN = fake;
-  return { home, globalDir, storePath, proj, vault, bin, ghState, log, fake };
+  return { home, globalDir, storePath, proj, vault, bin, ghState, log, fake, hameauLog };
 }

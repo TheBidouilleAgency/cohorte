@@ -30,6 +30,7 @@ import crypto from 'crypto';
 import readline from 'readline';
 import { spawn, type ChildProcess } from 'child_process';
 import type { RunStore } from './history';
+import { hameauEnv } from './hameau';
 import type { DecisionAdvice, PendingItem, PendingQuestion, RunEvent, RunMeta, RunResult, RunStatus, RunView } from '../shared/api';
 
 const MAX_EVENTS = 3000;
@@ -99,6 +100,8 @@ export interface RunHooks {
   onEnd?: (run: Run) => void;
   /** A question was parked. Return true to keep it away from the human while you work on it (deciding). */
   onQuestion?: (run: Run, p: Pending) => boolean;
+  /** The run's Claude Code session id is known (its first stream event): what a declaration to Hameau names. */
+  onSession?: (run: Run) => void;
   /** A parked item was answered — by the human over HTTP or by the flow. */
   /** `remote`: answered from another process (the page answering a terminal's run, or the reverse) — a question only. */
   onAnswered?: (run: Run, p: Pending, behavior: 'allow' | 'deny', answers: Record<string, string>, by: AnsweredBy) => void;
@@ -176,7 +179,8 @@ export class Runs {
     run.tasks.clear(); run.awaitingTurn = false; // a new process: the old one's background tasks went with it
     this.#owned.add(run.id);
     // COHORTE_RUN_ID tells the `cohorte` CLI it is called by an agent of a run: it then refuses every flow transition
-    const env = { ...process.env, COHORTE_RUN_ID: run.id, COHORTE_RUN_PROJECT: run.projectId };
+    // HAMEAU_*: the optional declaration to Hameau (hameau.ts) — plain variables, inert when Hameau is not installed
+    const env = { ...process.env, ...hameauEnv(run.meta), COHORTE_RUN_ID: run.id, COHORTE_RUN_PROJECT: run.projectId };
     const child = spawn(this.bin, args, { cwd: run.cwd, detached: process.platform !== 'win32', stdio: ['pipe', 'pipe', 'pipe'], env });
     run.child = child;
     run.childPid = child.pid || null;
@@ -251,7 +255,7 @@ export class Runs {
     let v: any;
     try { v = JSON.parse(line); } catch { this.#push(run, { kind: 'stderr', text: clip(line, 500) }); return; }
     if (run.closeTimer) clearTimeout(run.closeTimer);
-    if (v.session_id && !run.sessionId) run.sessionId = v.session_id;
+    if (v.session_id && !run.sessionId) { run.sessionId = v.session_id; try { this.hooks.onSession?.(run); } catch { /* optional */ } }
     // Set on a subagent's messages (the lead's Agent call id); null on the lead's own.
     const sub = typeof v.parent_tool_use_id === 'string' && v.parent_tool_use_id ? { sub: true as const } : {};
 
