@@ -13,6 +13,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { loadSchema, validate } from "./ci/json-schema-lite.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const SHIP = join(root, "scripts", "ship-check.sh");
@@ -79,7 +80,11 @@ function fixture({ profile = PROFILE, gateCfg = { default_branch: "main", prefli
 function ship(d, ...args) {
   const r = spawnSync("sh", [SHIP, ...args], { cwd: d, env: ENV, encoding: "utf8" });
   let json = null;
-  if (args.includes("--json")) { try { json = JSON.parse(r.stdout); } catch { /* reported by the caller */ } }
+  if (args.includes("--json")) {
+    try { json = JSON.parse(r.stdout); } catch { /* reported by the caller */ }
+    // every --json output conforms to the published schema (schemas/ship-check.json)
+    if (json) { const errs = validate(loadSchema("ship-check"), json); if (errs.length) check(`ship-check ${args.join(" ")} --json conforms to schemas/ship-check.json`, false, errs.slice(0, 4).join("; ")); }
+  }
   return { status: r.status, out: r.stdout, err: r.stderr, json };
 }
 const statusOf = (r, name) => r.json && (r.json.checks.find((c) => c.name === name) || {}).status;
