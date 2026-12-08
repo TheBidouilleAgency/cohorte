@@ -420,9 +420,10 @@ const blockingItems = [...new Set(blockingFindings.map(f =>
   `${f.surface}|${String(f.file).replace(/:\d+$/, '')}|${normProblem(f.problem)}`))].sort()
 // THE verdict rule (core/agents/cohorte-review.md §Severity & verdict), applied to the
 // findings that SURVIVED the cross-check — never "the worst verdict a reviewer returned"
-// (a refuted CRITICAL must not force a fix loop): any security ⇒ BLOCK, else any CRITICAL
-// ⇒ REVISE, else SHIP — and never SHIP while a surface went unreviewed (absence of
-// evidence is not evidence of absence). Per-surface verdicts use the same rule.
+// (a refuted CRITICAL must not force a fix loop). The code below is that rule, as the agent
+// states it — change one, change both (test-workflows.mjs pins it) — plus: never SHIP while a
+// surface went unreviewed (absence of evidence is not evidence of absence). Per-surface
+// verdicts use the same rule.
 const verdictOf = (fs, missing) => fs.some(f => f.kind === 'security') ? 'BLOCK'
   : fs.some(f => f.severity === 'CRITICAL') ? 'REVISE'
     : missing ? 'REVISE' : 'SHIP'

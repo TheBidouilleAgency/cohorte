@@ -7,7 +7,7 @@ short, user-facing, most recent first. One `## <version> — <YYYY-MM-DD>` secti
 > They are history and are deliberately not rewritten — every command gained a `cohorte-` prefix
 > in 2.0.0.
 
-## 4.3.0 — unreleased
+## 4.3.0 — 2026-12-07
 
 **A steadier core.** No new feature in the company flow or the dashboard (frozen): this release makes the
 core reliable, gives other tools a contract they can read, and closes the gate's known gaps.
@@ -62,6 +62,19 @@ core reliable, gives other tools a contract they can read, and closes the gate's
   "continue", which would only ask it again.
 - A pause or cancel requested but not yet applied shows as `control` on `autopilot <id> --status --json` and on
   the feature in `cohorte watch` — a host can show "pausing…" and still knows it after a restart.
+
+- **`/cohorte-audit` and `/cohorte-refactor` run their workflow, and only it.** The conversational copies are gone
+  (two written copies of the same procedure drifted); the commands launch the workflows and say so plainly when
+  the session has no Workflow runtime (Claude Code ≥ 2.1.154 with workflows). The refactor workflow now takes
+  small domains too.
+- `/cohorte-review` keeps both forms (the conversational default and the opt-in workflow), with the verdict rule
+  stated once, in the review agent — a check keeps the command and the workflow from restating it.
+- New guide page, [Where a feature starts](docs/guide/where-to-start.md): `/cohorte-intake` → `/cohorte-brainstorm`
+  → `/cohorte-spec` when you ask, `/cohorte-po` → `/cohorte-lead` when someone else asks.
+
+- **`--panel` is deprecated** (on `specs`, `doctor`, `metrics`) and goes in 5.0: its only reader, the
+  `francois-plugin-cohorte` extension, is retired — Francois reads cohorte natively (`--json`, `cohorte watch`).
+  It still works and prints a warning on stderr.
 
 ## 4.2.0 — 2026-11-24
 

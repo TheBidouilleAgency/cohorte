@@ -12,7 +12,7 @@
 //   --panel      the payload shape a Francois extension panel validates against
 //                (`{rows:[{key,value,tone}]}` / `{rows:[{id,cells,tone}]}`). This is
 //                the ONLY Francois-aware surface in cohorte; everything else here is
-//                generic. See github.com/TheBidouilleAgency/francois-plugin-cohorte.
+//                generic. Deprecated in 4.3.0 (the francois-plugin-cohorte extension is retired), removed in 5.0.
 //
 // Dependency-free, and it never writes anything.
 

@@ -360,17 +360,14 @@ for (const rel of shipped) {
   const js = read("core/workflows/refactor.js");
   for (const [rel, t] of [["core/commands/cohorte-refactor.md", md], ["core/workflows/refactor.js", js]]) {
     if (!t.includes("kind: refactor")) fail(rel, "must freeze the round as a `kind: refactor` spec");
-    if (!t.includes("## 9. Acceptance criteria / DoD"))
+    if (rel.endsWith(".js") && !t.includes("## 9. Acceptance criteria / DoD"))
       fail(rel, "the refactor spec must keep the `## 9. Acceptance criteria / DoD` heading /cohorte-ship reads");
     if (!t.includes("/cohorte-review") || !t.includes("/cohorte-ship"))
       fail(rel, "must route the refactor spec to /cohorte-review → /cohorte-ship");
   }
   const dodJs = [...js.matchAll(/['"]- \[ \] ([^'"]+)['"]/g)].map((m) => m[1]);
   if (dodJs.length < 5) fail("core/workflows/refactor.js", "the refactor spec's DoD lines are missing");
-  for (const l of dodJs)
-    if (!md.includes(`- [ ] ${l}`)) fail("core/commands/cohorte-refactor.md", `DoD line differs from refactor.js: \`${l}\``);
-  if (/^\s*## 5\./m.test(md.split("## 4. Deliver")[1] || "") || /'## 5\./.test(js))
-    fail("core/commands/cohorte-refactor.md", "the refactor spec carries a §5 — it has no contract");
+  if (/'## 5\./.test(js)) fail("core/workflows/refactor.js", "the refactor spec carries a §5 — it has no contract");
   for (const rel of ["core/agents/cohorte-review.md", "core/commands/cohorte-review.md"])
     if (!read(rel).includes("kind: refactor")) fail(rel, "does not handle a `kind: refactor` spec");
 }
@@ -413,7 +410,9 @@ if (/usage ping|telemetry-send|consent/i.test(read(TELEMETRY_SCRUBBER)))
 // having opened neither the config nor PIPELINE.md, and a merged feature's card
 // stayed in "Ready to build". `kanban-move.sh auto` moved resolution into the
 // script; this keeps it there. Prose is not a call site — the literal invocation is.
-const KANBAN_STAGES = ["brainstorm", "spec", "build", "review", "fix", "ship", "patch", "intake", "refactor"];
+// (refactor moves its card from refactor.js since 4.3.0 — checked below)
+const KANBAN_STAGES = ["brainstorm", "spec", "build", "review", "fix", "ship", "patch", "intake"];
+if (!/kanban-move\.sh auto/.test(read("core/workflows/refactor.js"))) fail("core/workflows/refactor.js", "does not move the kanban card with `kanban-move.sh auto`");
 for (const c of KANBAN_STAGES) {
   const path = `core/commands/${PREFIX}${c}.md`;
   const text = read(path);
@@ -541,6 +540,26 @@ for (const f of readdirSync(join(root, "scripts")).filter((f) => /^(test-.*|vali
 }
 if (!/"test":\s*"node scripts\/test-all\.mjs"/.test(read("package.json")))
   fail("package.json", "npm test must be `node scripts/test-all.mjs` (the hermetic runner)");
+
+// ── one implementation, one rulebook (4.3.0, lot 7) ─────────────────────────
+// audit and refactor exist only as workflows: their commands launch them and must not regrow a
+// conversational copy. The review verdict rule has one statement, in the agent; the command and
+// review.js cite it and never restate it.
+for (const [cmd, wf] of [["cohorte-audit", "audit"], ["cohorte-refactor", "refactor"]]) {
+  const t = read(`core/commands/${cmd}.md`);
+  if (!t.includes(`workflow **\`${cmd}\`**`)) fail(`core/commands/${cmd}.md`, `must launch the \`${cmd}\` workflow (core/workflows/${wf}.js)`);
+  if (!/Never (audit|refactor) conversationally/.test(t)) fail(`core/commands/${cmd}.md`, "must refuse to fall back to a conversational copy");
+  if (t.split("\n").length > 40) fail(`core/commands/${cmd}.md`, "is a launcher: the procedure lives in the workflow, not here");
+}
+{
+  const agent = read("core/agents/cohorte-review.md");
+  if (!agent.includes("The verdict rule — the only statement of it")) fail("core/agents/cohorte-review.md", "lost the one statement of the verdict rule");
+  for (const rel of ["core/commands/cohorte-review.md", "core/workflows/review.js"]) {
+    const t = read(rel);
+    if (!t.includes("§Severity & verdict")) fail(rel, "must cite the verdict rule (cohorte-review agent §Severity & verdict)");
+    if (/any\s+`?security`?\s+(finding\s+)?⇒/.test(t)) fail(rel, "restates the verdict rule — cite the agent's §Severity & verdict instead");
+  }
+}
 
 // ── the JSON contract: schemas/ is what build-schemas writes, every name is tagged somewhere ──
 {

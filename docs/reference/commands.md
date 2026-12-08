@@ -308,17 +308,19 @@ No kanban move.
 
 ## `/cohorte-audit [target]`
 
-§1 runs the mechanical gates (quiet variants) scoped to the target, redirected to
-`specs/reports/audit-gates.txt`. §2 dispatches `cohorte-review` in **audit mode** (no spec; conventions +
-TDD coverage + over-engineering + design usage as the rulebook). §3 writes the prioritized
+Since 4.3.0 a launcher: it runs the `cohorte-audit` workflow (`core/workflows/audit.js`, see
+[Workflows](../guide/workflows.md)) and stops when the session has no Workflow runtime. The workflow runs the mechanical gates (quiet variants) scoped to the target, redirected to
+`specs/reports/audit-gates.txt`, dispatches `cohorte-review` in **audit mode**, one auditor per domain (no spec;
+conventions + TDD coverage + over-engineering + design usage as the rulebook), and merges the prioritized
 `specs/refactor-backlog.md` grouped by domain. Backlog items tagged `complexity` are the
 over-engineering cuts, ranked biggest first inside their domain — the cheapest wins in the file
 (deleting code needs no new tests), but never ahead of a security, correctness or `tdd` item.
 
 ## `/cohorte-refactor <domain…>`
 
-Reads the backlog, maps domains to surfaces (`shared` = the contract package, refactored by the
-lead directly). Dispatches implementers — tests pinned first, then refactor, public behavior
+Since 4.3.0 a launcher: it runs the `cohorte-refactor` workflow (`core/workflows/refactor.js`) for every
+requested domain, small ones included, and stops when the session has no Workflow runtime. The workflow reads the
+backlog, maps domains to surfaces (`shared` = the contract package, refactored first and alone). Dispatches implementers — tests pinned first, then refactor, public behavior
 preserved — in parallel when domains are independent, `shared` always alone and first.
 Verifies per domain (quiet gates + item-by-item `file:line` check — no `/cohorte-audit` re-run per
 round), loops until each dispatched domain is clean.
@@ -330,7 +332,7 @@ section** — cuts `<feature_branch_prefix><id>` if you are on the default branc
 cleared backlog line `- [x] … · refactor:<id>`. Route: `/cohorte-review <id>` (the reviewer checks
 behaviour preservation, conventions and over-engineering instead of contract conformance) →
 `/cohorte-fix`* → `/cohorte-ship <id>`, unchanged. Never `/cohorte-build` or the loop workflow on it:
-both assume a contract. The refactor workflow does the same at its end.
+both assume a contract.
 
 ## `/cohorte-retro [last <n> | all]`
 

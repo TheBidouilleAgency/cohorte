@@ -172,9 +172,8 @@ makes — there is no telemetry.
 
 `npm i -g` installs the package and leaves a **`cohorte` binary on your `PATH`**, pinned to the
 version you installed; `npx` fetches it into a cache, runs it once, and leaves nothing behind. The
-docs use the first form because a **Francois extension panel** may only spawn a bare binary name
-resolved on `PATH` — [francois-plugin-cohorte](https://github.com/TheBidouilleAgency/francois-plugin-cohorte)
-requires the global install. `npx cohorte@latest <verb>` remains the right call for a one-off on
+docs use the first form because tools that drive cohorte (Francois, CI scripts) spawn a bare `cohorte` resolved on
+`PATH`. `npx cohorte@latest <verb>` remains the right call for a one-off on
 a machine you do not own.
 
 ## Migrating from 2.x
@@ -283,13 +282,9 @@ through `lib/`, so every consumer — the CLI, a Francois panel — answers from
 | --- | --- |
 | `--porcelain` | one record per line, fields separated by `U+001F` — a spec title with a space in it never misaligns a field |
 | `--json` | the native document (the full doctor state, the spec list) |
-| `--panel` | the payload a [Francois](https://github.com/antoine-gmnz/francois) extension panel validates against — also accepted by `metrics`, which emits the headline tiles |
+| `--panel` | **deprecated, removed in 5.0** — the payload the retired `francois-plugin-cohorte` extension rendered (also accepted by `metrics`); prints a warning on stderr |
 
-`--panel` is the one Francois-aware surface in the package, and it exists for
-[francois-plugin-cohorte](https://github.com/TheBidouilleAgency/francois-plugin-cohorte): a
-manifest-only extension that renders the spec board, the doctor report and the 30-day cost as
-three panels beside your sessions. It needs `npm i -g cohorte` — the manifest names a bare binary
-and Francois resolves it on `PATH` at spawn time.
+Tools read `--json` ([JSON outputs](json.md)); Francois does so natively.
 
 ## Releases (maintainers)
 

@@ -1,5 +1,5 @@
-// cohorte — /cohorte-audit as a deterministic workflow (opt-in; the conversational
-// /cohorte-audit command remains the default path and the fallback).
+// cohorte — /cohorte-audit as a deterministic workflow: since 4.3.0 the only implementation (the command
+// launches it and refuses without the Workflow runtime — no conversational copy to drift from it).
 //
 // Invoke with args = {target: "<path or domain>"} (optional — default whole repo).
 //
@@ -13,7 +13,7 @@
 export const meta = {
   name: 'cohorte-audit',
   description: 'Audit the codebase against PIPELINE.md: mechanical gates, one auditor per domain in parallel, prioritized refactor backlog',
-  whenToUse: 'Only when the human explicitly asks for the audit workflow. args = {target: "<path or domain>"} — omit for the whole repo.',
+  whenToUse: 'Run by /cohorte-audit (or when the human asks to audit the codebase or a domain). args = {target: "<path or domain>"} — omit for the whole repo.',
   phases: [
     { title: 'Profile', detail: 'PIPELINE.md → JSON via profile-reader', model: 'haiku' },
     { title: 'Gates', detail: 'format/lint/typecheck/tests → specs/reports/audit-gates.txt', model: 'haiku' },
