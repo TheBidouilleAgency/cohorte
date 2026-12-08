@@ -185,6 +185,11 @@
             },
             "openedAt": {
               "type": "string"
+            },
+            "answerAt": {
+              "enum": [
+                "terminal"
+              ]
             }
           },
           "required": [

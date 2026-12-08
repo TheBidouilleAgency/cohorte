@@ -6,7 +6,7 @@
 //   cohorte sync [project]    # wire one repo: gate hook, pointer, .gitignore (init/update run it)
 //   cohorte update            # refresh the machine-wide install (same as install, idempotent)
 //   cohorte uninstall         # remove exactly what install wrote
-//   cohorte ticket|take|lead|checkpoint|autopilot|merge|accept|adopt|new-project|take-over
+//   cohorte ticket|take|lead|checkpoint|autopilot|merge|accept|adopt|new-project|take-over|watch
 //                             # the company flow from a terminal (bin/flow.js)
 //
 // One mode since 3.0.0: the machine gets the commands and the generic core; everything that
@@ -53,12 +53,15 @@ The company flow from a terminal — the same tickets, features and checkpoints 
   cohorte new-project --idea "BRIEF" --name N | --stack --name N | --existing PATH | --resume
                                             vision → foundations → skeleton → pipeline set-up
   cohorte take-over <ticket>                clear a stuck lease (typed at a terminal)
+  cohorte autopilot <ticket> --pause|--cancel|--resume   stop at the stage's end | stop now | go on (CP2 continue)
+  cohorte watch [--all] [--interval MS] [--once] --json   NDJSON: one line per change of a feature, stage,
+                                            checkpoint, ticket or what waits on you — writes nothing
   Exit codes: 0 nothing waits on you · 1 error · 2 a checkpoint or the lead waits on you · 3 a question was
   parked (CP2) · 4 another process drives this feature · 5 a person's decision, refused here (no terminal, or an agent)
   \`cohorte ticket --help\` for the details.
 
 --json: every output carries "schema": "cohorte.<name>/<major>" (JSON Schemas in the package's schemas/,
-docs/reference/json.md). Reads — specs, doctor, metrics, ticket list|show, autopilot --status — write nothing.
+docs/reference/json.md). Reads — specs, doctor, metrics, ticket list|show, autopilot --status, watch — write nothing.
 
 Where things go:
   This machine (${displayHome(globalDir)}):

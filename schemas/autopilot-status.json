@@ -88,6 +88,34 @@
     },
     "rest": {
       "$ref": "#/$defs/rest"
+    },
+    "control": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "action": {
+          "enum": [
+            "pause",
+            "cancel"
+          ]
+        },
+        "at": {
+          "type": "string"
+        },
+        "by": {
+          "enum": [
+            "ui",
+            "cli"
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "at",
+        "by"
+      ]
     }
   },
   "required": [
@@ -257,6 +285,11 @@
             },
             "openedAt": {
               "type": "string"
+            },
+            "answerAt": {
+              "enum": [
+                "terminal"
+              ]
             }
           },
           "required": [
@@ -420,6 +453,11 @@
         },
         "reason": {
           "type": "string"
+        },
+        "answerAt": {
+          "enum": [
+            "terminal"
+          ]
         }
       },
       "required": [
