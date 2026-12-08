@@ -55,17 +55,17 @@ and are appended to `specs/refactor-backlog.md` under their surface's domain hea
 
 ## `cohorte-audit.js` — codebase audit
 
-Ask: *"run the audit workflow"* (optionally with a target path/domain). Mechanical gates staged
+`/cohorte-audit [target]` runs it — it is the only audit since 4.3.0 (the command is a launcher and stops when
+the session has no Workflow runtime). Mechanical gates staged
 to `specs/reports/audit-gates.txt` by one haiku agent → **one auditor per domain** (every surface
 plus `shared`) concurrently — the runtime caps parallelism (~16), extra domains queue → merged,
 severity-ordered backlog written to `specs/refactor-backlog.md`, grouped by domain, each item
 `- [ ] <SEVERITY> · <file:line> · <kind> · <fix>`. Returns per-domain counts + the top 10.
 
-## `cohorte-refactor.js` — big domains only
+## `cohorte-refactor.js` — the refactor
 
-Ask: *"run the refactor workflow on `<domains>`"* (or `all`). Reads the open backlog items; a
-domain with fewer than 5 open items is **skipped with a pointer to the conversational
-`/cohorte-refactor`** — cheaper there. Then: the `shared` domain (contract package — every slice imports
+`/cohorte-refactor <domains>` (or `all`) runs it — the only refactor since 4.3.0. Reads the open backlog items of
+every requested domain (no size threshold any more). Then: the `shared` domain (contract package — every slice imports
 it) first and **alone**, next the other domains' surface implementers in parallel (their trees
 are disjoint by construction), each followed by a per-domain verification (gates + item-by-item
 `file:line` check) and **one bounded retry** round. Cleared items are ticked off the backlog; the

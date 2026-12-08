@@ -1,9 +1,9 @@
-// cohorte — /cohorte-refactor as a deterministic workflow (opt-in; the conversational
-// /cohorte-refactor command remains the default path and the fallback).
+// cohorte — /cohorte-refactor as a deterministic workflow: since 4.3.0 the only implementation (the command
+// launches it and refuses without the Workflow runtime).
 //
-// BIG domains only: a domain with just a handful of open backlog items is
-// cheaper through the conversational /cohorte-refactor — this script skips it and says
-// so. Invoke with args = {domains: ["backend", …]} or {domains: "all"}.
+// The only implementation of /cohorte-refactor since 4.3.0 (the command launches it): every requested
+// domain with open items is refactored, small ones included. Invoke with args = {domains: ["backend", …]}
+// or {domains: "all"}.
 //
 // Shape (profile/schema/workflows.md): profile via profile-reader (phase 0), the open
 // backlog read once, the `shared` domain (contract package — every slice
@@ -15,8 +15,8 @@
 
 export const meta = {
   name: 'cohorte-refactor',
-  description: 'Apply the /cohorte-audit refactor backlog for big domains: shared first, then parallel surface implementers, per-domain verify + one retry',
-  whenToUse: 'Only when the human explicitly asks for the refactor workflow on big domains. args = {domains: ["<surface key>", …] | "all"}.',
+  description: 'Apply the /cohorte-audit refactor backlog: shared first, then parallel surface implementers, per-domain verify + one retry',
+  whenToUse: 'Run by /cohorte-refactor (or when the human asks to refactor domains from the backlog). args = {domains: ["<surface key>", …] | "all"}.',
   phases: [
     { title: 'Profile', detail: 'PIPELINE.md → JSON via profile-reader', model: 'haiku' },
     { title: 'Backlog', detail: 'read the open items per requested domain', model: 'haiku' },
@@ -28,9 +28,8 @@ export const meta = {
   ],
 }
 
-// A domain below this many open items is not "big" — the conversational
-// /cohorte-refactor handles it with less overhead than a workflow run.
-const MIN_ITEMS = 5
+// 4.3.0: no size threshold — there is no conversational /cohorte-refactor to hand a small domain to.
+const MIN_ITEMS = 1
 
 // The Workflow runtime hands `args` to a script verbatim, so a caller that passes a
 // JSON-ENCODED STRING instead of a real object gets that string back here. Parse it
@@ -199,8 +198,8 @@ if (!open.length) return { error: 'no open backlog items for the requested domai
 
 const big = open.filter(d => d.items.length >= MIN_ITEMS)
 const small = open.filter(d => d.items.length < MIN_ITEMS)
-for (const d of small) log(`Skipping ${d.key} (${d.items.length} open item(s) < ${MIN_ITEMS}) — use the conversational /cohorte-refactor ${d.key}, it's cheaper`)
-if (!big.length) return { skipped: Object.fromEntries(small.map(d => [d.key, d.items.length])), reason: `every requested domain is below the ${MIN_ITEMS}-item workflow threshold — use /cohorte-refactor` }
+for (const d of small) log(`Skipping ${d.key}: no open item`)
+if (!big.length) return { skipped: Object.fromEntries(small.map(d => [d.key, d.items.length])), reason: 'no open backlog item in the requested domains — run /cohorte-audit first' }
 
 const implementPrompt = d =>
   'Refactor pass on your surface (no feature spec). Read PIPELINE.md first. Add the missing tests ' +
@@ -406,5 +405,5 @@ return {
         ? `/cohorte-review ${spec.id} → /cohorte-ship ${spec.id}` +
           (branchOk ? '' : ` — but the checked-out branch is ${spec.branch || 'unknown'}, not ${prefix}${spec.id}: /cohorte-ship refuses it, switch first`) +
           (remainingAll.length ? ` (${remainingAll.length} item(s) still open, listed in its §7 — /cohorte-refactor <domain> appends them to this spec first, or ship without them)` : '')
-        : 'items remain — finish them with the conversational /cohorte-refactor <domain> (gates must be green before the round gets a spec)',
+        : 'items remain — run /cohorte-refactor <domain> again for them (gates must be green before the round gets a spec)',
 }

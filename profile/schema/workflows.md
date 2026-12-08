@@ -1,13 +1,19 @@
-## Workflows — deterministic multi-agent runs (opt-in)
+## Workflows — deterministic multi-agent runs
 
 Four scripts run under the Claude Code Workflow runtime instead of the lead reasoning out the
-fan-out turn by turn: `<workflows>/cohorte-review.js`, `cohorte-audit.js`, `cohorte-refactor.js` — each the
-**workflow variant** of its same-named conversational command — plus **the loop workflow**
-(`cohorte-loop.js`), which has **no conversational form at all** (below). For the variant pairs,
-the conversational commands (`/cohorte-review`, `/cohorte-audit`, `/cohorte-refactor`)
-**remain the default path and the fallback** — a workflow runs only when the human explicitly asks
-for it ("run the review workflow"), and requires Claude Code ≥ **2.1.154** with workflows
-enabled.
+fan-out turn by turn. Since 4.3.0 they are of two kinds:
+
+- **The only implementation** — `<workflows>/cohorte-audit.js` and `cohorte-refactor.js`: `/cohorte-audit`
+  and `/cohorte-refactor` are launchers that run them, and stop (no conversational copy) when the session
+  has no Workflow runtime. Two written copies of the same procedure drifted; one is kept, the
+  deterministic one.
+- **An opt-in variant** — `cohorte-review.js`: the conversational `/cohorte-review` stays the default (it is
+  what the autopilot's review stage and most people run) and the workflow runs when asked ("run the review
+  workflow") or as `/cohorte-loop`'s child. Both apply the one verdict rule of the `cohorte-review` agent
+  (§Severity & verdict) and never restate it — `validate-core` checks it.
+- **The loop workflow** (`cohorte-loop.js`) has **no conversational form at all** (below).
+
+All need Claude Code ≥ **2.1.154** with workflows enabled.
 `/cohorte-doctor` reports which path a session will take. The interactive commands (`/cohorte-init-pipeline`,
 `/cohorte-brainstorm`, `/cohorte-spec`) and the dispatch-only ones (`/cohorte-build`, `/cohorte-ship`) have **no** workflow variant on
 purpose: they're interviews or already a single parallel dispatch — a script adds nothing.
@@ -46,8 +52,7 @@ Shared design, all four scripts:
 - **`audit.js`** — one auditor per domain (each surface + `shared`), concurrency capped by the
   runtime (~16), merged into `specs/refactor-backlog.md` — only the audited domains' sections are
   rewritten (§Deferred findings, `<core>/pipeline/schema/deferred.md`).
-- **`refactor.js`** — big domains only (it skips domains with a handful of open items — the
-  conversational `/cohorte-refactor` is cheaper there): `shared` first and alone (verified with the
+- **`refactor.js`** — every requested domain with open items (no size threshold since 4.3.0): `shared` first and alone (verified with the
   repo-wide commands — it has no surface commands of its own), then the other domains'
   implementers in parallel, each verified per-domain; then, gates green, it freezes the round as one
   `kind: refactor` spec and ticks the backlog with `· refactor:<id>` (review → ship from there).

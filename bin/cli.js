@@ -75,7 +75,7 @@ Where things go:
   refuses to run if ~/.claude/settings.json is not valid JSON.
 
   doctor runs the same checks as /cohorte-doctor without a coding agent; exits 1 when any check
-  is bad (CI-friendly). --panel emits the payload the Francois extension panel expects.
+  is bad (CI-friendly). --panel is deprecated (removed in 5.0): read --json.
   CLAUDE_CONFIG_DIR moves ${displayHome(path.join(os.homedir(), '.claude'))}; COHORTE_NO_VERSION_CHECK=1 skips the npm lookup.`);
   process.exit(code);
 }
@@ -108,7 +108,11 @@ let uiOpen = true;
 
 for (const a of args) {
   if (!mode && VERBS.includes(a)) mode = a;
-  else if (a === '--porcelain' || a === '--panel') format = a.slice(2);
+  else if (a === '--porcelain' || a === '--panel') {
+    format = a.slice(2);
+    // the retired francois-plugin-cohorte extension was its only reader; stdout stays the same until 5.0
+    if (a === '--panel') process.stderr.write('cohorte: --panel is deprecated and removed in 5.0 — read --json (docs/reference/json.md)\n');
+  }
   else if (isMetricsFlag(a)) { if (a === '--json') format = 'json'; metricsFlags.push(a); }
   else if (a === 'version' || a === '--version' || a === '-v') { console.log(VERSION); process.exit(0); }
   else if (a === 'help' || a === '--help' || a === '-h') usage(0);

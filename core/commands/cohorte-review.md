@@ -146,9 +146,9 @@ with a REVIEW REPORT:
 
 Then merge the returned reports into **one** REVIEW REPORT (same template): findings concatenated and
 re-ordered by severity, counts summed, duplicates collapsed, and the verdict **recomputed from the
-merged findings** by the one verdict rule (`cohorte-review` agent §Severity & verdict: any security ⇒
-`BLOCK`, else any CRITICAL ⇒ `REVISE`, else `SHIP`; plus the roll call's "never `SHIP` with a surface
-unreviewed") — never "the worst verdict a reviewer returned", which can disagree with the counts.
+merged findings** by the one verdict rule — `<core>/agents/cohorte-review.md` §Severity & verdict, its only
+statement (read it there; do not paraphrase it here) — plus the roll call's "never `SHIP` with a surface
+unreviewed"; never "the worst verdict a reviewer returned", which can disagree with the counts.
 Each surface's verdict in the JSON is the same rule over that surface's findings. The `## Deferred` sections merge the same way (dedupe by
 `file` + problem) and stay **out of the severity table and out of the verdict** — see §3.5, which
 routes them. Append ONE metrics line for the batch — one plain command, which computes `seconds`

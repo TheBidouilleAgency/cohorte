@@ -92,8 +92,9 @@ fix only with the human's go-ahead (or hand them the command).
    other key whose board file exists (a **rename** orphaned the link — re-key it via
    `/cohorte-update-pipeline`), and an entry whose board file no longer exists at
    `vault_path`-relative `board` (moved or renamed in the vault).
-8. **Workflows** (the opt-in execution path — `<core>/pipeline/schema/workflows.md`; the conversational commands
-   stay the default, so failures here are ⚠️ at most, never ❌). Report which path this machine will
+8. **Workflows** (`<core>/pipeline/schema/workflows.md`: `/cohorte-audit`, `/cohorte-refactor` and `/cohorte-loop` run
+   only as workflows, `/cohorte-review` has an opt-in variant; the core cycle works without them, so failures here
+   are ⚠️ at most, never ❌ — but say plainly that audit, refactor and the loop are unavailable). Report which path this machine will
    take and why:
    - **Claude Code version** ≥ 2.1.154 (`claude --version 2>/dev/null | head -1`) — older or no CLI
      on PATH ⇒ conversational only. This is the **workflow** floor and the only one that gates this

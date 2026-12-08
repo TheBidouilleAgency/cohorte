@@ -144,5 +144,5 @@ The schema files are the reference; in short:
 ## Other formats
 
 `--porcelain` (`specs`, `doctor`) is one record per line with `U+001F` between fields, for shell scripts. `--panel`
-(`specs`, `doctor`, `metrics`) is a rendering for a Francois extension panel, derived from the same data as `--json`;
-it is not versioned — read `--json` instead.
+(`specs`, `doctor`, `metrics`) is **deprecated and removed in 5.0**: it fed the retired `francois-plugin-cohorte`
+extension. It is not versioned — read `--json` instead.
