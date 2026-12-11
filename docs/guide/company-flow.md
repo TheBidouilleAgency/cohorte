@@ -25,8 +25,8 @@ spec, the reports, the feature's record. Context is shed by the system at every 
 
 | Role | Talks with | Runs on (default) | Does |
 | --- | --- | --- | --- |
-| **Product owner** (`/cohorte-po`) | the business | `opus` | Discusses needs, value, UX, scope — never code. Proposes tickets. Read-only: the flow writes what it proposes. |
-| **Lead** (`/cohorte-lead`) | the developer | `opus` | Frames a ticket with the developer who took it: approach, contract, the decisions they must own. Writes the spec, posts the plan. |
+| **Product owner** (`/cohorte-ticket`) | the business | `opus` | Discusses needs, value, UX, scope — never code. Proposes tickets. Read-only: the flow writes what it proposes. |
+| **Lead** (`/cohorte-plan`) | the developer | `opus` | Frames a ticket with the developer who took it: approach, contract, the decisions they must own. Writes the spec, posts the plan. |
 | **Autopilot** | nobody | per stage | Runs build → review → fix → verify, each in its own session, on its own model. Stops at a checkpoint or on a signal. |
 | **Decider** | the autopilot's agents | `haiku`, then `sonnet` | Answers a mid-run question when what is already settled answers it. Hands the rest to the developer. |
 
@@ -75,8 +75,8 @@ confirmations and contests the next time — the more features go through, the f
 | Level | Written by | Read by |
 | --- | --- | --- |
 | Your preferences | the flow, from every answer, confirmation and contest | the decider, on every question |
-| The journal (`.claude/journal/`, main checkout, gitignored) | `/cohorte-learn`, when a feature merges or is abandoned: findings, red checks, your corrections, contested decisions, implementer traps — as counted **motifs** | `/cohorte-retro` |
-| Conventions (`PIPELINE.md` §Conventions) | `/cohorte-retro`, one rule at a time, **ratified by you**, with a stable id (`SH-004`, `BACKEND-002`) | every implementer (baked) and reviewer (cited by id) |
+| The journal (`.claude/journal/`, main checkout, gitignored) | `/cohorte-journal`, when a feature merges or is abandoned: findings, red checks, your corrections, contested decisions, implementer traps — as counted **motifs** | `/cohorte-learn` |
+| Conventions (`PIPELINE.md` §Conventions) | `/cohorte-learn`, one rule at a time, **ratified by you**, with a stable id (`SH-004`, `BACKEND-002`) | every implementer (baked) and reviewer (cited by id) |
 | Model routing | the feature record: every stage, its model, whether it finished, its cost | you, in Settings → What it learned; a failed stage retries one model up automatically |
 
 A convention that keeps being broken is reported by the retro as a rule that **does not work** —
@@ -116,13 +116,13 @@ registration), so any tool may poll them; every `--json` output is versioned (se
 
 | Step | From a terminal | From a Claude Code session |
 | --- | --- | --- |
-| Talk to the PO, CP0 drafts | — (the chat is Claude Code itself) | `/cohorte-po` files what the requester confirms with `cohorte ticket create --status validate` |
-| CP0 Validate / Reject | `cohorte ticket move <id> backlog` / `rejected` (you type `yes`) | `/cohorte-po` tells the requester the command — never runs it |
+| Talk to the PO, CP0 drafts | — (the chat is Claude Code itself) | `/cohorte-ticket` files what the requester confirms with `cohorte ticket create --status validate` |
+| CP0 Validate / Reject | `cohorte ticket move <id> backlog` / `rejected` (you type `yes`) | `/cohorte-ticket` tells the requester the command — never runs it |
 | New tech ticket | `cohorte ticket create --title … [--body-file …]` (you type `yes`: no CP0) | — |
 | The board | `cohorte ticket list`, `cohorte ticket show <id>` | the same commands |
-| Take it | `cohorte take <id>` (the lead frames it here, CP1 at the end) | `/cohorte-lead <id>` — takes it with `--no-lead`: the session is the lead |
+| Take it | `cohorte take <id>` (the lead frames it here, CP1 at the end) | `/cohorte-plan <id>` — takes it with `--no-lead`: the session is the lead |
 | Reply to the lead | `cohorte lead <id> --note …` | the session itself |
-| CP1 Approve | `cohorte checkpoint <id> approve [--detach]` — the spec freezes, the autopilot runs | `/cohorte-lead` relays your "approved": `cohorte checkpoint <id> approve --detach --note "<your words>"` |
+| CP1 Approve | `cohorte checkpoint <id> approve [--detach]` — the spec freezes, the autopilot runs | `/cohorte-plan` relays your "approved": `cohorte checkpoint <id> approve --detach --note "<your words>"` |
 | CP2 Continue / Correct / Re-frame / Abandon | `cohorte checkpoint <id> continue\|correct\|reframe\|abandon [--note …]` | continue / correct may be relayed with `--note` |
 | Watch the autopilot, answer its questions | `cohorte autopilot <id>` (in the foreground), or `--follow` a detached one, `--status` | — |
 | CP3 Ship / Correct | `cohorte checkpoint <id> approve` (you type `yes`) / `correct --note …` | — |
@@ -149,7 +149,7 @@ resumes it.
 **`--detach`** sends `take`, `lead`, `checkpoint`, `autopilot`, `merge` or `adopt` to a background
 process of its own and returns at once: it holds the feature until its next checkpoint, logs under
 `~/.claude/cohorte-ui/drives/`, and waits for answers from the inbox or from `cohorte autopilot <id>
---follow`; a permission ask parks it at CP2 instead. That is how `/cohorte-lead` starts the autopilot
+--follow`; a permission ask parks it at CP2 instead. That is how `/cohorte-plan` starts the autopilot
 from a Claude Code session.
 
 **Who drives.** While a run of a feature is in flight, the process that started it — the dashboard or a

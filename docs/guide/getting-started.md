@@ -14,7 +14,7 @@
 - Optional: [`uv`](https://docs.astral.sh/uv/) to install **Serena** (the default code-retrieval
   provider): `uv tool install -p 3.13 serena-agent`, and make sure `~/.local/bin` is on PATH
   (`uv tool update-shell`). Without it agents fall back to Grep/Read. Install it before
-  `/cohorte-init-pipeline` and init wires it in one pass.
+  `/cohorte-setup` and init wires it in one pass.
 - Optional: `gh` (GitHub CLI) — `/cohorte-ship` uses it to open PRs and watch CI; without it you get a
   compare URL + drafted PR body instead.
 
@@ -74,7 +74,7 @@ Nothing project-specific is ever written under `~/.claude`. See
 Open the project in Claude Code and run:
 
 ```
-/cohorte-init-pipeline
+/cohorte-setup
 ```
 
 One-time per project, interactive, in five steps:
@@ -124,7 +124,7 @@ cohorte doctor          # in the shell — exits 1 when any check is bad
 ```
 
 ```
-/cohorte-doctor         # in Claude Code — same checks plus the live, in-session half
+/cohorte-check         # in Claude Code — same checks plus the live, in-session half
 ```
 
 Verifies the whole wiring: core version + pointer coherence, agents ↔ surfaces
@@ -162,13 +162,13 @@ npm i -g cohorte@latest && cohorte update   # refresh the CLI first — it lays 
 then, inside each project:
 
 ```
-/cohorte-update-pipeline
+/cohorte-update
 ```
 
 which runs `cohorte sync` (refreshes the committed gate and the pointer) and **reconciles** the
 generated files to the new core: tops up new profile fields at their defaults (asking only for
 genuine human decisions, batched), re-renders the surface agents (this also refreshes their baked
 conventions), additively patches `settings.json`/`gate-config.json`, re-runs capability wiring
-health checks, and shows the CHANGELOG entries you just gained. `/cohorte-init-pipeline` never
+health checks, and shows the CHANGELOG entries you just gained. `/cohorte-setup` never
 needs re-running for an upgrade.
 

@@ -172,7 +172,7 @@ node_modules/
 specs/reports/
 IGNORE
 
-# What /cohorte-init-pipeline derives from the profile's gate block.
+# What /cohorte-setup derives from the profile's gate block.
 mkdir -p .claude
 cat > .claude/gate-config.json <<'GATE'
 {

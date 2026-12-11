@@ -20,7 +20,7 @@ exact file it needs (`<core>/pipeline/schema/<file>.md`); this index is for find
 | `preflight.md` | `preflight.sh` and the `preflight.ok` phase gate | starting a review; the gate's preflight block |
 | `rendering.md` | adding/rendering/removing a surface agent (shared procedure) | init, `/cohorte-build` §1.5, reconcile, retro re-render |
 | `release-notes.md` | the per-feature release note (`release_notes.*`) | `/cohorte-ship` §2b |
-| `reconcile.md` | bringing a repo's generated files up to the current core | `/cohorte-update-pipeline` |
+| `reconcile.md` | bringing a repo's generated files up to the current core | `/cohorte-update` |
 | `workflows.md` | the Workflow scripts (audit: the only implementation; review: opt-in) | running, checking or editing a workflow |
 | `project-kinds.md` | `project.kind` presets: detection, per-kind DoD lines, review checks, design step | init 01–02; `/cohorte-spec` §9 defaults; the review agent's kind-specific checks |
 | `verify.md` | `/cohorte-verify` (runtime checks, `verify-run.sh`, `verify.json`), migrations + `## Rollback` | running the app before ship; a spec with `migrations: true` |

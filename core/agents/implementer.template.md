@@ -17,7 +17,7 @@ shared surface is the frozen contract and the spec.
 > (§Conventions/§Testing): your slice of them is baked into this file below (§Your conventions),
 > rendered from the profile — re-reading the prose every dispatch is exactly the cost the bake
 > removes. If the baked slice visibly contradicts `PIPELINE.md`, say so in your handoff: the profile
-> wins, and this agent file needs a re-render (`/cohorte-update-pipeline`).
+> wins, and this agent file needs a re-render (`/cohorte-update`).
 
 ## You own
 
@@ -32,7 +32,7 @@ lands outside your tree. Redirect logs outside the repo (`$TMPDIR`) or inside yo
 
 ## Your conventions (baked from `PIPELINE.md` at render time)
 
-<!-- Rendered by /cohorte-init-pipeline (and refreshed by /cohorte-update-pipeline's reconcile) from
+<!-- Rendered by /cohorte-setup (and refreshed by /cohorte-update's reconcile) from
      §Conventions `### Shared` + `### Surface: <your key>` + your §Testing lines.
      Edit conventions in PIPELINE.md, never here — this block is regenerated. -->
 

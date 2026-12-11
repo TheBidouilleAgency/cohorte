@@ -2,7 +2,7 @@
 
 `project.kind` (`web` · `api` · `cli` · `library` · `mobile` · `data` · `other`) tells the pipeline
 what the repo **delivers**, so the spec's DoD, the review's checks and the design step fit it. It is
-detected by `/cohorte-init-pipeline` (01) and confirmed there (02). **Absent ⇒ `web`** — the
+detected by `/cohorte-setup` (01) and confirmed there (02). **Absent ⇒ `web`** — the
 behaviour every profile had before the field existed. The spec **`kind`** (`feature` · `patch` ·
 `refactor`, front-matter) is a different axis: what one change *is*, not what the repo is.
 

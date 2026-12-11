@@ -11,7 +11,7 @@ fan-out turn by turn:
   restate it — `validate-core` checks it.
 
 Both need Claude Code ≥ **2.1.154** with workflows enabled.
-`/cohorte-doctor` reports which path a session will take. The interactive commands (`/cohorte-init-pipeline`,
+`/cohorte-check` reports which path a session will take. The interactive commands (`/cohorte-setup`,
 `/cohorte-brainstorm`, `/cohorte-spec`) and the dispatch-only ones (`/cohorte-build`, `/cohorte-ship`) have **no** workflow variant on
 purpose: they're interviews or already a single parallel dispatch — a script adds nothing. Running a feature
 unattended is the autopilot's job (`cohorte autopilot <id>`), not a workflow's.
@@ -53,7 +53,7 @@ Shared design, both scripts:
   workflow subagents run in **`acceptEdits` whatever the session mode**, so for the length of a
   run `hooks/gate.py` is the only brake on
   what agents write (the project hook also guards the gate's own files on `Write|Edit|MultiEdit|NotebookEdit`). That is stated here rather than discovered.
-- **Permissions:** `/cohorte-init-pipeline` and `/cohorte-update-pipeline` extend the generated `settings.json`
+- **Permissions:** `/cohorte-setup` and `/cohorte-update` extend the generated `settings.json`
   `allow` list with what workflow agents need (the quiet commands, the shipped
   `pipeline/scripts/*.sh`, read-only git incl. `git rev-parse`, and the retrieval provider's MCP
   tools) so a run never stalls mid-workflow on a permission prompt nobody is watching.

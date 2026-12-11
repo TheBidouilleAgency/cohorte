@@ -1508,7 +1508,7 @@ console.log("gate.py — unattended false positives");
   const r = run(bash("psql", main, { permission_mode: "bypassPermissions" }), { projectDir: main });
   check("unattended deny of a config rule names the ways to allow it",
     r.decision === "deny" && /`default` or `acceptEdits`/.test(r.reason || "")
-      && /gate-config\.json/.test(r.reason || "") && /cohorte-update-pipeline/.test(r.reason || "")
+      && /gate-config\.json/.test(r.reason || "") && /cohorte-update/.test(r.reason || "")
       && /no allow list/.test(r.reason || ""), r.reason);
   const r2 = run(bash("git commit -m x", main, { permission_mode: "dontAsk" }), { projectDir: main });
   check("unattended deny on the default branch suggests a feature branch",

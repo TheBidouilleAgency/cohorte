@@ -436,8 +436,8 @@ console.log("review.js verdict contract");
   check("zero checks ⇒ aborted: pipeline-misconfigured, not preflight",
     result.verdict === "ABORTED" && result.aborted === "pipeline-misconfigured", JSON.stringify(result));
   check("…the preflight is never even dispatched, no reviewer", !calls.includes("preflight") && !calls.some(c => c.startsWith("review:")), calls.join(","));
-  check("…the message says it is a setup problem and names /cohorte-doctor + /cohorte-update-pipeline",
-    /not a problem in the code/.test(result.reason) && /\/cohorte-doctor/.test(result.next) && /\/cohorte-update-pipeline/.test(result.next),
+  check("…the message says it is a setup problem and names /cohorte-check + /cohorte-update",
+    /not a problem in the code/.test(result.reason) && /\/cohorte-check/.test(result.next) && /\/cohorte-update/.test(result.next),
     JSON.stringify(result));
   check("…and the stale verdict.json is overwritten", /"aborted":"pipeline-misconfigured"/.test(verdictPrompt), verdictPrompt.slice(-160));
 }

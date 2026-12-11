@@ -1,6 +1,6 @@
 ## Reconcile — bringing generated files up to the current core
 
-`/cohorte-init-pipeline` is **one-time per project**. Afterwards, `/cohorte-update-pipeline` runs this procedure so a
+`/cohorte-setup` is **one-time per project**. Afterwards, `/cohorte-update` runs this procedure so a
 core upgrade never requires re-running init — new pipeline features flow into the repo's generated
 files automatically. It works because every generated artifact is a **deterministic function of
 (current template × the profile's data)**; nothing needs re-detecting or re-interviewing.
@@ -11,7 +11,7 @@ files automatically. It works because every generated artifact is a **determinis
    **Ask only when a new field is a genuine human decision** (batch into ONE question set); never
    change a value the profile already sets; never rewrite the prose sections. `release_notes` is one
    such decision and must not be defaulted blind: detect a versioning tool / note-enforcing CI job per
-   `/cohorte-init-pipeline` Phase 1, and if there is one, ask Phase 2's release-notes question (anchor
+   `/cohorte-setup` Phase 1, and if there is one, ask Phase 2's release-notes question (anchor
    package, language, bump policy, forbidden levels). No tool found ⇒ top up with `enabled: false`.
    Same for the 3.1 decisions: `commands.security` (ask init Phase 2's security question when a
    scanner is detected, else `[]`), `commands.dev_ready` / `smoke` / `e2e` / `migrate_down` +
@@ -28,7 +28,7 @@ files automatically. It works because every generated artifact is a **determinis
    to the current init spec (missing `allow` entries): add what's missing, never remove or rewrite
    existing/custom keys.
 4. **Capability wiring.** If a top-up added a capability needing external setup (e.g. a `retrieval`
-   provider whose MCP server isn't registered yet), run its wiring step from `/cohorte-init-pipeline` Phase 4.
+   provider whose MCP server isn't registered yet), run its wiring step from `/cohorte-setup` Phase 4.
    Even when nothing new was added, re-run the provider's health check (§Code retrieval, `<core>/pipeline/schema/retrieval.md`) — wiring
    rots (PATH changes, uninstalls, hand-edits) — and repair whatever fails.
 5. **Global config seed.** If `<config>` is absent, seed it from the template
@@ -54,5 +54,5 @@ files automatically. It works because every generated artifact is a **determinis
    that tree, and the committed copy lands in every clone and worktree — so the phase gate ends up
    blocking clean trees and greening unchecked ones. Report what was untracked; the human commits it.
 
-Re-running `/cohorte-init-pipeline` remains possible (it reconciles too) but is only *needed* when the stack
+Re-running `/cohorte-setup` remains possible (it reconciles too) but is only *needed* when the stack
 itself changes in ways `/cohorte-build` §1.5 can't auto-grow (e.g. package manager or contract mechanism swap).

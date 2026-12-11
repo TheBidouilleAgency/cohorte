@@ -1,6 +1,6 @@
 # PIPELINE.md profile — field reference
 
-`/cohorte-init-pipeline` fills the `yaml pipeline-profile` block in `PIPELINE.md` (from
+`/cohorte-setup` fills the `yaml pipeline-profile` block in `PIPELINE.md` (from
 `PIPELINE.template.md`) plus the prose sections. This documents every field and how the
 generic pipeline uses it, so a stateless agent can read/regenerate the profile correctly.
 

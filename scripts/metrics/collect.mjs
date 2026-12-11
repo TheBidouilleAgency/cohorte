@@ -62,9 +62,9 @@ function knownCommands() {
   if (!names.size) {
     for (const n of ['cohorte-brainstorm', 'cohorte-spec', 'cohorte-build', 'cohorte-review',
                      'cohorte-fix', 'cohorte-ship', 'cohorte-audit',
-                     'cohorte-doctor', 'cohorte-patch', 'cohorte-intake',
-                     'cohorte-fleet', 'cohorte-retro',
-                     'cohorte-init-pipeline', 'cohorte-update-pipeline']) names.add(n);
+                     'cohorte-check', 'cohorte-patch', 'cohorte-intake',
+                     'cohorte-fleet', 'cohorte-learn',
+                     'cohorte-setup', 'cohorte-update']) names.add(n);
   }
   return names;
 }

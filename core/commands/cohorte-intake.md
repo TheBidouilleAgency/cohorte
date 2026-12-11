@@ -9,7 +9,7 @@ hand before anything can start. Your job is that distillation: read the raw mate
 which door it enters through, and stage a handoff the next command can consume verbatim.
 
 > **The other door**: when the person asking is not the developer (the business, a client who will validate
-> the result), `/cohorte-po` is the entry — it files tickets they confirm. This one is for work the developer owns.
+> the result), `/cohorte-ticket` is the entry — it files tickets they confirm. This one is for work the developer owns.
 
 > Read `.claude/profile.json` first (the parsed `pipeline-profile` block; absent ⇒ read that block in `PIPELINE.md`) — `name`, `one_liner`, `surfaces` (to guess which
 > surface a symptom lives in) and `ui_language`. _Skip the re-read if it's already in your

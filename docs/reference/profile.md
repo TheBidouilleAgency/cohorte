@@ -1,6 +1,6 @@
 # The profile — `PIPELINE.md`
 
-Generated once by `/cohorte-init-pipeline` at the repo root, kept current by `/cohorte-update-pipeline`. The
+Generated once by `/cohorte-setup` at the repo root, kept current by `/cohorte-update`. The
 **single place** the pipeline reads for everything stack-specific — the installed core is
 generic and references this file by section. **Machine block first, prose after**: the fenced
 `yaml pipeline-profile` block is the deterministic contract commands parse and branch on; the
@@ -43,7 +43,7 @@ A value, not a boolean — switching provider later is a one-line change + re-wi
 (default): live LSP symbol navigation, no index; registered as a **project-scope MCP server**
 (committed `.mcp.json`) with a PATH-proof launcher so it survives GUI launches with a bare PATH.
 `graphify`: persistent tree-sitter knowledge graph (needs indexing + rescans). Agents are told to
-prefer the provider's MCP tools over grep-and-read; `/cohorte-doctor` runs the four-step health check
+prefer the provider's MCP tools over grep-and-read; `/cohorte-check` runs the four-step health check
 (CLI resolvable, registered, gitignored, actually connected).
 
 ### Surfaces
@@ -158,7 +158,7 @@ project:
   kind: web        # web | api | cli | library | mobile | data | other — absent ⇒ web
 ```
 
-Detected by `/cohorte-init-pipeline` and confirmed with you. The kind picks the spec's default
+Detected by `/cohorte-setup` and confirmed with you. The kind picks the spec's default
 Definition of Done, which review checks apply (mobile-first and the design step only where there is
 a UI; API compatibility for libraries and APIs; idempotency and backfills for data pipelines…) and
 whether the design step runs. The per-kind tables live in `profile/schema/project-kinds.md`.
@@ -222,11 +222,11 @@ See [Gate & permissions](/reference/gate) for how the project gate (`.claude/hoo
 ## Reconcile — how the profile survives core upgrades
 
 Every generated artifact is a deterministic function of *(current core template × profile
-data)*. `/cohorte-update-pipeline` therefore reconciles instead of regenerating: new fields are topped
+data)*. `/cohorte-update` therefore reconciles instead of regenerating: new fields are topped
 up at their documented defaults (batched question only for genuine human decisions), agent files
 are re-rendered (refreshing baked conventions), `settings.json`/`gate-config.json` are patched
 additively, capability wiring is health-checked and repaired, the global config is seeded if
 absent, and the kanban board is synced. Your values are never overwritten; the prose sections
-are never touched. Re-running `/cohorte-init-pipeline` stays possible but is only *needed* when the
+are never touched. Re-running `/cohorte-setup` stays possible but is only *needed* when the
 stack itself changes in ways `/cohorte-build` can't auto-grow (package-manager or contract-mechanism
 swap).

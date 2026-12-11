@@ -347,7 +347,7 @@ try {
     check("re-adopted once shipped → waits at its PR, not flagged", rv.code === 0 && seenR.phase === "pr" && !seenR.integrity, `${rv.code} ${JSON.stringify({ p: seenR.phase, i: seenR.integrity })} ${rv.err.slice(-300)}`);
   }
 
-  console.log("/cohorte-lead in a plain session: take --no-lead, the session freezes, checkpoint approve");
+  console.log("/cohorte-plan in a plain session: take --no-lead, the session freezes, checkpoint approve");
   {
     const L = "session-led";
     term(["ticket", "create", "--title", "Session led", "--type", "feature"], "yes\n");

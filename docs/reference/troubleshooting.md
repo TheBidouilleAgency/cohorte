@@ -1,6 +1,6 @@
 # Troubleshooting
 
-First reflex, always: **`cohorte doctor`** in the shell, or **`/cohorte-doctor`** in Claude Code —
+First reflex, always: **`cohorte doctor`** in the shell, or **`/cohorte-check`** in Claude Code —
 they check every piece of wiring and print the exact fix per failure. This page covers the
 failures with a story behind them.
 
@@ -14,7 +14,7 @@ and `.claude/pipeline.json`.
 
 **`cohorte install <path>` is refused.**
 Cohorte installs on the machine only. To wire a repo, run
-`/cohorte-init-pipeline` inside it, or `cohorte sync <path>` for the gate wiring alone.
+`/cohorte-setup` inside it, or `cohorte sync <path>` for the gate wiring alone.
 
 **The commands don't show up after installing or updating.**
 Claude Code scans commands and agents at session start: restart it (or open a new session). Then
@@ -27,17 +27,17 @@ You edited a file Cohorte owns (or had one of your own on its name). Your copy i
 update.
 
 **A command exists but its agent doesn't (or vice-versa).**
-Half-copied or stale core. Re-run `npm i -g cohorte@latest && cohorte update`. `/cohorte-doctor`
+Half-copied or stale core. Re-run `npm i -g cohorte@latest && cohorte update`. `/cohorte-check`
 check 1 (Core & pointer) also flags a missing `manifest.json` — the signature of a core copied by
 hand.
 
 **Kanban cards stopped moving — with no error anywhere.**
 Every caller chains the shipped scripts with `|| true`, so a missing
-`kanban-move.sh`/`preflight.sh` is a *silent* no-op. `/cohorte-doctor` check 1 is
+`kanban-move.sh`/`preflight.sh` is a *silent* no-op. `/cohorte-check` check 1 is
 the only thing that sees it; the fix is `cohorte update`.
 
 **Cards move for some stages and not others.**
-Run `kanban-move.sh --check` (or `/cohorte-doctor` check 7, Kanban): it prints the resolved board,
+Run `kanban-move.sh --check` (or `/cohorte-check` check 7, Kanban): it prints the resolved board,
 or the exact link that is missing. Before 2.0.2 the stages only *described* the move, so a phase
 session — each one starts after a `/clear`, with no memory of the config — could conclude "no board
 is configured" without opening it, and report success either way. Update the core; every stage now
@@ -46,15 +46,15 @@ calls the resolver and reports what it printed.
 **The board went quiet right after renaming the project.**
 `kanban.boards` is keyed by the profile `name`, so editing `name:` in `PIPELINE.md` orphans the old
 entry and no lookup matches the new one — a legitimate "no board configured", indistinguishable from
-never having had one. `/cohorte-update-pipeline` spots the orphan and offers to re-key it; or edit
+never having had one. `/cohorte-update` spots the orphan and offers to re-key it; or edit
 the key in `~/.claude/cohorte.config.yaml` by hand.
 
 **`pipeline.json` claims an old `core_version` on a current core.**
 The pointer is written by `cohorte sync`, per repo. Warn-level, not broken — run
-`/cohorte-update-pipeline` (or `cohorte sync`) in that repo and commit the pointer.
+`/cohorte-update` (or `cohorte sync`) in that repo and commit the pointer.
 
 **A workflow says the Workflow runtime is unavailable.**
-`/cohorte-doctor` check 8 (Workflows) tells you which prerequisite fails: Claude Code < 2.1.154,
+`/cohorte-check` check 8 (Workflows) tells you which prerequisite fails: Claude Code < 2.1.154,
 workflows disabled for the session, scripts missing from `~/.claude/workflows/`, or the
 `cohorte-profile-reader` agent missing. The conversational commands are the designed fallback —
 nothing is broken (except `/cohorte-audit`, which runs only as a workflow).
@@ -62,10 +62,10 @@ nothing is broken (except `/cohorte-audit`, which runs only as a workflow).
 ## Serena / retrieval
 
 **Agents silently fell back to grep-and-read.**
-The MCP server failed to start. Run the health check (`/cohorte-doctor` check 4): the usual causes are
+The MCP server failed to start. Run the health check (`/cohorte-check` check 4): the usual causes are
 `serena` not on PATH in the environment Claude Code was launched from (fix: the PATH-proof
 launcher entry in `.mcp.json`, or `uv tool update-shell`), the tool uninstalled, or a hand-edited
-entry. After repair, a **session restart** is needed before the tools appear — `/cohorte-doctor` says so
+entry. After repair, a **session restart** is needed before the tools appear — `/cohorte-check` says so
 explicitly rather than reporting success on registration alone.
 
 ## Gate & permissions
@@ -120,7 +120,7 @@ the repo, or in a parent folder, and accept the dialog; `cohorte doctor` reports
 The gate matches the project's patterns against parsed commands; a pattern list cannot anticipate
 every spelling of a destructive operation, and it is not a sandbox against a process that wants
 around it. Add the pattern to `gate.deny` / `gate.ask` in `PIPELINE.md` and run
-`/cohorte-update-pipeline` — and keep **GitHub branch protection** on the default branch as the
+`/cohorte-update` — and keep **GitHub branch protection** on the default branch as the
 hard boundary for the remote.
 
 ## The feature cycle
@@ -135,7 +135,7 @@ The spec's `## Remediation` checkboxes are the state. If a prior round's fixes w
 §3 reconciles the boxes from the handoffs.
 
 **A worktree's review diffs against ancient code.**
-The worktree is behind main. `/cohorte-doctor` check 6 shows "behind by N commits" per live worktree;
+The worktree is behind main. `/cohorte-check` check 6 shows "behind by N commits" per live worktree;
 `git rebase main` in the worktree before the next review.
 
 **A workflow run died mid-flight (session killed, headless audit interrupted).**
@@ -146,5 +146,5 @@ workflow (or continue conversationally) and it picks up from the files.
 
 Machine: `cohorte uninstall` (keeps your config and any file you edited), then `cohorte install`.
 Project: `cohorte uninstall --project`, back up and remove `PIPELINE.md`, `.claude/agents/`,
-`.claude/gate-config.json` (and optionally `specs/`), then re-run `/cohorte-init-pipeline`. Neither
+`.claude/gate-config.json` (and optionally `specs/`), then re-run `/cohorte-setup`. Neither
 touches the other.

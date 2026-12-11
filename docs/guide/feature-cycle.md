@@ -77,7 +77,7 @@ later.
    missing.
 2. **Reconciles surfaces** — if the spec touches an unowned tree, or one surface carries a
    cleanly-separable bottleneck, `/cohorte-build` proposes a new/split surface, renders its agent on
-   your go-ahead, and continues. You never go back to `/cohorte-init-pipeline` for this.
+   your go-ahead, and continues. You never go back to `/cohorte-setup` for this.
 3. **Scores readiness** — before authoring anything, `/cohorte-build` judges the frozen spec on
    *implementability* (contract shapes complete · every area owned · named dependencies actually
    exist · no ambiguity a surface would have to guess at · design links present) and writes
@@ -222,7 +222,7 @@ independently. Changing an *existing* contract entry is a legitimate §5 delta.
 
 The defaults above assume a web app: mobile-first, a design step, RBAC screens. `project.kind` in
 `PIPELINE.md` (`web` · `api` · `cli` · `library` · `mobile` · `data` · `other`; absent ⇒ `web`) is
-detected by `/cohorte-init-pipeline` and selects the spec's DoD defaults (a library states its semver
+detected by `/cohorte-setup` and selects the spec's DoD defaults (a library states its semver
 impact, a CLI its exit codes, a data job its idempotency), the review's kind-specific checks, and
 whether the design step applies. The per-kind tables live in `profile/schema/project-kinds.md`.
 

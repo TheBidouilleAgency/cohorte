@@ -101,7 +101,7 @@ See [Token economy](/guide/token-economy).
 The reviewer flags the same class of mistake on the same surface, feature after feature. You fix it
 every time. Nothing upstream ever changes.
 
-**What Cohorte does instead:** `/cohorte-retro` mines the accumulated findings — verdicts, the
+**What Cohorte does instead:** `/cohorte-learn` mines the accumulated findings — verdicts, the
 specs' Remediation history, the deferred backlog — for repeating patterns, and turns the ones **you
 ratify** into `§Conventions` rules. Adopted rules re-render the affected surface agents, so the
 convention is baked into the implementer *before* it writes. A rule the reviewer enforces but the

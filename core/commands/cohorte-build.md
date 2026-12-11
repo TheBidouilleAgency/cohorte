@@ -81,7 +81,7 @@ stanza into `PIPELINE.md`, render `<agents>/<agent>.md` from the implementer tem
 shared-code rule (shared trees get a single-owner surface; cross-slice shapes go through the contract),
 then run `<sync>` — implementers read `<state>/profile.json`, and until it is regenerated it lacks
 the new surface.
-This is the automatic path: you don't send the human back to `/cohorte-init-pipeline`. If nothing new is needed,
+This is the automatic path: you don't send the human back to `/cohorte-setup`. If nothing new is needed,
 say so and continue. Dispatch (§3) then covers the reconciled surface list.
 
 **Adding or splitting a surface is an architectural decision** — append ONE line for it to
@@ -146,7 +146,7 @@ this gate and any automated driver, which parses no prose:
 - **`READY` ⇒ continue silently** — one line, no restatement.
 
 A `blocked` spec (§1) re-entered here is unblocked by the run itself: once the readiness verdict is
-written (and is not `NOT-READY`), set `status: in-review` — the loop workflow and `/cohorte-doctor`
+written (and is not `NOT-READY`), set `status: in-review` — the loop workflow and `/cohorte-check`
 read a `blocked` spec whose readiness is newer than its `loop.json` as "a human re-entered".
 
 ## 2. Author the contract (lead-only — the single sync channel)
@@ -238,7 +238,7 @@ status line per surface (`<key> · tests pass/fail · <n> TODOs`) — do not res
 **Questions, assumptions, learnings — route them, do not drop them.** In one Bash heredoc, append to
 `specs/reports/$ARGUMENTS.notes.md` (create it; one `## <surface> · build` heading per surface) the
 handoffs' `Assumptions` and `Learnings` lines verbatim — the human signs the assumptions off at ship
-time and `/cohorte-learn` keeps the learnings. Then, if any handoff has **Questions**, ask them all in
+time and `/cohorte-journal` keeps the learnings. Then, if any handoff has **Questions**, ask them all in
 ONE **AskUserQuestion** call (at most 4; merge duplicates across surfaces): the implementer's
 recommended option first with `(Recommended)` appended to its label, `header` = the question's class.
 For every answer that differs from the recommendation, append a Remediation item to the spec

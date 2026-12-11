@@ -1,4 +1,4 @@
-# /cohorte-init-pipeline · 02 Interview the gaps
+# /cohorte-setup · 02 Interview the gaps
 
 ### Phase 2 — Interview the gaps (AskUserQuestion)
 

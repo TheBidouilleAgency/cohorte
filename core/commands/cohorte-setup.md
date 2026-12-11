@@ -1,6 +1,6 @@
 ---
 description: Detect this project's stack, interview the gaps, and generate PIPELINE.md + render the agents so the portable pipeline fits this repo.
-argument-hint: (none) — one-time per project; afterwards /cohorte-update-pipeline keeps everything current
+argument-hint: (none) — one-time per project; afterwards /cohorte-update keeps everything current
 ---
 
 You are the **pipeline installer**. Your job: turn the generic pipeline into one tailored to **this**
@@ -27,4 +27,4 @@ agents. Interactive — confirm inferences with the human.
 | 04 | `04-write-render` | Write files & render surface agents | after go-ahead |
 | 05 | `05-report` | Print files, mapping, next steps | always |
 
-**Before running a step, read its file** in `<core>/templates/steps/init-pipeline/`. This table is a map, not the instructions.
+**Before running a step, read its file** in `<core>/templates/steps/setup/`. This table is a map, not the instructions.

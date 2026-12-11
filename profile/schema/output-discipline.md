@@ -21,5 +21,5 @@ Rules for every consumer (implementers, preflight, `/cohorte-audit` gates, workf
    a quiet variant: it keeps the runner's exit status without relying on the caller's shell options.
 3. Need the full log? Redirect it to a file and grep it; never print it.
 
-`/cohorte-init-pipeline` **asks** for these variants (detected defaults offered first) instead of silently
-storing a bare `pnpm test` as the thing agents execute; `/cohorte-update-pipeline` tops up older profiles.
+`/cohorte-setup` **asks** for these variants (detected defaults offered first) instead of silently
+storing a bare `pnpm test` as the thing agents execute; `/cohorte-update` tops up older profiles.

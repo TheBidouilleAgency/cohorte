@@ -2,7 +2,7 @@
 
 Two kinds: **fixed agents** installed once per machine by `cohorte install` (in
 `~/.claude/agents/`), and **rendered surface agents** generated per project by
-`/cohorte-init-pipeline` from a template and committed in that project's `.claude/agents/`. All are stateless — every dispatch
+`/cohorte-setup` from a template and committed in that project's `.claude/agents/`. All are stateless — every dispatch
 re-supplies everything they need as exact file paths.
 
 ## Fixed agents
@@ -66,7 +66,7 @@ it's the mandatory phase 0 of all four workflow scripts.
 
 ## Rendered surface agents
 
-`/cohorte-init-pipeline` (and `/cohorte-build` §1.5 when a spec grows the surface list) renders one agent per
+`/cohorte-setup` (and `/cohorte-build` §1.5 when a spec grows the surface list) renders one agent per
 `surfaces[]` entry from the installed `<core>/pipeline/implementer.template.md` (source:
 `core/agents/implementer.template.md`) into **the project's `.claude/agents/<agent>.md`** — always
 the project, never `~/.claude/agents`, where two projects with a `frontend` surface would overwrite
@@ -88,7 +88,7 @@ The rendered implementer:
 - **Reads only the machine block** at runtime — `.claude/profile.json`, or the fenced block of
   `PIPELINE.md` when that file is absent — its conventions are baked in.
   If the bake visibly contradicts the profile, it says so in its handoff (the profile wins; the
-  agent needs a re-render via `/cohorte-update-pipeline`).
+  agent needs a re-render via `/cohorte-update`).
 - **Walks the minimality ladder** before inventing any helper, wrapper, abstraction or new
   dependency: does it need to exist at all → already in this repo → stdlib/framework → native
   platform feature → an already-installed dependency → a few inline lines → only then the minimum
@@ -107,6 +107,6 @@ The rendered implementer:
   code excerpts.
 
 **Agent files are regenerable artifacts.** Hand-written rules belong in `PIPELINE.md`
-§Conventions (which reconcile never touches), never in the agent files — `/cohorte-update-pipeline`
-re-renders them from the current template on every reconcile. `/cohorte-doctor` enforces the no-orphan
+§Conventions (which reconcile never touches), never in the agent files — `/cohorte-update`
+re-renders them from the current template on every reconcile. `/cohorte-check` enforces the no-orphan
 rule both ways: every surface has its agent file, every non-fixed agent file has its surface.

@@ -3,7 +3,7 @@
 //
 // These are shipped runtime code behind `cohorte doctor` and `cohorte specs`
 // (and the Francois panels that call them): a hand-rolled YAML parser every
-// check derives from, and the JS port of /cohorte-doctor.
+// check derives from, and the JS port of /cohorte-check.
 //
 //   node scripts/test-lib.mjs
 
@@ -86,7 +86,7 @@ console.log("yaml.js — the profile parser");
 }
 
 // ── doctor.js ────────────────────────────────────────────────────────────────
-console.log("doctor.js — the /cohorte-doctor port");
+console.log("doctor.js — the /cohorte-check port");
 {
   const spec = (fm) => `---\n${fm}\n---\n\n# x\n`;
   const d = scratch();
@@ -96,7 +96,7 @@ console.log("doctor.js — the /cohorte-doctor port");
   writeFileSync(join(d, "specs", "c.md"), "no front-matter at all");
   writeFileSync(join(d, "specs", "_template.md"), spec("status: draft"));
   // /cohorte-audit writes this file by design and it has no front-matter. Scanning it as a
-  // spec made /cohorte-doctor warn about a file cohorte itself had just created — it fired in
+  // spec made /cohorte-check warn about a file cohorte itself had just created — it fired in
   // every project that had ever run /cohorte-audit.
   writeFileSync(join(d, "specs", "refactor-backlog.md"), "# Refactor Backlog\n\n## backend\n- [ ] x\n");
   const specs = scanSpecs(d);

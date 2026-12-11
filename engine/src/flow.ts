@@ -6,7 +6,7 @@
 //        ├─ questions mid-run go to the decider first; what it cannot settle waits for the developer
 //        └─ [CP2: course check] opens only on a signal (next.ts)
 //   [CP3: the developer signs off] ──► /cohorte-ship opens the PR ──► the human merges (or tells cohorte to)
-//   merged ──► /cohorte-learn writes the journal ──► done
+//   merged ──► /cohorte-journal writes the journal ──► done
 //
 // Every agent run here is a Runs run (runs.ts) with a role; this module reacts to their ends (hooks), owns the
 // tracker writes and the feature record, and never lets its own failure take a run down.
@@ -360,7 +360,7 @@ export class Flow {
     const tickets = this.tracker(p).list().filter((t) => t.status !== 'rejected').slice(0, 80);
     const productMap = path.join(p.root, 'PRODUCT.md');
     const parentTicket = parent ? this.ticketOf(p, parent) : null;
-    const prompt = expandCommand(this.globalDir, 'cohorte-po', text) + contextBlock([
+    const prompt = expandCommand(this.globalDir, 'cohorte-ticket', text) + contextBlock([
       `Project: ${prof.name || path.basename(p.root)}${prof.one_liner ? ` — ${prof.one_liner}` : ''}`,
       `Talk in: ${prof.ui_language || 'the language the person writes in'}`,
       `The person: ${requester || 'a member of the business team'}`,
@@ -369,7 +369,7 @@ export class Flow {
       ...(tickets.length ? tickets.map((t) => `- ${t.id} · ${t.status} · ${t.type} · ${t.title}`) : ['(none)']),
       ...(parentTicket ? ['', 'This conversation follows up a delivered ticket — the person is giving feedback on it:', ticketBrief(parentTicket)] : []),
     ]);
-    const run = this.runs.start({ ...mcp(p.root), projectId: p.id, cwd: p.root, command: '/cohorte-po', prompt, model: s.models.po, disallowedTools: READ_ONLY, echo: text,
+    const run = this.runs.start({ ...mcp(p.root), projectId: p.id, cwd: p.root, command: '/cohorte-ticket', prompt, model: s.models.po, disallowedTools: READ_ONLY, echo: text,
       meta: { role: 'po', title: text.slice(0, 80), ticketId: parent || undefined } });
     this.changed(p.id);
     return run;
@@ -417,7 +417,7 @@ export class Flow {
 
   /**
    * A ticket that needs no business discussion (tech debt, an upgrade, a bug a developer found): straight to the backlog.
-   * `status: 'validate'` files it for CP0 instead — what /cohorte-po does in a plain session once the requester agreed
+   * `status: 'validate'` files it for CP0 instead — what /cohorte-ticket does in a plain session once the requester agreed
    * to it in the chat (a host's PO turns do the same from their blocks). The other fields are the PO's block's.
    */
   createTicket(projectId: string, body: Record<string, unknown>): Ticket {
@@ -442,7 +442,7 @@ export class Flow {
   // -------------------------------------------------------------------------------------------------------------
   // Lead — a developer takes a ticket (worktree, framing, CP1)
 
-  /** `lead: false` — the caller is the lead (a /cohorte-lead in a plain session): the worktree and record only, no lead run. */
+  /** `lead: false` — the caller is the lead (a /cohorte-plan in a plain session): the worktree and record only, no lead run. */
   take(projectId: string, ticketId: string, { confirmed = false, lead = true } = {}): Feature {
     const p = this.project(projectId);
     const t = this.ticketOf(p, ticketId);
@@ -507,12 +507,12 @@ export class Flow {
     const trust = checkTrust(f.worktree, this.globalDir);
     f.warning = trust.status === 'warn' ? `${trust.detail} — fix: ${trust.fix}` : null;
     const s = this.settings.get(p.id);
-    const prompt = expandCommand(this.globalDir, 'cohorte-lead', f.id) + contextBlock([
+    const prompt = expandCommand(this.globalDir, 'cohorte-plan', f.id) + contextBlock([
       `Worktree: ${f.worktree} (branch ${f.branch || '?'}) — every file you write goes here.`,
       `Product map: ${fs.existsSync(path.join(p.root, 'PRODUCT.md')) ? path.join(p.root, 'PRODUCT.md') : 'none'}`,
       '', 'THE TICKET (validated by the business at CP0):', ticketBrief(t),
     ]);
-    const run = this.runs.start({ ...mcp(f.worktree), projectId: p.id, cwd: f.worktree, command: `/cohorte-lead ${f.id}`, prompt, model: s.models.lead, permissionMode: 'acceptEdits',
+    const run = this.runs.start({ ...mcp(f.worktree), projectId: p.id, cwd: f.worktree, command: `/cohorte-plan ${f.id}`, prompt, model: s.models.lead, permissionMode: 'acceptEdits',
       meta: { role: 'lead', featureId: f.id, ticketId: f.id, title: t.title } });
     f.leadRunId = run.id;
     this.own(f);
@@ -834,8 +834,9 @@ export class Flow {
     const routing = stage === 'build' || stage === 'fix' ? s.models.implementer : null;
     let extra = AUTOPILOT_NOTE(routing);
     if (stage === 'ship') extra += '\n- The developer APPROVED shipping at CP3: that is the confirmation your §1 asks for — do not ask it again. Every OTHER question (ship anyway on open DoD items, not verified at runtime, the release level) still goes through AskUserQuestion.';
-    const prompt = expandCommand(this.globalDir, `cohorte-${stage}`, args) + extra;
-    const run = this.runs.start({ ...mcp(f.worktree), projectId: p.id, cwd: f.worktree, command: `/cohorte-${stage} ${args.split(' ')[0]}`, prompt, model, permissionMode: 'acceptEdits',
+    const cmd = stage === 'learn' ? 'cohorte-journal' : `cohorte-${stage}`; // the learn stage writes the journal
+    const prompt = expandCommand(this.globalDir, cmd, args) + extra;
+    const run = this.runs.start({ ...mcp(f.worktree), projectId: p.id, cwd: f.worktree, command: `/${cmd} ${args.split(' ')[0]}`, prompt, model, permissionMode: 'acceptEdits',
       meta: { role: 'stage', featureId: f.id, ticketId: f.ticketId, stage, title: f.title } });
     f.stages.push({ stage, runId: run.id, model, status: 'running', costUsd: null, startedAt: run.startedAt, endedAt: null, note: note || undefined });
     f.currentRunId = run.id;
@@ -954,7 +955,7 @@ export class Flow {
     this.learn(p, f, 'merged');
   }
 
-  /** /cohorte-learn writes the journal; on a merge the feature closes (close). */
+  /** /cohorte-journal writes the journal; on a merge the feature closes (close). */
   private learn(p: Project, f: Feature, why: 'merged' | 'abandoned'): void {
     if (!f.worktree || !fs.existsSync(f.worktree)) { if (why === 'merged') this.close(p, f); return; }
     try {
@@ -989,7 +990,7 @@ export class Flow {
     const p = this.project(projectId);
     if (this.runs.find(p.id, p.root)) throw new FlowError('something is already running in the main checkout', 409);
     const s = this.settings.get(p.id);
-    return this.runs.start({ ...mcp(p.root), projectId: p.id, cwd: p.root, command: '/cohorte-product-map', prompt: expandCommand(this.globalDir, 'cohorte-product-map', '') + AUTOPILOT_NOTE(null),
+    return this.runs.start({ ...mcp(p.root), projectId: p.id, cwd: p.root, command: '/cohorte-product', prompt: expandCommand(this.globalDir, 'cohorte-product', '') + AUTOPILOT_NOTE(null),
       model: s.models.productMap, permissionMode: 'acceptEdits', meta: { role: 'product-map', title: 'Product map' } });
   }
 

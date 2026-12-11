@@ -2,14 +2,14 @@
 
 Every slash command the core installs, in pipeline order. **Model pins:** mechanical commands pin
 `model: sonnet` in their frontmatter so orchestration turns never bill at the session model;
-interactive commands (`/cohorte-brainstorm`, `/cohorte-spec`, `/cohorte-patch`, `/cohorte-init-pipeline`) deliberately inherit the session
+interactive commands (`/cohorte-brainstorm`, `/cohorte-spec`, `/cohorte-patch`, `/cohorte-setup`) deliberately inherit the session
 model — their value is the conversation.
 
 | Command | Model | Role |
 | --- | --- | --- |
-| `/cohorte-init-pipeline` | inherit | Detect stack → interview → generate profile + agents. Once per project. |
-| `/cohorte-po [request]` | inherit | The product owner: talks with the business (never code), proposes tickets as `cohorte-ticket` blocks. Company flow. |
-| `/cohorte-lead <ticket>` | inherit | The lead: frames a validated ticket with the developer, writes the spec, posts the CP1 plan, freezes on approval. Company flow. |
+| `/cohorte-setup` | inherit | Detect stack → interview → generate profile + agents. Once per project. |
+| `/cohorte-ticket [request]` | inherit | The product owner: talks with the business (never code), proposes tickets as `cohorte-ticket` blocks. Company flow. |
+| `/cohorte-plan <ticket>` | inherit | The lead: frames a validated ticket with the developer, writes the spec, posts the CP1 plan, freezes on approval. Company flow. |
 | `/cohorte-brainstorm` | inherit | Persona panel pressure-tests a feature idea. |
 | `/cohorte-spec` | inherit | Freeze the spec + contract; also applies review returns (Mode B). |
 | `/cohorte-intake [paste]` | inherit | Triage a ticket / email / trace / thread into a `/cohorte-patch` handoff or a brainstorm seed. |
@@ -21,33 +21,33 @@ model — their value is the conversation.
 | `/cohorte-verify <id>` | sonnet | Run the app: migrations (+ down-then-up), dev server + ready probe, smoke/e2e, screenshots; ticks only evidenced `· runtime` DoD items; `verify.json`. |
 | `/cohorte-ship <id>` | sonnet | `ship-check.sh` (verdict, freshness, readiness, preflight, runtime, DoD), human confirm, release agent, CI watch, `merged` reconcile, teardown. |
 | `/cohorte-audit [target]` | sonnet | Mechanical gates + convention/TDD audit → prioritized backlog. |
-| `/cohorte-learn <id> [merged\|abandoned]` | sonnet | Write the feature's journal entries (findings, red checks, corrections, contested decisions) as counted motifs. |
-| `/cohorte-product-map` | sonnet | Write `PRODUCT.md`: what the product does, in business language, from the code. |
-| `/cohorte-retro [last <n> \| all]` | inherit | Turn the journal and repeated review findings into ratified §Conventions rules (with stable ids), re-render the agents. |
-| `/cohorte-update-pipeline` | sonnet | `cohorte update`, `cohorte sync` this repo, reconcile its generated files. |
-| `/cohorte-doctor` | sonnet | Diagnose the whole installation; exact fix per failure. |
+| `/cohorte-journal <id> [merged\|abandoned]` | sonnet | Write the feature's journal entries (findings, red checks, corrections, contested decisions) as counted motifs. |
+| `/cohorte-product` | sonnet | Write `PRODUCT.md`: what the product does, in business language, from the code. |
+| `/cohorte-learn [last <n> \| all]` | inherit | Turn the journal and repeated review findings into ratified §Conventions rules (with stable ids), re-render the agents. |
+| `/cohorte-update` | sonnet | `cohorte update`, `cohorte sync` this repo, reconcile its generated files. |
+| `/cohorte-check` | sonnet | Diagnose the whole installation; exact fix per failure. |
 
 ---
 
 ## The company flow commands
 
 The flow verbs run these themselves — see [The company flow](/guide/company-flow). In a plain Claude Code
-session they drive the same state through the CLI verbs below: `/cohorte-po` files the tickets the
-requester confirms, `/cohorte-lead` takes the ticket and starts the autopilot on approval, `/cohorte-spec <ticket id>`
+session they drive the same state through the CLI verbs below: `/cohorte-ticket` files the tickets the
+requester confirms, `/cohorte-plan` takes the ticket and starts the autopilot on approval, `/cohorte-spec <ticket id>`
 adopts the spec it froze.
 
-- **`/cohorte-po [request]`** — a business conversation. Asks about need, value, frequency, scope; never
+- **`/cohorte-ticket [request]`** — a business conversation. Asks about need, value, frequency, scope; never
   code. Reads `PRODUCT.md` and the existing tickets to avoid duplicates. Each ticket it proposes is a
   ` ```cohorte-ticket ` JSON block (`ref`, `title`, `type`, `need`, `value`, `criteria`, `outOfScope`,
   `priority`, `size`, `parent`); the flow turns it into a draft ticket waiting for CP0. In a plain
   session it files the ones the requester confirms with `cohorte ticket create --status validate`.
   Otherwise read-only.
-- **`/cohorte-lead <ticket>`** — framing with the developer. Proposes an approach and asks the decisions
+- **`/cohorte-plan <ticket>`** — framing with the developer. Proposes an approach and asks the decisions
   the developer must own (by class), writes `specs/<ticket>.md` as a draft from `/cohorte-spec`'s
   doctrine, posts a ` ```cohorte-plan ` block for CP1, and freezes on `CP1 APPROVED`. In a plain session
   it reads the ticket with `cohorte ticket show`, takes it with `cohorte take <id> --no-lead`, and on the
   developer's approval freezes and runs `cohorte checkpoint <id> approve --detach`.
-- **`/cohorte-learn <id> [merged|abandoned]`** — the feature's journal: one entry per pattern worth
+- **`/cohorte-journal <id> [merged|abandoned]`** — the feature's journal: one entry per pattern worth
   counting, in `.claude/journal/<date>-<id>.md` of the main checkout, reusing existing motifs.
 ## The flow verbs (`cohorte …`)
 
@@ -81,9 +81,9 @@ granted only where its run runs). Exit codes: `0` nothing waits on you, `2` a ch
 on you, `3` a question was parked (the feature is at CP2), `4` another process drives the feature, `5` a
 person's decision refused here (no terminal, or an agent), `1` an error.
 
-## `/cohorte-init-pipeline`
+## `/cohorte-setup`
 
-One-time per project, interactive, driven by step files (`templates/steps/init-pipeline/01…05`):
+One-time per project, interactive, driven by step files (`templates/steps/setup/01…05`):
 **detect** the stack read-only → **interview only the gaps** (surfaces + model tiers, quiet
 command variants, contract mechanism, UI language, RBAC, design, retrieval provider, isolation,
 gate patterns, personas; optional kanban link) → **show the
@@ -261,7 +261,7 @@ conventions + TDD coverage + over-engineering + design usage as the rulebook), a
 over-engineering cuts, ranked biggest first inside their domain — the cheapest wins in the file
 (deleting code needs no new tests), but never ahead of a security, correctness or `tdd` item.
 
-## `/cohorte-retro [last <n> | all]`
+## `/cohorte-learn [last <n> | all]`
 
 Mines the residue every review leaves on disk — `verdict.json`s, the specs' persistent
 `## Remediation` history, the `deferred:` backlog — for **patterns**: the same finding kind ×
@@ -274,7 +274,7 @@ adopted rule. Patterns the rulebook already covers are reported as *enforcement 
 re-proposed. The loop this closes: findings → rules → the next build never produces the finding
 — cheaper than any number of review rounds catching it.
 
-## `/cohorte-update-pipeline [path]`
+## `/cohorte-update [path]`
 
 §1 reads the core version and this repo's pointer. §2 runs `npm i -g cohorte@latest && cohorte update` (or `node <path>/bin/cli.js update`
 from a local checkout). §2b runs `cohorte sync` for this repo — refreshes the committed gate and the
@@ -282,10 +282,10 @@ pointer. §3 prints old → new and the CHANGELOG delta.
 §3.5 **reconciles** this repo's generated files: profile top-up (new fields at defaults, one batched
 question set for genuine decisions), agent re-render into `.claude/agents` (refreshes baked
 conventions), additive permissions/gate-config patch, capability wiring + health checks, config
-seed, kanban sync. §4 follow-ups: session restart, `/cohorte-update-pipeline` in each other repo,
+seed, kanban sync. §4 follow-ups: session restart, `/cohorte-update` in each other repo,
 commit.
 
-## `/cohorte-doctor`
+## `/cohorte-check`
 
 Starts from `cohorte doctor` (the same file-level checks, deterministic), then adds what only a live
 session can see. Nine check groups, each failure with its exact fix: **1** core & pointer (+ shipped

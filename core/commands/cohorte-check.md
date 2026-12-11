@@ -20,7 +20,7 @@ fix only with the human's go-ahead (or hand them the command).
    `<state>/pipeline.json` names a `core_version`; one lagging the VERSION file is ⚠️ ⇒ run `<sync>`
    and commit the pointer. Compare against `npm view cohorte version` —
    behind ⇒ suggest `cohorte update`. Read `<core>/pipeline/CHANGELOG.md` for what they're missing.
-   The router commands' step files are present — `<core>/templates/steps/init-pipeline/`
+   The router commands' step files are present — `<core>/templates/steps/setup/`
    non-empty. **Shipped scripts present and executable** in `<core>/pipeline/scripts/`:
    `kanban-move.sh`, `preflight.sh`, `feature-diff.sh`; the `new-feature.sh.template` and
    `remove-feature.sh.template` sources must be readable — ❌ any missing one.
@@ -42,10 +42,10 @@ fix only with the human's go-ahead (or hand them the command).
    (`cohorte-review.md`, `cohorte-release.md`, `cohorte-profile-reader.md` in `<fixed-agents>/`) must
    each carry their `model:` line too (sonnet/haiku/haiku).
    **Command pins:** every mechanical command file
-   (`build`, `review`, `fix`, `ship`, `audit`, `doctor`,
-   `update-pipeline`, `fleet` — `cohorte-<name>.md` in `~/.claude/commands/`) carries `model: sonnet` in
+   (`build`, `review`, `fix`, `ship`, `audit`, `check`,
+   `update`, `fleet`, `journal`, `product` — `cohorte-<name>.md` in `~/.claude/commands/`) carries `model: sonnet` in
    its frontmatter — ⚠️ if missing (the lead's orchestration turn then bills at the session model,
-   e.g. Opus/Fable). `brainstorm`, `spec`, `patch`, and `init-pipeline` are intentionally unpinned
+   e.g. Opus/Fable). `brainstorm`, `spec`, `patch`, `setup`, `ticket`, `plan`, `intake` and `learn` are intentionally unpinned
    (interactive — they inherit the session model).
 
 3. **Hooks & gate.** `<state>/gate-config.json` exists and mirrors the profile's `gate` block
@@ -84,7 +84,7 @@ fix only with the human's go-ahead (or hand them the command).
    quietly stopped moving while every command still reported success. Two states earn a ⚠️ with the
    fix named: `boards` has no entry for this profile's `name` while it does have an entry for some
    other key whose board file exists (a **rename** orphaned the link — re-key it via
-   `/cohorte-update-pipeline`), and an entry whose board file no longer exists at
+   `/cohorte-update`), and an entry whose board file no longer exists at
    `vault_path`-relative `board` (moved or renamed in the vault).
 8. **Workflows** (`<core>/pipeline/schema/workflows.md`: `/cohorte-audit` runs only as a workflow, `/cohorte-review`
    has an opt-in variant; the core cycle works without them, so failures here are ⚠️ at most, never ❌ — but say

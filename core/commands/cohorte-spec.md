@@ -96,7 +96,7 @@ Detect the mode from the pasted content:
    - **Write it to `specs/design/<id>.md`** (the authored artifact, versioned with the spec; spec §8
      holds the summary + pointer). Create the file — do not ask the human to. Keep it in the
      `specs/design/` subfolder, **not** `specs/<id>....md`: the `specs/*.md` glob that drives the
-     kanban backfill and `/cohorte-doctor` is non-recursive, so a brief in the subfolder never gets mistaken
+     kanban backfill and `/cohorte-check` is non-recursive, so a brief in the subfolder never gets mistaken
      for a spec (no phantom card, no bogus stage). Overwrite it on every freeze.
    - Print ONLY the path + a one-line summary — never echo the brief into chat (it would sit in this
      session's history; echo it only if the human asks). Tell the human: copy it from

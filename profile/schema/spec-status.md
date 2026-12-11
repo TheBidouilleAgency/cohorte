@@ -11,12 +11,12 @@ it, `cohorte specs` boards on it, and the kanban backfill maps it to a column. E
 | `in-review` | reviewed / awaiting the next round or `/cohorte-ship` | `/cohorte-spec` Mode B, `/cohorte-fix` | yes |
 | `blocked` | a round gave up here (non-convergent, no verdict, not implementable) | an automated driver, if any | yes, with the reason named |
 | `shipped` | the PR is open; the status flip is part of the release commit | `/cohorte-ship` | no |
-| `merged` | the PR merged — reconciled from `gh pr view`, never assumed | `/cohorte-ship` §0/§5, `/cohorte-doctor` reconcile | no |
+| `merged` | the PR merged — reconciled from `gh pr view`, never assumed | `/cohorte-ship` §0/§5, `/cohorte-check` reconcile | no |
 | `abandoned` | the feature was dropped (PR closed unmerged, or never shipped) — the human's call | `/cohorte-ship` §0, the human | no |
 
 **`merged` and `abandoned` close the lifecycle.** `shipped` only says a PR was opened; whether it
 landed is a fact on the host, so it is **reconciled**, not guessed: `/cohorte-ship` re-entered on a
-`shipped` spec and `/cohorte-doctor` both run `gh pr view <branch> --json state` — `MERGED` ⇒
+`shipped` spec and `/cohorte-check` both run `gh pr view <branch> --json state` — `MERGED` ⇒
 `merged`; `CLOSED` unmerged ⇒ the human decides (reopen and continue, or `abandoned`). Both are
 terminal: every builder refuses them, the kanban backfill maps them to `shipped`, and a worktree
 still alive for one is a teardown candidate.

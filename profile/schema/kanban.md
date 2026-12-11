@@ -17,7 +17,7 @@ present else `kanban.columns`. Not found ⇒ kanban off for this project.
 
 | Layout | Columns, in order | Who creates it |
 | --- | --- | --- |
-| `pipeline` | Ideas · Brainstorm · Spec · Ready to build · Building · Review · Fix · Ship · Shipped | `/cohorte-init-pipeline` (and every board made before 4.0) |
+| `pipeline` | Ideas · Brainstorm · Spec · Ready to build · Building · Review · Fix · Ship · Shipped | `/cohorte-setup` (and every board made before 4.0) |
 | `company` | Ideas · Discussion · To validate · business · Backlog · Framing · In progress · To validate · dev · PR open · Acceptance · Done | `cohorte ui` (Settings → Connect Obsidian) |
 
 The company layout mirrors the company flow (`docs/guide/company-flow.md`): the business discusses and

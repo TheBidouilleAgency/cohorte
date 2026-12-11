@@ -7,7 +7,7 @@ export default defineConfig({
   srcExclude: ['design/**'],
   title: 'Cohorte',
   description:
-    'Portable, stack-agnostic multi-agent development pipeline for Claude Code — install it once per machine, run /cohorte-init-pipeline in a repo, and it adapts to that project.',
+    'Portable, stack-agnostic multi-agent development pipeline for Claude Code — install it once per machine, run /cohorte-setup in a repo, and it adapts to that project.',
   base: '/cohorte/',
   lastUpdated: true,
   head: [['link', { rel: 'icon', type: 'image/png', href: '/cohorte/favicon-32.png' }]],

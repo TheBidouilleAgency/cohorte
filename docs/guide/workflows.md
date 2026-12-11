@@ -10,7 +10,7 @@ bounded retries are *code* — free and exact — and the lead stops paying for 
 
 ## Prerequisites & opt-in
 
-- **Claude Code ≥ 2.1.154** with workflows enabled. `/cohorte-doctor` check 8 reports the full wiring
+- **Claude Code ≥ 2.1.154** with workflows enabled. `/cohorte-check` check 8 reports the full wiring
   (CLI version, scripts present, `cohorte-profile-reader` agent, runtime available in-session) and which
   path your session will take.
 - **The conversational commands stay the default and the fallback.** A workflow runs only when
@@ -37,7 +37,7 @@ Every script follows the same skeleton:
 - **The gate still applies.** the project gate (`.claude/hooks/cohorte-gate.py`) fires on workflow subagents too (they run in
   `acceptEdits`, which auto-approves Write/Edit but *not* Bash or Task). In unattended runs,
   gate confirms are escalated to hard denies — nobody is there to answer a prompt.
-- **Permissions pre-widened.** `/cohorte-init-pipeline` / `/cohorte-update-pipeline` extend the generated
+- **Permissions pre-widened.** `/cohorte-setup` / `/cohorte-update` extend the generated
   `settings.json` allow-list with what workflow agents need (quiet commands, the shipped
   `pipeline/scripts/*.sh`, read-only git incl. `git rev-parse`, the retrieval MCP tools) so a
   run never stalls on a permission prompt nobody is watching.
@@ -64,7 +64,7 @@ severity-ordered backlog written to `specs/refactor-backlog.md`, grouped by doma
 
 ## Why not workflow-ize everything?
 
-`/cohorte-init-pipeline`, `/cohorte-brainstorm`, and `/cohorte-spec` are interviews — their value *is* the back-and-forth,
+`/cohorte-setup`, `/cohorte-brainstorm`, and `/cohorte-spec` are interviews — their value *is* the back-and-forth,
 and a workflow cannot ask. `/cohorte-build` is already a single parallel dispatch; `/cohorte-ship` is the human
 gate. A script would add nothing to those. The two scripts cover exactly the phases where
 deterministic fan-out and cross-checking pay; running a feature unattended is the autopilot's job.

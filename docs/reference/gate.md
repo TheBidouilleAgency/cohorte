@@ -134,7 +134,7 @@ the binary, `npx`/`pnpm dlx`/`npm exec`/`bunx cohorte`, `node …/cohorte/bin/cl
 (`$C uninstall --project`), inline code calling `unsync(…)`, or a script that does any of these.
 You run it yourself, in a terminal or as a `! cohorte uninstall --project .` line in Claude Code
 (`!` commands are yours: no hook sees them). `cohorte sync`, `install` and `update` stay
-available (`/cohorte-update-pipeline` runs `cohorte update`).
+available (`/cohorte-update` runs `cohorte update`).
 
 ### Scripts the agent may have written
 
@@ -202,10 +202,10 @@ directory can't be resolved, the call gets **ask**. Index-only forms (`git resto
 Reading them (`cat`, `jq`) is free. `preflight.sh` itself is allowed to write the stamp, but a
 direct `date +%s > .claude/preflight.ok` is not. A `Write`/`Edit`/`MultiEdit` aimed at one of
 these files gets **ask**, which becomes **deny** in unattended modes (see below). The hook is
-registered for those tools, so this affects `/cohorte-init-pipeline` and `/cohorte-update-pipeline`
+registered for those tools, so this affects `/cohorte-setup` and `/cohorte-update`
 whenever they edit one of these files with Write/Edit rather than through `cohorte sync`. Run
 them interactively. Rules change through PIPELINE.md and
-`/cohorte-update-pipeline`, never by editing the generated file from inside a run.
+`/cohorte-update`, never by editing the generated file from inside a run.
 
 ### Surface ownership
 
@@ -415,7 +415,7 @@ The branch becomes unknown for the rest of the chain after any of these:
 | `permission_mode` | An `ask` verdict becomes |
 | --- | --- |
 | `default`, `acceptEdits`, `plan`, absent | `ask` (a human confirms) |
-| `bypassPermissions`, `dontAsk` | **`deny`**, with the reason attached. Nobody can answer the prompt, and a clear refusal beats a prompt that silently auto-resolves. The reason also says how a human can allow it: run it in `default`/`acceptEdits` mode, change the rule in the profile's gate block and run `/cohorte-update-pipeline` (gate-config.json has no allow list), work on a feature branch, or write the command with literal arguments. |
+| `bypassPermissions`, `dontAsk` | **`deny`**, with the reason attached. Nobody can answer the prompt, and a clear refusal beats a prompt that silently auto-resolves. The reason also says how a human can allow it: run it in `default`/`acceptEdits` mode, change the rule in the profile's gate block and run `/cohorte-update` (gate-config.json has no allow list), work on a feature branch, or write the command with literal arguments. |
 
 The hook fires for every agent in the session: the lead, `/cohorte-build`'s implementers, and
 Workflow subagents. Those run in `acceptEdits`, which does not auto-approve Bash or subagent
@@ -433,7 +433,7 @@ Stdin that is not a tool call at all is ignored. Every git call draws on one tim
 (6 s), and an exhausted budget answers **ask**, never allow. The installer registers the hook
 with `"onFailure": "block"`, so a crash or timeout also blocks. What the hook can't cover: if
 `python3` itself is missing, Claude Code reports a hook error instead of a verdict. That is
-`/cohorte-doctor`'s job to catch.
+`/cohorte-check`'s job to catch.
 
 ### `--check` mode
 
@@ -551,7 +551,7 @@ block skips the phase gate.
 
 ## `settings.json` permissions
 
-`/cohorte-init-pipeline` writes the repo's `.claude/settings.json`:
+`/cohorte-setup` writes the repo's `.claude/settings.json`:
 
 - **`ask`/`deny` rules** mirroring the gate patterns. This is defense in depth: the hook
   catches the chained and obfuscated forms the rules miss, and the rules still apply if the
@@ -567,8 +567,8 @@ block skips the phase gate.
   Nothing matching a `gate.ask`/`gate.deny` pattern is ever allowlisted.
 - **The PreToolUse gate hook** (above) and the PostToolUse formatter.
 
-`/cohorte-update-pipeline` patches all of this **additively**: it adds missing entries and
-never removes or rewrites your custom keys. `/cohorte-doctor` flags drift between the profile's
+`/cohorte-update` patches all of this **additively**: it adds missing entries and
+never removes or rewrites your custom keys. `/cohorte-check` flags drift between the profile's
 gate block and `gate-config.json`, as well as double hook registrations.
 
 ## Division-of-labor rules the agents themselves enforce

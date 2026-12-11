@@ -11,7 +11,7 @@ variants, then any `commands.security` scans — below) with all output redirect
 - **Nothing ran** (no command given / every argument empty ⇒ exit 2, or the call was denied by the
   gate or the permission system) ⇒ the abort is `pipeline-misconfigured`, not a red preflight: a
   cohorte setup problem, the code was never judged. The message says so and points at
-  `/cohorte-doctor` then `/cohorte-update-pipeline`; the loop leaves the spec status untouched.
+  `/cohorte-check` then `/cohorte-update`; the loop leaves the spec status untouched.
 - **All green** ⇒ the script stamps `<state>/preflight.ok` (`<epoch> <HEAD sha> <tree digest>` —
   local and **gitignored**; a versioned stamp describes the tree *before* its own commit and rides
   into every clone and worktree, which breaks the gate both ways).
@@ -65,7 +65,7 @@ opens the **security section**.
   straight into the scanner. In `sh`, a pipeline's status is its last command's, so an exit 3
   (no base) would hand the scanner an empty input that passes.
 
-**Detected defaults** `/cohorte-init-pipeline` proposes, one per detected manifest or tool.
+**Detected defaults** `/cohorte-setup` proposes, one per detected manifest or tool.
 Never add one silently. `<default_branch>` is filled in at init.
 
 | Detected | Command | Threshold / scope |

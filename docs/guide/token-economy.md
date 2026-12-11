@@ -34,8 +34,8 @@ in its context. The profile therefore stores **two forms of each noisy command**
 
 Rules for every consumer: run the quiet variant when set; when it's empty (older profile), run
 `<full cmd> 2>&1 | tail -40` — never the bare command into context; need the full log? redirect
-to a file and grep it. `/cohorte-init-pipeline` **asks** for these variants (detected defaults offered
-first) instead of silently storing a bare `pnpm test`; `/cohorte-update-pipeline` tops up older profiles.
+to a file and grep it. `/cohorte-setup` **asks** for these variants (detected defaults offered
+first) instead of silently storing a bare `pnpm test`; `/cohorte-update` tops up older profiles.
 
 ## The diff is computed once and staged
 
@@ -50,8 +50,8 @@ Rendered surface agents carry their slice of `PIPELINE.md` §Conventions (`### S
 `### Surface:` stanza + their §Testing lines) **baked into the agent file** at render. At runtime
 an implementer reads only the profile's machine block — `.claude/profile.json`, the block
 already parsed to JSON by `cohorte sync` (a fraction of `PIPELINE.md`) — never the prose. The trade: edit
-conventions in `PIPELINE.md`, then let `/cohorte-update-pipeline` re-render (hand-editing the prose
-without re-rendering leaves the baked copy stale — `/cohorte-doctor` and the agents themselves flag the
+conventions in `PIPELINE.md`, then let `/cohorte-update` re-render (hand-editing the prose
+without re-rendering leaves the baked copy stale — `/cohorte-check` and the agents themselves flag the
 contradiction).
 
 ## Capped, excerpt-free reports
@@ -94,7 +94,7 @@ until 2.2.0 and was retired; the file contract it used is still written on every
 
 - Mechanical **commands** pin `model: sonnet` in their frontmatter, so the lead's orchestration
   turns never bill at the session model (often Opus). Interactive commands (`/cohorte-brainstorm`,
-  `/cohorte-spec`, `/cohorte-init-pipeline`) deliberately inherit.
+  `/cohorte-spec`, `/cohorte-setup`) deliberately inherit.
 - **Surface agents** pin their profile tier: `sonnet` by default (implementers mostly apply a
   frozen contract), `haiku` for purely mechanical surfaces, `inherit` only when a surface makes
   real design decisions worth the lead's model.
@@ -102,7 +102,7 @@ until 2.2.0 and was retired; the file contract it used is still written on every
 - **Workflows** route every mechanical phase (profile read, preflight, staging, verify, report
   writing) to haiku explicitly.
 
-`/cohorte-doctor` flags every missing or drifted pin — an unpinned agent silently falls back to the
+`/cohorte-check` flags every missing or drifted pin — an unpinned agent silently falls back to the
 session model on every dispatch.
 
 ## Retrieval instead of grep-and-read
@@ -111,7 +111,7 @@ With `retrieval.provider: serena` (default), agents get live LSP symbol navigati
 locate code by symbol, read only the definitions needed, trace references before changing a
 shared shape — instead of Grep/Glob + whole-file reads. `graphify` (persistent knowledge graph)
 suits very large or mixed code+docs repos; `none` falls back to grep. Wiring is a committed
-`.mcp.json` entry with a PATH-proof launcher; `/cohorte-doctor` runs the health check.
+`.mcp.json` entry with a PATH-proof launcher; `/cohorte-check` runs the health check.
 
 ## Measuring: what's slow vs what's expensive
 

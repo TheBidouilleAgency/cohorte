@@ -30,7 +30,7 @@ write(join(proj, ".claude", "profile.json"), JSON.stringify({ name: "app", ui_la
 writeFileSync(storePath, JSON.stringify({ projects: { [home]: { hasTrustDialogAccepted: true } } }));
 
 // The installed commands: stubs — the flow only needs them to exist, the fake only reads <command-name> and ARGS.
-for (const c of ["po", "lead", "build", "review", "fix", "verify", "ship", "learn", "product-map"])
+for (const c of ["ticket", "plan", "build", "review", "fix", "verify", "ship", "journal", "product"])
   write(join(globalDir, "commands", `cohorte-${c}.md`), `---\ndescription: stub ${c}\n---\nSTUB ${c} ARGS=$ARGUMENTS END\n`);
 
 // ---- fake gh: one PR per branch, merged on `gh pr merge` ----
@@ -105,7 +105,7 @@ rl.on("line", (line) => {
     }
     text("ok: " + prompt.slice(0, 40)); return done("ok");
   }
-  if (cmd === "cohorte-po" && /CALL_COHORTE/.test(prompt) && process.env.COHORTE_TEST_CLI) {   // an agent calling the CLI with its run hidden
+  if (cmd === "cohorte-ticket" && /CALL_COHORTE/.test(prompt) && process.env.COHORTE_TEST_CLI) {   // an agent calling the CLI with its run hidden
     setTimeout(() => {
       const env = { ...process.env }; delete env.COHORTE_RUN_ID; delete env.COHORTE_RUN_PROJECT;
       const r = require("child_process").spawnSync(process.execPath, [process.env.COHORTE_TEST_CLI, "ticket", "create", "--title", "Sneaky", "--status", "validate", "--project", process.env.COHORTE_TEST_PROJECT],
@@ -114,12 +114,12 @@ rl.on("line", (line) => {
     }, 1200);
     return;
   }
-  if (cmd === "cohorte-po") {
+  if (cmd === "cohorte-ticket") {
     if (/Feedback on the delivered/.test(prompt)) { text("Let us look at what is missing."); return done("follow-up"); }
     text("I understand you export by hand.\\n\`\`\`cohorte-ticket\\n" + JSON.stringify({ ref: "csv", title: "Export appointments as CSV", type: "feature", need: "The office exports by hand every week.", value: "2 hours a week", criteria: ["Given the list, when I export, then I get a CSV"], outOfScope: ["PDF"], priority: "medium", size: "M" }) + "\\n\`\`\`");
     return done("proposed");
   }
-  if (cmd === "cohorte-lead") {
+  if (cmd === "cohorte-plan") {
     spec(id, "draft");
     text("Here is the plan.\\n\`\`\`cohorte-plan\\n" + JSON.stringify({ summary: "An export endpoint and a button.", criteria: [{ id: "C1", text: "export works" }], contract: "GET /export.csv", surfaces: [{ key: "api", tasks: ["endpoint"] }], risks: [], assumptions: ["UTF-8"], questions: [], size: "M" }) + "\\n\`\`\`");
     return done("planned", 0.2);
@@ -156,8 +156,8 @@ rl.on("line", (line) => {
     if (!/APPROVED shipping at CP3/.test(prompt)) { text("no approval note"); return done("refused"); }
     spec(id, "shipped"); text("PR opened"); return done("shipped", 0.1);
   }
-  if (cmd === "cohorte-learn") { text("2 entries"); return done("learned"); }
-  if (cmd === "cohorte-product-map") { W("PRODUCT.md", "# app — what it does\\n"); text("mapped"); return done("mapped"); }
+  if (cmd === "cohorte-journal") { text("2 entries"); return done("learned"); }
+  if (cmd === "cohorte-product") { W("PRODUCT.md", "# app — what it does\\n"); text("mapped"); return done("mapped"); }
   text("unknown " + cmd); done("unknown");
 });
 rl.on("close", () => process.exit(0));

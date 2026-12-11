@@ -17,7 +17,7 @@ You are the **lead**. Dispatch the review for feature **$ARGUMENTS**.
 >
 > **Workflow variant** (opt-in — `<core>/pipeline/schema/workflows.md`): on Claude Code ≥ 2.1.154 with workflows
 > enabled, the human can ask to "run the review workflow" (`<core>/workflows/review.js`) instead.
-> This conversational path stays the default and the fallback; `/cohorte-doctor` shows which is available.
+> This conversational path stays the default and the fallback; `/cohorte-check` shows which is available.
 
 ## PR mode (`--pr <num>` or a PR URL) — load its step file, only then
 
@@ -59,7 +59,7 @@ left once placeholders are dropped ⇒ do not call the script: that is the exit-
   checked. That is a **cohorte setup problem, not the code**: spawn NO agent, leave the spec status
   alone, write the aborted verdict below with `"aborted":"pipeline-misconfigured"`, and tell the
   developer plainly that the project's checks could not run because of the pipeline's setup, that
-  their code is not at fault, and to run `/cohorte-doctor` then `/cohorte-update-pipeline`. Never
+  their code is not at fault, and to run `/cohorte-check` then `/cohorte-update`. Never
   report this as a red preflight.
 - **Exit 1** ⇒ the script already printed the raw last-40 lines. **STOP: relay them verbatim
   and spawn NO agent** — a compiler/test failure needs `/cohorte-fix` (or the human), not a review that

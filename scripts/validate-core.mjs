@@ -25,10 +25,10 @@ const frontmatter = (text) => {
 // orchestration turn silently bills at the session model — Opus/Fable).
 // Interactive commands must stay unpinned (they inherit on purpose).
 const PINNED = ["cohorte-build", "cohorte-review", "cohorte-fix", "cohorte-ship",
-  "cohorte-audit", "cohorte-doctor", "cohorte-update-pipeline", "cohorte-fleet", "cohorte-verify",
-  "cohorte-learn", "cohorte-product-map"];
-const UNPINNED = ["cohorte-brainstorm", "cohorte-spec", "cohorte-init-pipeline", "cohorte-patch",
-  "cohorte-intake", "cohorte-retro", "cohorte-po", "cohorte-lead"];
+  "cohorte-audit", "cohorte-check", "cohorte-update", "cohorte-fleet", "cohorte-verify",
+  "cohorte-journal", "cohorte-product"];
+const UNPINNED = ["cohorte-brainstorm", "cohorte-spec", "cohorte-setup", "cohorte-patch",
+  "cohorte-intake", "cohorte-learn", "cohorte-ticket", "cohorte-plan"];
 
 // Every command must carry the `cohorte-` prefix. This replaces the old RESERVED
 // blocklist, which chased collisions one name at a time and always lagged: a command
@@ -233,8 +233,8 @@ for (const path of [...allDocs, ...readdirSync(join(root, "core/workflows")).map
   const flowCli = read("bin/flow.js");
   const verbs = JSON.parse((flowCli.match(/const VERBS = (\[[^\]]*\])/) || [, "[]"])[1].replace(/'/g, '"'));
   for (const [file, needles] of [
-    ["core/commands/cohorte-po.md", ["cohorte ticket create --status validate", "cohorte ticket list --json", "it refuses it from you"]],
-    ["core/commands/cohorte-lead.md", ["cohorte ticket show $ARGUMENTS --json", "cohorte take $ARGUMENTS --no-lead", "cohorte checkpoint $ARGUMENTS approve --detach --note", "cohorte autopilot $ARGUMENTS --follow", "CP1 APPROVED"]],
+    ["core/commands/cohorte-ticket.md", ["cohorte ticket create --status validate", "cohorte ticket list --json", "it refuses it from you"]],
+    ["core/commands/cohorte-plan.md", ["cohorte ticket show $ARGUMENTS --json", "cohorte take $ARGUMENTS --no-lead", "cohorte checkpoint $ARGUMENTS approve --detach --note", "cohorte autopilot $ARGUMENTS --follow", "CP1 APPROVED"]],
     ["core/commands/cohorte-spec.md", ["cohorte ticket show <id> --json", "cohorte adopt <id>"]],
   ]) {
     const flat = read(file).replace(/\s+/g, " ");
@@ -338,15 +338,15 @@ for (const rel of shipped) {
   if (!/^project:\n\s+kind:/m.test(tpl))
     fail("profile/PIPELINE.template.md", "no `project:` block with `kind:`");
   for (const rel of ["core/agents/cohorte-review.md", "core/templates/spec.template.md",
-    "core/templates/steps/init-pipeline/01-detect-stack.md", "core/templates/steps/init-pipeline/02-interview-gaps.md"])
+    "core/templates/steps/setup/01-detect-stack.md", "core/templates/steps/setup/02-interview-gaps.md"])
     if (!read(rel).includes("<core>/pipeline/schema/project-kinds.md"))
       fail(rel, "must cite <core>/pipeline/schema/project-kinds.md — it selects this step's kind-specific behaviour");
 }
 
 // ── init-pipeline router steps ──────────────────────────────────────────────
-const steps = join(root, "core/templates/steps/init-pipeline");
+const steps = join(root, "core/templates/steps/setup");
 if (!existsSync(steps) || readdirSync(steps).length === 0)
-  fail("core/templates/steps/init-pipeline", "router step files missing/empty");
+  fail("core/templates/steps/setup", "router step files missing/empty");
 
 // ── no telemetry ────────────────────────────────────────────────────────────
 // No telemetry: nothing in the core may ping, send usage or ask for consent. A ratchet — copying an old command
