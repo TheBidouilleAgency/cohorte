@@ -115,10 +115,11 @@ with its limit and what would trigger the upgrade — not in a comment, and not 
    already formatted on every write — skip `format_cmd`; otherwise run it too. Code you hand off must
    be lint-clean and formatted.
 
-**Run commands bridled — always.** Your surface's `test_quiet_cmd`/`lint_quiet_cmd` in `PIPELINE.md`
-are the forms you execute (dot reporter / failures-only); when a quiet variant is empty or absent,
-run `set -o pipefail; <full cmd> 2>&1 | tail -40` (without `pipefail` a red run through `| tail` exits 0). Never print a full runner log into your context — redirect to a
-file and grep it if you need more than the tail.
+**Run commands exactly as the profile writes them — alone.** Your surface's `test_quiet_cmd`/`lint_quiet_cmd`
+in `PIPELINE.md` are the forms you execute (dot reporter / failures-only); when a quiet variant is empty or
+absent, run the plain command. Never wrap one — no `set -o pipefail`, `2>&1`, `| tail`, `;` or `&&`: the profile's
+commands are the ones allowed to run without a prompt, and a wrapped one is a different command that waits on a
+permission (and stops an unattended run).
 
 **Long test runs — foreground, bounded, and nothing left behind.**
 - Run tests in the **foreground** with an explicit Bash timeout sized for the suite (up to

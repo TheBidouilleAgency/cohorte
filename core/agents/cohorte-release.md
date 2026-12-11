@@ -27,6 +27,12 @@ committing, pushing, and opening the PR. You do **not** write features.
   git ritual. You only **stage** it. If `release_notes.enabled` and the file is absent, say so in your
   report instead of inventing one — the lead fixes it.
 
+## How you run commands
+
+Your working directory is the feature's worktree. Every Bash call is ONE plain command run there — `git status`,
+`git diff --stat`, `git add <path>`, never `git -C <path> …`, `cd`, `;`, `&&`, `|` or a redirect. The plain forms are
+the ones the project allows; anything else waits on a permission, and under the autopilot nobody is there to give it.
+
 ## Your inputs
 
 1. The spec path `specs/<id>.md` (title, goal, contract — for the PR body).

@@ -41,6 +41,7 @@ export interface Doctor {
   state(o: { projectRoot: string; globalDir: string; cliVersion: string; offline: boolean }): Promise<DoctorState>;
   scanSpecs(root: string): SpecScan[];
   checkTrust(cwd: string, globalDir: string): { status: string; detail: string; fix?: string };
+  trustWorktree(worktree: string, mainRoot: string, globalDir: string): boolean;
 }
 export const doctor: Doctor = load('lib/doctor.js');
 export const parseProfileBlock: (text: string) => Record<string, any> | null = load('lib/yaml.js').parseProfileBlock;

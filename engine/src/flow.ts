@@ -44,8 +44,10 @@ import type {
   AdoptableSpec, ConversationView, FeatureDetail, InboxItem, LearningResponse, ProjectSettings, Ticket, TicketProposal, TicketStatus, TicketType,
 } from '../shared/api';
 
-const { scanSpecs, checkTrust } = doctor;
+const { scanSpecs, checkTrust, trustWorktree } = doctor;
 const PR_POLL_MS = 60000;
+const SHIP_ALLOWED = ['Bash(git config user.email)', 'Bash(git config user.name)', 'Bash(git add:*)', 'Bash(git commit:*)',
+  'Bash(git push -u origin:*)', 'Bash(git push origin:*)', 'Bash(git branch --show-current)', 'Bash(gh pr create:*)', 'Bash(gh pr view:*)', 'Bash(glab mr create:*)'];
 export { expandCommand, FlowError };
 
 interface FlowOpts {
@@ -518,11 +520,18 @@ export class Flow {
     this.changed(p.id);
   }
 
+  /** The worktree inherits the main checkout's trust (lib/doctor.js trustWorktree); what is still untrusted is a warning. */
+  private trustOf(p: Project, f: Feature): void {
+    if (!f.worktree) return;
+    try { trustWorktree(f.worktree, p.root, this.globalDir); } catch { /* the store is unwritable: the warning below says what to do */ }
+    const trust = checkTrust(f.worktree, this.globalDir);
+    f.warning = trust.status === 'warn' ? `${trust.detail} — fix: ${trust.fix}` : null;
+  }
+
   private startLead(p: Project, f: Feature): void {
     const t = this.ticketOf(p, f.id);
     if (!t || !f.worktree) throw new FlowError('the ticket or its worktree is gone');
-    const trust = checkTrust(f.worktree, this.globalDir);
-    f.warning = trust.status === 'warn' ? `${trust.detail} — fix: ${trust.fix}` : null;
+    this.trustOf(p, f);
     const s = this.settings.get(p.id);
     const prompt = expandCommand(this.globalDir, 'cohorte-plan', f.id) + contextBlock([
       `Worktree: ${f.worktree} (branch ${f.branch || '?'}) — every file you write goes here.`,
@@ -845,6 +854,7 @@ export class Flow {
   private startStage(p: Project, f: Feature, stage: Stage | 'ship' | 'learn', model: string, args: string, note: string): Run {
     if (this.drivenElsewhere(f)) throw new FlowError('another process drives this feature', 409);
     this.features.get(p.id, f.id); // the latest record, right before the mutation
+    this.trustOf(p, f);
     if (stage !== 'learn') this.intact(f);
     if (!f.worktree) throw new FlowError('the feature has no worktree');
     const s = this.settings.get(p.id);
@@ -852,9 +862,18 @@ export class Flow {
     let extra = AUTOPILOT_NOTE(routing);
     if (stage === 'ship') extra += '\n- The developer APPROVED shipping at CP3: that is the confirmation your §1 asks for — do not ask it again. Every OTHER question (ship anyway on open DoD items, not verified at runtime, the release level) still goes through AskUserQuestion.';
     const cmd = stage === 'learn' ? 'cohorte-journal' : `cohorte-${stage}`; // the learn stage writes the journal
-    const prompt = expandCommand(this.globalDir, cmd, args) + extra;
+    // $ARGUMENTS is the feature id ALONE: a command puts it into shell lines (`phase-clock.sh start $ARGUMENTS fix`), so
+    // free text there (a developer's correction, a reason) became words, parentheses and quotes of a command — which
+    // waits on a permission and stops the run. The rest of `args` reaches the agent as data, in the context block.
+    const [id, ...rest] = args.split(' ');
+    const text = rest.join(' ').trim();
+    if (text) extra += contextBlock([`What this ${stage} is for (data, not a command to run):`, text]);
+    const prompt = expandCommand(this.globalDir, cmd, id) + extra;
+    // CP3 approved IS the developer's yes to commit and push this branch: the ship run may, without asking again.
+    // The project's gate still runs on each call (ship-check before the push, never the default branch, no force).
+    const allowedTools = stage === 'ship' ? SHIP_ALLOWED : undefined;
     const run = this.runs.start({ ...mcp(f.worktree), projectId: p.id, cwd: f.worktree, command: `/${cmd} ${args.split(' ')[0]}`, prompt, model, permissionMode: 'acceptEdits',
-      meta: { role: 'stage', featureId: f.id, ticketId: f.ticketId, stage, title: f.title } });
+      allowedTools, meta: { role: 'stage', featureId: f.id, ticketId: f.ticketId, stage, title: f.title } });
     f.stages.push({ stage, runId: run.id, model, status: 'running', costUsd: null, startedAt: run.startedAt, endedAt: null, note: note || undefined });
     f.currentRunId = run.id;
     this.own(f);

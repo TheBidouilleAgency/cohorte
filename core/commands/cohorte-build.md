@@ -120,9 +120,9 @@ good idea (that was `/cohorte-brainstorm`), never by re-reading files you don't 
 5. **Design gate** — a `uses_design` surface in scope with `design_files` still empty ⇒ `NOT-READY`
    (this is §1's gate restated as a verdict, so an automated driver sees the same fact).
 
-Write the machine-readable verdict to `specs/reports/$ARGUMENTS.readiness.json` (overwrite,
-`mkdir -p specs/reports` first — the same gitignored buffer dir `/cohorte-review` stages into, which may not
-exist yet on a first build) — on **every** build, including `READY`. It is the only channel between
+Write the machine-readable verdict to `specs/reports/$ARGUMENTS.readiness.json` with the Write tool (overwrite;
+it creates the gitignored `specs/reports/` folder `/cohorte-review` stages into when it does not exist yet — never
+`mkdir`, `printf` or a redirect in Bash) — on **every** build, including `READY`. It is the only channel between
 this gate and any automated driver, which parses no prose:
 
 ```json

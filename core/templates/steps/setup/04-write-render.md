@@ -26,7 +26,7 @@
    per-surface `test_cmd`/`lint_cmd`/`typecheck_cmd`/`build_cmd` **and their `*_quiet_cmd`
    variants** and repo-wide `commands.*` equivalents as `Bash(<cmd>:*)` rules, and the
    retrieval provider's MCP tools when wired (e.g. `mcp__serena`). The pipeline's own rules — its
-   scripts (`Bash(<core>/pipeline/scripts/:*)`), read-only git, `git switch`, `date` — are written by
+   scripts (one `Bash(<core>/pipeline/scripts/<name>.sh:*)` rule each), `<sync>`, read-only git, `git switch`, `date` — are written by
    `<sync>` (step 8), never by hand: the gate asks before any edit of `settings.json`. Never allowlist anything matching
    a `gate.ask`/`gate.deny` pattern. Mention the human can widen it later with
    `/fewer-permission-prompts`) + the PostToolUse formatter hook (detected formatter). Do **not**

@@ -67,7 +67,7 @@ base=__DEFAULT_BRANCH__
 if git -C "$repo_root" rev-parse --verify -q "origin/__DEFAULT_BRANCH__" >/dev/null 2>&1; then
   base="origin/__DEFAULT_BRANCH__"
 fi
-git -C "$repo_root" worktree add -b "$branch" "$worktree_dir" "$base"
+git -C "$repo_root" worktree add --no-track -b "$branch" "$worktree_dir" "$base"   # never track the default branch
 
 # --- carry the feature's UNCOMMITTED files into the new worktree --------------
 # The worktree starts from the remote default branch, but a frozen spec is not committed

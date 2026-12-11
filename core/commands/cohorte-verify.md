@@ -26,8 +26,10 @@ applies only when both hold:
 - the profile has `commands.smoke`, `commands.e2e`, or `commands.dev` **with** `commands.dev_ready`,
   or the spec has `migrations: true` and the profile has a `commands.migrate`.
 
-Otherwise say "no runtime commands in the profile, so there is nothing to verify (and `/cohorte-ship`
-will not ask)" and stop.
+Otherwise write `specs/reports/$ARGUMENTS.verify.json` with the Write tool —
+`{"id":"$ARGUMENTS","phase":"verify","ts":"<ISO>","verdict":"SKIPPED","reason":"no runtime commands in the profile","checks":[],"evidence":[]}`
+— (the autopilot routes on it: without it, it would run this stage again), say "no runtime commands in the profile,
+so there is nothing to verify (and `/cohorte-ship` will not ask)" and stop.
 
 ## 1. Inputs
 

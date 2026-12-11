@@ -193,13 +193,19 @@ Not applicable (no migrations).
 ## Remediation
 EOF
 printf 'node_modules/\nspecs/reports/\n.claude/preflight.ok\n' > .gitignore
+# the allow rules /cohorte-setup writes for the profile's commands (step 5); sync adds the pipeline's own
+cat > .claude/settings.json <<'EOF2'
+{ "permissions": { "allow": ["Bash(node --test:*)", "Bash(node --test --test-reporter=dot:*)", "Bash(true:*)"] } }
+EOF2
 # a local bare remote: /cohorte-ship pushes there, never anywhere real (vcs.host: none ⇒ no PR)
 git init -q --bare "$work/origin.git" && git remote add origin "$work/origin.git"
 git add -A && git commit -q -m "toy repo"
 git push -q origin main
 CLAUDE_CONFIG_DIR="$home/.claude" COHORTE_NO_VERSION_CHECK=1 node "$root/bin/cli.js" sync . >"$logs/sync.log" 2>&1 \
   && pass "cohorte sync" || fail "cohorte sync"
-git add -A && git commit -q -m "wire cohorte"
+# the developer ran `claude` here once and accepted the trust dialog (a worktree inherits it)
+node -e 'const fs=require("fs"),f=process.argv[1];let s={};try{s=JSON.parse(fs.readFileSync(f,"utf8"))}catch{};s.projects=s.projects||{};s.projects[process.argv[2]]={...(s.projects[process.argv[2]]||{}),hasTrustDialogAccepted:true};fs.writeFileSync(f,JSON.stringify(s,null,2))' "$home/.claude/.claude.json" "$repo"
+git add -A && git commit -q -m "wire cohorte" && git push -q origin main   # a worktree starts from origin/main: it must carry the wiring
 
 # --- the autopilot: the flow drives the stages itself ------------------------------------
 if [ "$MODE" = autopilot ]; then

@@ -470,7 +470,7 @@ console.log("sync — keeps a repo's own settings, adds the pipeline's");
     cmds.includes("node ~/my-hook.js") && cmds.filter((c) => c.includes("cohorte-gate.py")).length === 2, JSON.stringify(cmds));
   const allow = s.permissions.allow;
   check("the repo's allow rules are kept, the pipeline scripts allowed, no duplicates",
-    allow.includes("Bash(git status:*)") && allow.includes("Bash(~/.claude/cohorte/pipeline/scripts/:*)") && new Set(allow).size === allow.length, JSON.stringify(allow));
+    allow.includes("Bash(git status:*)") && allow.includes("Bash(~/.claude/cohorte/pipeline/scripts/kanban-move.sh:*)") && new Set(allow).size === allow.length, JSON.stringify(allow));
   check("sync writes the pipeline's own allow rules (no command has to Edit settings.json for them)",
     ["Bash(git switch:*)", "Bash(date:*)", "Bash(git rev-parse:*)"].every((r) => allow.includes(r)), JSON.stringify(allow));
 
