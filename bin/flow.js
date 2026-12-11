@@ -1,5 +1,5 @@
 'use strict';
-// cohorte <ticket|take|lead|checkpoint|autopilot|merge|adopt|take-over|watch> — the company flow from a terminal.
+// cohorte <ticket|take|lead|checkpoint|autopilot|merge|adopt|take-over|watch|run> — the company flow from a terminal.
 //
 // Built on the flow engine (engine/dist/src/engine.js), on the files every process shares (a host such as François
 // reads the same state through these verbs). Every verb is one transition, then it DRIVES what that transition started — runs are child processes of this one, and a
@@ -12,6 +12,7 @@
 //   merge       gh pr merge → learn → done
 //   adopt       a spec written in a plain session (no feature record) joins the flow, at the phase its files say
 //   take-over   clears a stuck lease (a hung or vanished driver) — a person's decision, typed at a terminal
+//   run         an epic (or a list of tickets) end to end: dependency order, parallel drives, grouped questions (bin/flow-run.js)
 //
 // Reads — `ticket list|show`, `autopilot <id> --status` — build a read-only engine: nothing is recovered, migrated or
 // registered (an observer that polls them changes nothing). With --json every result, and every failure, is one JSON
@@ -43,7 +44,7 @@ const { spawnSync } = require('child_process');
 const schemas = require('../lib/schemas.js');
 
 const EXIT = { ok: 0, error: 1, waiting: 2, parked: 3, elsewhere: 4, person: 5 };
-const VERBS = ['ticket', 'take', 'lead', 'checkpoint', 'autopilot', 'merge', 'adopt', 'take-over', 'watch'];
+const VERBS = ['ticket', 'take', 'lead', 'checkpoint', 'autopilot', 'merge', 'adopt', 'take-over', 'watch', 'run'];
 /** The verbs that drive runs — the ones --detach can send to the background. */
 const DRIVING = ['take', 'lead', 'checkpoint', 'autopilot', 'merge', 'adopt'];
 const BOOL = new Set(['help', 'json', 'no-lead', 'no-interactive', 'detach', 'driven', 'follow', 'resume', 'pause', 'cancel', 'once', 'all']);
@@ -96,6 +97,10 @@ function usage() {
   cohorte autopilot <ticket> --status         where it stands, what it waits for, the drive's last lines
   cohorte merge <ticket>                      merge the PR (gh) → journal → done
   cohorte adopt <spec-id>                     a spec from a plain session joins the flow (ticket linked or created)
+  cohorte run <epic|ticket…> [--parallel N]   every ticket, in dependency order, N at a time (default 2): take → CP1 →
+                                              autopilot → PR → merge; what waits on you is asked here, grouped
+  cohorte run [<epic|ticket…>] --status       the run's plan and where each ticket stands
+  cohorte run [<epic|ticket…>] --pause|--cancel|--resume   applied to every ticket of the run
 
   --project PATH       the project (default: the repo of the current folder; a worktree counts as its repo)
   --json               the result as JSON on stdout, tagged "schema": "cohorte.<name>/<major>" (progress goes to
@@ -412,7 +417,7 @@ async function run(argv, globalDir) {
   // a person at a terminal: stdin is a TTY (a pipe, an agent's Bash call, a detached drive are not)
   const tty = !driven && !!process.stdin.isTTY;
   const interactive = tty && !o['no-interactive'];
-  const readOnly = (verb === 'ticket' && ['list', 'show', undefined].includes(pos[0])) || (verb === 'autopilot' && o.status === true) || verb === 'watch';
+  const readOnly = (verb === 'ticket' && ['list', 'show', undefined].includes(pos[0])) || (verb === 'autopilot' && o.status === true) || verb === 'watch' || (verb === 'run' && o.status === true);
   if ('COHORTE_RUN_ID' in process.env && !readOnly) {
     throw new PersonError(`cohorte ${verb} is not available to an agent of a cohorte run (run ${process.env.COHORTE_RUN_ID || '?'}) — moving the flow is the developer's: say what you need in your answer instead`);
   }
@@ -565,6 +570,10 @@ async function run(argv, globalDir) {
   }
 
   if (verb === 'watch') return watch({ o, eng, out, projects: [p], json });
+  if (verb === 'run') {
+    return finish(await require('./flow-run.js').runVerb({ pos, o, eng, p, out, ask, reader, ctx, drives, history, confirm, UsageError, schemas,
+      detach, drive, restOf, parked, whatOf }));
+  }
   const id = pos.shift();
   // pause / cancel: a request the driver applies (Flow.requestControl); resume: CP2 continue, or a pause withdrawn
   if (verb === 'autopilot' && (o.pause || o.cancel)) {
@@ -793,7 +802,7 @@ async function follow({ id, p, eng, out, ask, drives, history }) {
 // Watch — what changes, as it changes, for a tool that would otherwise poll the verbs above (cohorte.watch-event/1)
 
 /** What a watcher compares between two ticks: per project, its features, their stages, its tickets, what waits. */
-function snapshotOf(flow, p) {
+function snapshotOf(flow, p, io = null) {
   const features = new Map(); const stages = new Map(); const tickets = new Map(); const waiting = new Map();
   for (const f of flow.features.list(p.id)) {
     const running = [...f.stages].reverse().find((x) => x.status === 'running');
@@ -808,7 +817,10 @@ function snapshotOf(flow, p) {
     if (w.projectId !== p.id) continue;
     waiting.set(`${w.kind}:${w.ref}`, { kind: w.kind, ref: w.ref, feature: w.feature, title: w.title, detail: w.detail, at: w.at });
   }
-  return { features, stages, tickets, waiting };
+  const runs = new Map();
+  // the orchestrator's runs (cohorte run), from their files under the data dir
+  if (io) for (const r of require('./flow-run.js').runsOf(io.eng, p, io.history)) runs.set(r.key, r);
+  return { features, stages, tickets, waiting, runs };
 }
 
 function* changes(prev, cur, project) {
@@ -825,14 +837,16 @@ function* changes(prev, cur, project) {
   for (const [id, t] of cur.tickets) { const b = prev.tickets.get(id); if (!b || b.status !== t.status || b.title !== t.title) yield { type: 'ticket', project, ticket: t, previous: b ? b.status : null }; }
   for (const [k, w] of cur.waiting) if (!prev.waiting.has(k)) yield { type: 'waiting', project, state: 'added', item: w };
   for (const [k, w] of prev.waiting) if (!cur.waiting.has(k)) yield { type: 'waiting', project, state: 'resolved', item: w };
+  for (const [k, r] of cur.runs || []) { const b = (prev.runs || new Map()).get(k); if (!b || JSON.stringify(b) !== JSON.stringify(r)) yield { type: 'run', project, run: r }; }
 }
 
-const EMPTY = { features: new Map(), stages: new Map(), tickets: new Map(), waiting: new Map() };
+const EMPTY = { features: new Map(), stages: new Map(), tickets: new Map(), waiting: new Map(), runs: new Map() };
 
 /** Emits `hello` (the whole state), then one event per change, every --interval ms (default 1000), until stopped. */
 async function watch({ o, eng, out, projects, json }) {
   const interval = Math.max(200, Number(o.interval) || 1000);
   const { flow } = eng;
+  const io = { eng, history: require(path.join(__dirname, '..', 'engine', 'dist', 'src', 'proc.js')) };
   const emit = (ev) => {
     const line = schemas.tag('watch-event', { type: ev.type, at: new Date().toISOString(), ...ev });
     if (json) process.stdout.write(JSON.stringify(line) + '\n');
@@ -842,6 +856,7 @@ async function watch({ o, eng, out, projects, json }) {
         : ev.type === 'checkpoint' ? `${ev.feature} ${ev.checkpoint.kind.toUpperCase()} ${ev.state} · ${ev.checkpoint.reason}`
           : ev.type === 'stage' ? `${ev.feature} ${ev.stage} ${ev.status} (${ev.model})`
             : ev.type === 'ticket' ? `ticket ${ev.ticket.id} ${ev.previous || 'new'} → ${ev.ticket.status}`
+              : ev.type === 'run' ? `run ${ev.run.key} ${ev.run.state} · ${ev.run.tickets.map((t) => `${t.id} ${t.state || '-'}`).join(', ')}`
               : ev.type === 'waiting' ? `${ev.state === 'added' ? 'waiting on you' : 'no longer waiting'}: ${ev.item.kind} ${ev.item.title} — ${ev.item.detail}`
                 : ev.type === 'hello' ? `watching ${ev.projects.map((x) => x.root).join(', ') || 'no project'}`
                   : ev.message || ev.type;
@@ -854,14 +869,14 @@ async function watch({ o, eng, out, projects, json }) {
   const tick = (first) => {
     for (const p of projects) {
       let cur;
-      try { cur = snapshotOf(flow, p); } catch (e) { emit({ type: 'error', project: { id: p.id, root: p.root }, message: String(e && e.message || e) }); continue; }
+      try { cur = snapshotOf(flow, p, io); } catch (e) { emit({ type: 'error', project: { id: p.id, root: p.root }, message: String(e && e.message || e) }); continue; }
       if (!first) for (const ev of changes(last.get(p.id) || EMPTY, cur, { id: p.id, root: p.root })) emit(ev);
       last.set(p.id, cur);
     }
   };
   tick(true);
   const all = (k) => [...last.entries()].flatMap(([pid, s]) => [...s[k].values()].map((v) => ({ project: refs.find((r) => r.id === pid), ...v })));
-  emit({ type: 'hello', projects: refs, features: all('features'), tickets: all('tickets'), waiting: all('waiting'), interval });
+  emit({ type: 'hello', projects: refs, features: all('features'), tickets: all('tickets'), waiting: all('waiting'), runs: all('runs'), interval });
   if (o.once) return EXIT.ok;
   let stop = false;
   const bye = () => { stop = true; };

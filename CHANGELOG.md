@@ -70,6 +70,12 @@ project ships. No compatibility with 4.x: projects are set up again. Plan: `docs
   a remote provider is pushed on create and move. `markdown` (Obsidian / local notes) is the default.
 - **Jira provider** (`tickets.provider: jira`, COH-19): `cohorte ticket pull --epic COH-3` brings an epic and its issues into the local store (keys kept, parent and "is blocked by" links as local ids, matched by key on later pulls); `ticket create|move|push` send the ticket to Jira and keep the returned key. Each operation is one `claude -p` session on the developer's own Atlassian MCP server, following the new fixed agent `cohorte-tracker-jira` — Cohorte holds no credential; a server not connected, a missing block or a timeout fails the command with a clear error.
 - **Fewer entry commands: `/cohorte-ticket`, `/cohorte-spec`, `/cohorte-audit` produce the work (COH-20, COH-21).** `/cohorte-ticket` now also triages raw material (an email, a trace, a thread) and challenges the idea before writing it, never talks about code, and proposes epics and tickets in the canonical format (`parent`, `dependsOn`), filed with `cohorte ticket create --status validate` in a plain session; `/cohorte-intake` and `/cohorte-brainstorm` are gone. `/cohorte-spec` given a bug writes the short patch spec (`kind: patch`) `/cohorte-patch` wrote, and `/cohorte-patch` is gone. `/cohorte-audit` ends by proposing the backlog's top items as `tech` or `bug` tickets, filed to the backlog only once the developer confirms each.
+- **`cohorte run <epic|ticket…>` — the orchestrator** (COH-22, COH-23, COH-24): an epic's tickets in dependency
+  order (a loop is refused, named), independent ones in parallel (`--parallel N`, default 2) through the detached
+  drives; a dependent starts once what it depends on has shipped, merges follow the dependencies. The developer is
+  asked only what waits on them, grouped; `--status [--json]` (`cohorte.run/1`), `cohorte watch` (`run` events) and
+  `--pause|--cancel|--resume` cover the whole run; a ticket at CP2/CP3 reads `checkpoint` on the board, and each
+  status change goes to a remote tracker when the project has one.
 - **No migration code.** Nothing reads or converts a 1.x–4.x install any more (machine-wide 2.x core, vendored
   cores, 2.x gate registrations and agent names, `.cohorte/gate-config.json`, `--runtime`/`--global`, the
   `telemetry:` scrub, local→vault ticket migration). Set a project up again with `/cohorte-setup`.
