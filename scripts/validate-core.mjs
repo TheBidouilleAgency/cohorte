@@ -200,6 +200,31 @@ for (const path of [...allDocs, ...readdirSync(join(root, "core/workflows")).map
     fail("core/agents/cohorte-release.md", "must run ship-check.sh before committing and stop on a failure");
 }
 
+// ── the learning loop (1.0, COH-25/26/27): journal at the end of every ticket, counted in code, ratified one by one ──
+// Every ticket ends in the journal whichever path closed it (the flow's learn stage, or /cohorte-ship in a plain
+// session) — so the journal must be idempotent; the retro's thresholds live in journal-count.sh, not in prose; the
+// product map and the technical profile are re-proposed after a merge, never rewritten unconfirmed.
+{
+  const flat = (p) => read(p).replace(/\s+/g, " ");
+  const exec = (p) => process.platform === "win32" || (statSync(join(root, p)).mode & 0o111) !== 0;
+  if (!existsSync(join(root, "scripts/journal-count.sh"))) fail("scripts/journal-count.sh", "missing");
+  else if (!exec("scripts/journal-count.sh")) fail("scripts/journal-count.sh", "not executable (commit it with the exec bit)");
+  for (const [file, needles] of [
+    ["core/commands/cohorte-journal.md", ["<core>/pipeline/schema/learning.md", "already journaled", "- motif:",
+      "- existing rule:", "<core>/pipeline/scripts/journal-count.sh", "Never copy real data"]],
+    ["core/commands/cohorte-learn.md", ["<core>/pipeline/scripts/journal-count.sh", "candidate=yes", "**one at a time** with AskUserQuestion",
+      "rejected:", "ineffective", "specs/_journal/", "Re-render every affected surface agent"]],
+    ["core/commands/cohorte-ship.md", ["/cohorte-journal $ARGUMENTS merged", "product-updates.md", "It is a **proposal**"]],
+    ["core/commands/cohorte-product.md", ["product-updates.md", "/cohorte-update"]],
+    ["core/agents/cohorte-review.md", ["is cited by that id"]],
+    ["profile/schema/reconcile.md", ["Profile drift", "product-updates.md"]],
+    ["profile/schema/learning.md", ["specs/_journal/", "journal-count.sh", "never reused"]],
+  ]) {
+    const text = flat(file);
+    for (const n of needles) if (!text.includes(n)) fail(file, `learning loop: must contain "${n}"`);
+  }
+}
+
 // ── /cohorte-verify: the script owns processes and databases (3.1.0) ──
 // verify is the one phase that runs the app. It is only safe because verify-run.sh owns the server lifecycle (process group, timeouts, stop on
 // every exit), the shared-DB refusal and the gate consult — a prompt that starts `pnpm dev &` itself

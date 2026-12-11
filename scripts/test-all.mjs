@@ -35,6 +35,7 @@ const SUITE = [
   ["lib", ["scripts/test-lib.mjs"]],
   ["workflows", ["scripts/test-workflows.mjs"]],
   ["kanban", ["scripts/test-kanban.mjs"], null, WIN && "POSIX shell locks"],
+  ["journal-count", ["scripts/test-journal-count.mjs"], null, WIN && "POSIX shell"],
   ["metrics", ["scripts/test-metrics.mjs"]],
   ["e2e", ["scripts/test-e2e.mjs"]],
   ["verify", ["scripts/test-verify.mjs"], null, WIN && "POSIX dev-server lifecycle"],

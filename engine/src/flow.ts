@@ -40,7 +40,7 @@ import { HumanLog, type HumanKind } from './humanlog';
 import { alive, isSelf, self } from './proc';
 import * as gitinfo from './gitinfo';
 import * as ops from './ops';
-import { AUTOPILOT_NOTE, FlowError, READ_ONLY, contextBlock, expandCommand, mcp, now, readText, textsOf } from './agents';
+import { AUTOPILOT_NOTE, FlowError, READ_ONLY, contextBlock, expandCommand, mcp, now, productUpdatesLine, readText, textsOf } from './agents';
 import type {
   AdoptableSpec, ConversationView, FeatureDetail, InboxItem, LearningResponse, ProjectSettings, Ticket, TicketProposal, TicketStatus, TicketType,
 } from '../shared/api';
@@ -378,6 +378,7 @@ export class Flow {
       `Talk in: ${prof.ui_language || 'the language the person writes in'}`,
       `The person: ${requester || 'a member of the business team'}`,
       `Product map: ${fs.existsSync(productMap) ? productMap : 'none yet (PRODUCT.md is absent — rely on what the person tells you, and on the tickets below)'}`,
+      ...productUpdatesLine(p.root),
       '', 'Existing tickets (never duplicate one — say it exists, or propose a follow-up with "parent"):',
       ...(tickets.length ? tickets.map((t) => `- ${t.id} · ${t.status} · ${t.type} · ${t.title}`) : ['(none)']),
       ...(parentTicket ? ['', 'This conversation follows up a delivered ticket — the person is giving feedback on it:', ticketBrief(parentTicket)] : []),

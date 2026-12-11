@@ -16,6 +16,7 @@ exact file it needs (`<core>/pipeline/schema/<file>.md`); this index is for find
 | `readiness.md` | the `readiness.json` gate between a frozen spec and N implementers | `/cohorte-build` §1.6, or a driver reading it |
 | `deferred.md` | out-of-scope review findings → `specs/refactor-backlog.md` | routing review findings; rewriting the backlog |
 | `decisions.md` | the `specs/_decisions.md` journal: who writes it, who reads it | freezing a spec, adding a surface, ratifying a rule |
+| `learning.md` | the learning journal (local + committed `specs/_journal/`), the motif count, rule ids | `/cohorte-journal`, `/cohorte-learn` |
 | `feature-diff.md` | `feature-diff.sh` — the only way the pipeline diffs | reading or digesting what a feature changed |
 | `preflight.md` | `preflight.sh` and the `preflight.ok` phase gate | starting a review; the gate's preflight block |
 | `rendering.md` | adding/rendering/removing a surface agent (shared procedure) | init, `/cohorte-build` §1.5, reconcile, retro re-render |
