@@ -1,21 +1,21 @@
-// The company flow — business → developers → the code host → business — driven from cohorte ui.
+// The company flow — business → developers → the code host — driven from the CLI's flow verbs.
 //
 //   PO conversation ──► draft tickets ──[CP0: the requester validates]──► backlog
 //   a developer takes one ──► worktree ──► lead conversation ──► plan ──[CP1: the developer validates]──► spec frozen
 //   autopilot: build → review → (fix → review)* → verify, each stage a FRESH `claude -p` session (no /clear, ever)
 //        ├─ questions mid-run go to the decider first; what it cannot settle waits for the developer
 //        └─ [CP2: course check] opens only on a signal (next.ts)
-//   [CP3: the developer signs off] ──► /cohorte-ship opens the PR ──► the human merges (or tells cohorte ui to)
-//   merged ──► /cohorte-learn writes the journal ──► the PO writes the acceptance note ──[CP4: the requester accepts]
+//   [CP3: the developer signs off] ──► /cohorte-ship opens the PR ──► the human merges (or tells cohorte to)
+//   merged ──► /cohorte-learn writes the journal ──► done
 //
 // Every agent run here is a Runs run (runs.ts) with a role; this module reacts to their ends (hooks), owns the
 // tracker writes and the feature record, and never lets its own failure take a run down.
 //
-// Two front ends drive it on the same files: `cohorte ui` (server.ts) and the flow verbs of the CLI (`cohorte take`,
-// `checkpoint`, `autopilot`… — bin/flow.js), each a process of its own with its own runs (engine.ts builds either).
-// A run's hooks fire only in the process that spawned it, so a feature with a run in flight is LEASED to that
-// process (lease.ts: a lock file taken with O_EXCL, holding its pid and start time; `driver` on the record mirrors it
-// for the page): the other refuses to move it (409) and never "recovers" it, until the run ends or the process dies.
+// Several processes may drive it on the same files — each flow verb of the CLI (bin/flow.js), a detached drive, a host
+// reading the same state — each with its own runs (engine.ts builds one). A run's hooks fire only in the process that
+// spawned it, so a feature with a run in flight is LEASED to that process (lease.ts: a lock file taken with O_EXCL,
+// holding its pid and start time; `driver` on the record mirrors it): the other refuses to move it (409) and never
+// "recovers" it, until the run ends or the process dies.
 // Between runs — a checkpoint waiting, a PR open — nobody holds it, and either side may act; every transition takes
 // the lease first and re-reads the record, so two processes can never both start a stage.
 
@@ -28,7 +28,7 @@ import { FeatureStore, type Feature } from './features';
 import { declareMission, missionStatus } from './hameau';
 import { SettingsStore } from './settings';
 import { Decider, Preferences, conventionsOf, type DeciderContext } from './decider';
-import { lastOf, proposalsOf, toAcceptance, toPlan } from '../shared/blocks';
+import { lastOf, proposalsOf, toPlan } from '../shared/blocks';
 import { Tracker, isTicketId, readTracker, ticketBrief, trackerFor } from './tracker';
 import { nextStep, type Signals, type Stage } from './next';
 import { pipelineOf, reportsOf } from './pipeline';
@@ -38,7 +38,6 @@ import { HumanLog, type HumanKind } from './humanlog';
 import { isSelf, self } from './proc';
 import * as gitinfo from './gitinfo';
 import * as ops from './ops';
-import { FOUNDING_ROLES, FoundingFlow } from './founding';
 import { AUTOPILOT_NOTE, FlowError, READ_ONLY, contextBlock, expandCommand, mcp, now, readText, textsOf } from './agents';
 import type {
   AdoptableSpec, ConversationView, FeatureDetail, InboxItem, LearningResponse, ProjectSettings, Ticket, TicketProposal, TicketStatus,
@@ -63,8 +62,6 @@ interface FlowOpts {
 export class Flow {
   globalDir: string; runs: Runs; jobs: Jobs; features: FeatureStore; settings: SettingsStore; prefs: Preferences; decider: Decider;
   changed: (projectId: string) => void;
-  /** New project: the founding conversations, the skeleton and the pipeline set-up (founding.ts). */
-  founding: FoundingFlow;
   private prTimer: NodeJS.Timeout | null = null;
   /** Feature ids with an advance() in flight — so two run ends never start two stages. */
   private busy = new Set<string>();
@@ -94,7 +91,6 @@ export class Flow {
     this.leases = new Leases(path.join(o.dataDir, 'leases'));
     this.human = new HumanLog(path.join(o.dataDir, 'human'));
     this.features.onExternal = (before, f) => this.checkIntegrity(before, f);
-    this.founding = new FoundingFlow({ globalDir: this.globalDir, runs: this.runs, jobs: this.jobs, settings: this.settings, changed: (id) => this.changed(id) }, path.join(o.dataDir, 'founding'));
     this.runs.hooks = {
       onEnd: (r) => { this.inflight += 1; setImmediate(() => { void this.onEnd(r).catch((e) => this.fail(r, e)).finally(() => { this.inflight -= 1; if (r.meta.featureId) this.release(r.projectId, r.meta.featureId); }); }); },
       onQuestion: (r, p) => this.onQuestion(r, p),
@@ -108,7 +104,6 @@ export class Flow {
     this.controlTimer.unref();
     this.runs.hooks.onSession = (r) => { if (r.meta.featureId) { const f = this.features.get(r.projectId, r.meta.featureId); if (f) this.declare(f, r); } }; // an observer changes nothing: what a restart would recover is left to the next driver
     this.recover();
-    this.founding.recover();
   }
 
   start(): void {
@@ -254,7 +249,7 @@ export class Flow {
   private checkIntegrity(before: { phase: Feature['phase']; openedAt: string | null; updatedAt: string; decisions: Set<string> }, f: Feature): void {
     if (f.integrity || this.readOnly) return; // an observer flags nothing: the next driver to read the record will
     const why: string[] = [];
-    const PAST_CP3 = ['shipping', 'pr', 'merging', 'closing', 'acceptance', 'done'];
+    const PAST_CP3 = ['shipping', 'pr', 'merging', 'closing', 'done'];
     if (before.phase === 'cp3' && PAST_CP3.includes(f.phase) && f.phase !== 'cp3' && !this.human.has(f.projectId, f.id, 'cp3-approve', { since: before.openedAt }))
       why.push(`it moved from CP3 to ${f.phase} with no ship approval on file`);
     else if (!['cp3', ...PAST_CP3].includes(before.phase) && ['shipping', 'pr', 'merging'].includes(f.phase)) {
@@ -370,8 +365,7 @@ export class Flow {
       `Product map: ${fs.existsSync(productMap) ? productMap : 'none yet (PRODUCT.md is absent — rely on what the person tells you, and on the tickets below)'}`,
       '', 'Existing tickets (never duplicate one — say it exists, or propose a follow-up with "parent"):',
       ...(tickets.length ? tickets.map((t) => `- ${t.id} · ${t.status} · ${t.type} · ${t.title}`) : ['(none)']),
-      ...(parentTicket ? ['', 'This conversation follows up a delivered ticket — the person is giving acceptance feedback on it:', ticketBrief(parentTicket),
-        ...(parentTicket.acceptance ? ['', 'Its acceptance note said:', parentTicket.acceptance.summary] : [])] : []),
+      ...(parentTicket ? ['', 'This conversation follows up a delivered ticket — the person is giving feedback on it:', ticketBrief(parentTicket)] : []),
     ]);
     const run = this.runs.start({ ...mcp(p.root), projectId: p.id, cwd: p.root, command: '/cohorte-po', prompt, model: s.models.po, disallowedTools: READ_ONLY, echo: text,
       meta: { role: 'po', title: text.slice(0, 80), ticketId: parent || undefined } });
@@ -592,8 +586,7 @@ export class Flow {
   /**
    * Creates the feature record of a spec written outside the flow, at the phase its files say: a frozen or
    * in-progress spec opens the checkpoint the autopilot would stop at next (CP3 when review and verify are clean,
-   * else CP2 — continue runs the next stage); shipped waits on its PR; merged goes on to the journal and the
-   * acceptance note. The ticket of the same id is linked (created from the spec when there is none).
+   * else CP2 — continue runs the next stage); shipped waits on its PR; merged goes on to the journal and closes. The ticket of the same id is linked (created from the spec when there is none).
    */
   async adopt(projectId: string, id: string): Promise<Feature> {
     const p = this.project(projectId);
@@ -880,7 +873,7 @@ export class Flow {
   }
 
   // -------------------------------------------------------------------------------------------------------------
-  // PR → merged → learn → acceptance (CP4)
+  // PR → merged → learn → done
 
   /** `defer`: from a terminal that detaches — recorded and left `pending` for the background drive (resume). */
   merge(projectId: string, id: string, { defer = false } = {}): Job | null {
@@ -927,7 +920,7 @@ export class Flow {
     }
   }
 
-  /** One feature's PR, now (the CLI's `autopilot` on a feature at `pr`): merged ⇒ learn → acceptance, as the poll does. */
+  /** One feature's PR, now (the CLI's `autopilot` on a feature at `pr`): merged ⇒ learn → done, as the poll does. */
   async checkPR(projectId: string, id: string): Promise<Feature> {
     const p = this.project(projectId);
     const f = this.mustFeature(p.id, id);
@@ -953,53 +946,29 @@ export class Flow {
   }
 
   private async onMerged(p: Project, f: Feature): Promise<void> {
-    if (['closing', 'acceptance', 'done'].includes(f.phase)) return;
+    if (['closing', 'done'].includes(f.phase)) return;
     if (f.pr) f.pr.state = 'MERGED';
     this.features.phase(f, 'closing');
     this.learn(p, f, 'merged');
   }
 
-  /** /cohorte-learn writes the journal; on a merge the acceptance note follows, then the ship reconcile. */
+  /** /cohorte-learn writes the journal; on a merge the feature closes (close). */
   private learn(p: Project, f: Feature, why: 'merged' | 'abandoned'): void {
-    if (!f.worktree || !fs.existsSync(f.worktree)) { if (why === 'merged') this.startAcceptance(p, f); return; }
+    if (!f.worktree || !fs.existsSync(f.worktree)) { if (why === 'merged') this.close(p, f); return; }
     try {
       this.startStage(p, f, 'learn', this.settings.get(p.id).models.learn, `${f.id} ${why}`, why);
     } catch (e) {
       f.warning = `the journal was not written: ${String((e as Error).message || e)}`;
       this.features.save(f);
-      if (why === 'merged') this.startAcceptance(p, f);
+      if (why === 'merged') this.close(p, f);
     }
   }
 
-  private startAcceptance(p: Project, f: Feature): void {
-    const t = this.ticketOf(p, f.id);
-    if (!t) { this.features.phase(f, 'done'); return; }
-    const s = this.settings.get(p.id);
-    const specText = f.worktree ? readText(path.join(f.worktree, 'specs', `${f.id}.md`)) : readText(path.join(p.root, 'specs', `${f.id}.md`));
-    const prompt = expandCommand(this.globalDir, 'cohorte-acceptance', f.id) + contextBlock([
-      `Talk in: ${this.profileOf(p.root).ui_language || 'the language of the ticket'}`,
-      f.pr ? `Merged: PR #${f.pr.number} ${f.pr.url}` : 'Merged.',
-      '', 'THE TICKET:', ticketBrief(t), '', 'THE SPEC THE DEVELOPERS BUILT (technical — translate, never copy):', specText.slice(0, 30000) || '(not found)',
-    ]);
-    const run = this.runs.start({ ...mcp(p.root), projectId: p.id, cwd: p.root, command: `/cohorte-acceptance ${f.id}`, prompt, model: s.models.acceptance, disallowedTools: READ_ONLY,
-      meta: { role: 'acceptance', featureId: f.id, ticketId: f.id, title: t.title } });
-    f.stages.push({ stage: 'acceptance', runId: run.id, model: s.models.acceptance, status: 'running', costUsd: null, startedAt: run.startedAt, endedAt: null });
-    this.own(f);
-    this.features.save(f);
-  }
-
-  private async onAcceptanceEnd(r: Run, f: Feature): Promise<void> {
-    const p = this.project(r.projectId);
-    const rec = f.stages.find((x) => x.runId === r.id);
-    if (rec) { rec.status = r.status; rec.costUsd = r.result?.costUsd ?? null; rec.endedAt = r.endedAt; }
-    const note = lastOf(textsOf(r.events), 'cohorte-acceptance', toAcceptance);
-    if (!note) {
-      this.features.phase(f, 'acceptance', null, 'the acceptance note could not be written — the ticket waits for acceptance without it');
-    } else {
-      this.setTicket(p, f.id, { status: 'acceptance', acceptance: { ...note, at: now() } });
-      this.features.phase(f, 'acceptance');
-    }
-    // The pipeline's own close-out: spec → merged, worktree teardown proposal, report buffer cleared.
+  /** Merged and journaled: the ticket and the feature are done, then the pipeline's own close-out — spec → merged,
+   *  worktree teardown proposal, report buffer cleared. */
+  private close(p: Project, f: Feature): void {
+    if (this.ticketOf(p, f.id)) this.setTicket(p, f.id, { status: 'done' });
+    this.features.phase(f, 'done');
     if (f.worktree && fs.existsSync(f.worktree)) {
       try {
         const run = this.runs.start({ ...mcp(f.worktree), projectId: p.id, cwd: f.worktree, command: `/cohorte-ship ${f.id}`, prompt: expandCommand(this.globalDir, 'cohorte-ship', f.id) + AUTOPILOT_NOTE(null),
@@ -1009,36 +978,6 @@ export class Flow {
         this.features.save(f);
       } catch { /* the reconcile is a convenience; doctor does the same */ }
     }
-  }
-
-  /** CP4 — the requester's answer on the delivery. `not-quite` opens a follow-up PO conversation, seeded and linked. */
-  acceptance(projectId: string, ticketId: string, body: { action?: unknown; text?: unknown }): { ticket: Ticket; run: Run | null } {
-    const p = this.project(projectId);
-    const tr = this.tracker(p);
-    const t = tr.get(ticketId);
-    if (!t) throw new FlowError('unknown ticket', 404);
-    if (t.status !== 'acceptance') throw new FlowError(`this ticket is not waiting for acceptance (it is ${t.status})`, 409);
-    if (this.features.get(p.id, ticketId)) this.claim(p.id, ticketId);
-    try { return this.acceptanceHeld(p, tr, t, ticketId, body); } finally { this.release(p.id, ticketId); }
-  }
-
-  private acceptanceHeld(p: Project, tr: Tracker, t: Ticket, ticketId: string, body: { action?: unknown; text?: unknown }): { ticket: Ticket; run: Run | null } {
-    const text = typeof body.text === 'string' ? body.text.trim().slice(0, 4000) : '';
-    let run: Run | null = null;
-    let next: Ticket;
-    if (body.action === 'accept' || body.action === 'not-quite') this.noteHuman(p, { id: ticketId }, body.action === 'accept' ? 'cp4-accept' : 'cp4-not-quite');
-    if (body.action === 'accept') {
-      next = tr.update(ticketId, { status: 'done', feedback: text ? [...t.feedback, `${now().slice(0, 10)} · accepted · ${text}`] : t.feedback }) as Ticket;
-    } else if (body.action === 'not-quite') {
-      if (!text) throw new FlowError('say what is not quite right');
-      next = tr.update(ticketId, { status: 'done', feedback: [...t.feedback, `${now().slice(0, 10)} · not quite · ${text}`] }) as Ticket;
-      run = this.startPO(p.id, { text: `Feedback on the delivered ticket "${t.title}" (${t.id}): ${text}`, requester: t.requester, parent: t.id });
-    } else throw new FlowError('action must be accept or not-quite');
-    void tr.move(next);
-    const f = this.features.get(p.id, ticketId);
-    if (f) this.features.phase(f, 'done');
-    this.changed(p.id);
-    return { ticket: next, run };
   }
 
   // -------------------------------------------------------------------------------------------------------------
@@ -1056,17 +995,15 @@ export class Flow {
   // Run hooks
 
   private async onEnd(r: Run): Promise<void> {
-    if (FOUNDING_ROLES.includes(r.meta.role)) { await this.founding.onEnd(r); return; }
     if (r.meta.role === 'po') { await this.onPOEnd(r); this.changed(r.projectId); return; }
     const id = r.meta.featureId;
     if (!id) return;
     const f = this.features.get(r.projectId, id);
     if (!f) return;
     if (r.meta.role === 'lead') await this.onLeadEnd(r, f);
-    else if (r.meta.role === 'acceptance') await this.onAcceptanceEnd(r, f);
     else if (r.meta.role === 'stage') {
       await this.onStageEnd(r, f);
-      if (r.meta.stage === 'learn' && f.phase === 'closing') this.startAcceptance(this.project(r.projectId), f);
+      if (r.meta.stage === 'learn' && f.phase === 'closing') this.close(this.project(r.projectId), f);
     }
     this.release(r.projectId, id);
     this.changed(r.projectId);
@@ -1190,14 +1127,8 @@ export class Flow {
       if (!fs.existsSync(p.root)) continue;
       const name = this.profileOf(p.root).name || path.basename(p.root);
       const base = { projectId: p.id, projectName: name };
-      const fd = this.founding.store.get(p.id);
-      if (fd && ['cp-vision', 'cp-foundation', 'cp-scaffold'].includes(fd.phase)) {
-        const what = fd.phase === 'cp-vision' ? 'the vision is ready to validate' : fd.phase === 'cp-foundation' ? 'the foundations plan is ready to approve' : fd.error || 'the skeleton needs you';
-        out.push({ ...base, kind: 'founding', ref: p.id, feature: null, title: `New project · ${fd.name}`, detail: what, at: fd.updatedAt });
-      }
       for (const t of this.tracker(p).list()) {
         if (t.status === 'validate') out.push({ ...base, kind: 'cp0', ref: t.id, feature: null, title: t.title, detail: `ticket to validate${t.requester ? ` · ${t.requester}` : ''}`, at: t.updated });
-        if (t.status === 'acceptance') out.push({ ...base, kind: 'cp4', ref: t.id, feature: null, title: t.title, detail: 'delivered — waiting for acceptance', at: t.updated });
       }
       for (const f of this.features.list(p.id)) {
         if (f.checkpoint) out.push({ ...base, kind: f.checkpoint.kind, ref: f.id, feature: f.id, title: f.title, detail: f.checkpoint.reason, at: f.checkpoint.openedAt });

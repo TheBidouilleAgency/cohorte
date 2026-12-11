@@ -25,11 +25,10 @@ const frontmatter = (text) => {
 // orchestration turn silently bills at the session model — Opus/Fable).
 // Interactive commands must stay unpinned (they inherit on purpose).
 const PINNED = ["cohorte-build", "cohorte-review", "cohorte-fix", "cohorte-ship",
-  "cohorte-audit", "cohorte-refactor", "cohorte-doctor", "cohorte-align-ds",
-  "cohorte-update-pipeline", "cohorte-fleet", "cohorte-verify", "cohorte-revert",
-  "cohorte-learn", "cohorte-acceptance", "cohorte-product-map", "cohorte-scaffold"];
+  "cohorte-audit", "cohorte-doctor", "cohorte-update-pipeline", "cohorte-fleet", "cohorte-verify",
+  "cohorte-learn", "cohorte-product-map"];
 const UNPINNED = ["cohorte-brainstorm", "cohorte-spec", "cohorte-init-pipeline", "cohorte-patch",
-  "cohorte-intake", "cohorte-retro", "cohorte-po", "cohorte-lead", "cohorte-vision", "cohorte-foundation"];
+  "cohorte-intake", "cohorte-retro", "cohorte-po", "cohorte-lead"];
 
 // Every command must carry the `cohorte-` prefix. This replaces the old RESERVED
 // blocklist, which chased collisions one name at a time and always lagged: a command
@@ -201,9 +200,8 @@ for (const path of [...allDocs, ...readdirSync(join(root, "core/workflows")).map
     fail("core/agents/cohorte-release.md", "must run ship-check.sh before committing and stop on a failure");
 }
 
-// ── /cohorte-verify and /cohorte-revert: the script owns processes and databases (3.1.0) ──
-// verify is the one phase that runs the app, and revert the one that runs a down migration. Both
-// are only safe because verify-run.sh owns the server lifecycle (process group, timeouts, stop on
+// ── /cohorte-verify: the script owns processes and databases (3.1.0) ──
+// verify is the one phase that runs the app. It is only safe because verify-run.sh owns the server lifecycle (process group, timeouts, stop on
 // every exit), the shared-DB refusal and the gate consult — a prompt that starts `pnpm dev &` itself
 // leaves a stray server whose port answers the NEXT verify's probe. Neither moves a kanban card
 // (no column for it), so neither is in KANBAN_STAGES; say so rather than drift into one.
@@ -214,8 +212,6 @@ for (const path of [...allDocs, ...readdirSync(join(root, "core/workflows")).map
   for (const [file, needles] of [
     ["core/commands/cohorte-verify.md", ["<core>/pipeline/scripts/verify-run.sh run", "--digest-base", "verify.json",
       "· runtime: <check>", "600000", "--confirmed", "<core>/pipeline/schema/verify.md", "No kanban move"]],
-    ["core/commands/cohorte-revert.md", ["--phase revert", "git revert --no-commit", "Never push to the default branch",
-      "never force-push", "## Rollback", "<core>/pipeline/schema/verify.md", "No kanban move", "Never guess"]],
   ]) {
     const flat = read(file).replace(/\s+/g, " ");
     for (const n of needles) if (!flat.includes(n)) fail(file, `lost \`${n}\``);
@@ -230,8 +226,7 @@ for (const path of [...allDocs, ...readdirSync(join(root, "core/workflows")).map
 }
 
 // ── the skills drive the company flow through the CLI verbs in a plain session (4.2) ──
-// In cohorte ui the dashboard files tickets, takes them and records each checkpoint; in a plain Claude Code
-// session the same commands do it through `cohorte <verb>` — or the ticket, the feature and the checkpoints
+// In a plain Claude Code session the commands drive the flow through `cohorte <verb>` — or the ticket, the feature and the checkpoints
 // never reach the flow's state. Every such call is ONE plain command: the gate and the permission rules read a
 // Bash call whole, and a `&&`/pipe/redirect/`$(…)` turns an allowed verb into an ask (or a refusal).
 {
@@ -241,15 +236,12 @@ for (const path of [...allDocs, ...readdirSync(join(root, "core/workflows")).map
     ["core/commands/cohorte-po.md", ["cohorte ticket create --status validate", "cohorte ticket list --json", "it refuses it from you"]],
     ["core/commands/cohorte-lead.md", ["cohorte ticket show $ARGUMENTS --json", "cohorte take $ARGUMENTS --no-lead", "cohorte checkpoint $ARGUMENTS approve --detach --note", "cohorte autopilot $ARGUMENTS --follow", "CP1 APPROVED"]],
     ["core/commands/cohorte-spec.md", ["cohorte ticket show <id> --json", "cohorte adopt <id>"]],
-    ["core/commands/cohorte-acceptance.md", ["cohorte accept $ARGUMENTS ok", "cohorte accept $ARGUMENTS not-quite", "refuses it from you"]],
-    ["core/commands/cohorte-vision.md", ["cohorte new-project --idea", "cohorte new-project --resume"]],
-    ["core/commands/cohorte-foundation.md", ["cohorte new-project --stack", "cohorte new-project --resume"]],
   ]) {
     const flat = read(file).replace(/\s+/g, " ");
     for (const n of needles) if (!flat.includes(n)) fail(file, `lost \`${n}\` — the plain-session path of the company flow`);
     if (/You normally run inside `cohorte ui`/.test(flat)) fail(file, "assumes it runs inside cohorte ui — say what to do in a plain session too");
-    // a person's decisions are never run by the skill: CP4, CP0, shipping — the CLI refuses them from a pipe anyway
-    if (/`cohorte (accept|ticket move) [^`]*--json`/.test(flat)) fail(file, "runs a person's decision itself (accept / ticket move) — give the person the command instead");
+    // a person's decisions are never run by the skill: CP0, shipping — the CLI refuses them from a pipe anyway
+    if (/`cohorte (ticket move) [^`]*--json`/.test(flat)) fail(file, "runs a person's decision itself (ticket move) — give the person the command instead");
   }
   for (const f of readdirSync(join(root, "core/commands")).filter((x) => x.endsWith(".md"))) {
     for (const m of read(`core/commands/${f}`).matchAll(/`(cohorte (\S+)[^`]*)`/g)) {
@@ -351,27 +343,6 @@ for (const rel of shipped) {
       fail(rel, "must cite <core>/pipeline/schema/project-kinds.md — it selects this step's kind-specific behaviour");
 }
 
-// ── refactor delivery: the `kind: refactor` spec, two writers ────────────────
-// /cohorte-refactor §4 and refactor.js both freeze the round as a spec /cohorte-review and
-// /cohorte-ship consume. Same skeleton in both: same DoD lines, the §9 heading ship's DoD gate
-// reads, and no §5 (there is no contract). The reviewer must know the kind, or it hunts for one.
-{
-  const md = read("core/commands/cohorte-refactor.md");
-  const js = read("core/workflows/refactor.js");
-  for (const [rel, t] of [["core/commands/cohorte-refactor.md", md], ["core/workflows/refactor.js", js]]) {
-    if (!t.includes("kind: refactor")) fail(rel, "must freeze the round as a `kind: refactor` spec");
-    if (rel.endsWith(".js") && !t.includes("## 9. Acceptance criteria / DoD"))
-      fail(rel, "the refactor spec must keep the `## 9. Acceptance criteria / DoD` heading /cohorte-ship reads");
-    if (!t.includes("/cohorte-review") || !t.includes("/cohorte-ship"))
-      fail(rel, "must route the refactor spec to /cohorte-review → /cohorte-ship");
-  }
-  const dodJs = [...js.matchAll(/['"]- \[ \] ([^'"]+)['"]/g)].map((m) => m[1]);
-  if (dodJs.length < 5) fail("core/workflows/refactor.js", "the refactor spec's DoD lines are missing");
-  if (/'## 5\./.test(js)) fail("core/workflows/refactor.js", "the refactor spec carries a §5 — it has no contract");
-  for (const rel of ["core/agents/cohorte-review.md", "core/commands/cohorte-review.md"])
-    if (!read(rel).includes("kind: refactor")) fail(rel, "does not handle a `kind: refactor` spec");
-}
-
 // ── init-pipeline router steps ──────────────────────────────────────────────
 const steps = join(root, "core/templates/steps/init-pipeline");
 if (!existsSync(steps) || readdirSync(steps).length === 0)
@@ -410,9 +381,7 @@ if (/usage ping|telemetry-send|consent/i.test(read(TELEMETRY_SCRUBBER)))
 // having opened neither the config nor PIPELINE.md, and a merged feature's card
 // stayed in "Ready to build". `kanban-move.sh auto` moved resolution into the
 // script; this keeps it there. Prose is not a call site — the literal invocation is.
-// (refactor moves its card from refactor.js since 4.3.0 — checked below)
 const KANBAN_STAGES = ["brainstorm", "spec", "build", "review", "fix", "ship", "patch", "intake"];
-if (!/kanban-move\.sh auto/.test(read("core/workflows/refactor.js"))) fail("core/workflows/refactor.js", "does not move the kanban card with `kanban-move.sh auto`");
 for (const c of KANBAN_STAGES) {
   const path = `core/commands/${PREFIX}${c}.md`;
   const text = read(path);
@@ -479,14 +448,10 @@ else for (const f of readdirSync(workflowsDir)) {
 // Workflow meta.names and command names share one mental namespace — both are the
 // "/cohorte-…" way a human asks for a phase. A meta.name that MATCHES a
 // core/commands/<name>.md is a declared variant pair (same phase, two execution paths —
-// review/audit/refactor, on purpose). A meta.name matching neither a command nor the
+// review/audit, on purpose). A meta.name matching neither a command nor the
 // deliberate command-less list below is a typo'd variant: the human asks for "the
 // review workflow", the lead resolves the name, and a mismatched name runs nothing.
-// cohorte-loop is command-less BY DECISION (SCHEMA.md §Workflows): when the Workflow
-// runtime is unavailable it must refuse explicitly, never degrade to a conversational
-// loop — so a core/commands/cohorte-loop.md appearing later is a regression, not an
-// addition, and the check below this one pins that too.
-const COMMANDLESS = ["cohorte-loop"];
+const COMMANDLESS = [];
 if (existsSync(workflowsDir)) for (const f of readdirSync(workflowsDir)) {
   if (!f.endsWith(".js")) continue;
   const path = `core/workflows/${f}`;
@@ -500,9 +465,7 @@ if (existsSync(workflowsDir)) for (const f of readdirSync(workflowsDir)) {
       `deliberate command-less list — a variant pair must share the name exactly, or the ` +
       `workflow-only decision must be recorded in COMMANDLESS`);
 }
-if (existsSync(join(root, "core/commands/cohorte-loop.md")))
-  fail("core/commands/cohorte-loop.md", "must not exist — /cohorte-loop is workflow-only " +
-    "(no conversational fallback, by decision; see core/workflows/loop.js header)");
+
 
 
 // A new workflow script must also be KNOWN to the things that check for it, or it
@@ -542,10 +505,10 @@ if (!/"test":\s*"node scripts\/test-all\.mjs"/.test(read("package.json")))
   fail("package.json", "npm test must be `node scripts/test-all.mjs` (the hermetic runner)");
 
 // ── one implementation, one rulebook (4.3.0, lot 7) ─────────────────────────
-// audit and refactor exist only as workflows: their commands launch them and must not regrow a
+// audit exists only as a workflow: its command launches it and must not regrow a
 // conversational copy. The review verdict rule has one statement, in the agent; the command and
 // review.js cite it and never restate it.
-for (const [cmd, wf] of [["cohorte-audit", "audit"], ["cohorte-refactor", "refactor"]]) {
+for (const [cmd, wf] of [["cohorte-audit", "audit"]]) {
   const t = read(`core/commands/${cmd}.md`);
   if (!t.includes(`workflow **\`${cmd}\`**`)) fail(`core/commands/${cmd}.md`, `must launch the \`${cmd}\` workflow (core/workflows/${wf}.js)`);
   if (!/Never (audit|refactor) conversationally/.test(t)) fail(`core/commands/${cmd}.md`, "must refuse to fall back to a conversational copy");

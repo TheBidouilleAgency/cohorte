@@ -6,7 +6,7 @@
 //   cohorte sync [project]    # wire one repo: gate hook, pointer, .gitignore (init/update run it)
 //   cohorte update            # refresh the machine-wide install (same as install, idempotent)
 //   cohorte uninstall         # remove exactly what install wrote
-//   cohorte ticket|take|lead|checkpoint|autopilot|merge|accept|adopt|new-project|take-over|watch
+//   cohorte ticket|take|lead|checkpoint|autopilot|merge|adopt|take-over|watch
 //                             # the company flow from a terminal (bin/flow.js)
 //
 // One mode since 3.0.0: the machine gets the commands and the generic core; everything that
@@ -34,8 +34,8 @@ Usage:
   cohorte sync      [project]     Wire one repo (run by /cohorte-init-pipeline and /cohorte-update-pipeline)
   cohorte uninstall [--purge]     Remove what install wrote (--purge also removes your config)
   cohorte uninstall --project [project]   Remove what sync wrote in one repo
-  cohorte doctor    [project] [--porcelain | --json | --panel]
-  cohorte specs     [project] [--porcelain | --json | --panel]
+  cohorte doctor    [project] [--porcelain | --json]
+  cohorte specs     [project] [--porcelain | --json]
   cohorte metrics   [project] [--days=N] [--since=ISO] [--runs] [--json]
   cohorte version
 
@@ -46,11 +46,8 @@ The company flow from a terminal
   cohorte lead <ticket> --note TEXT         reply to the lead
   cohorte checkpoint <ticket> approve|correct|continue|reframe|abandon [--note TEXT]
   cohorte autopilot <ticket>                build → review → fix → verify here; CP2/CP3 and questions asked here
-  cohorte merge <ticket>                    merge the PR → journal → acceptance note
-  cohorte accept <ticket> ok|not-quite [--note TEXT]
+  cohorte merge <ticket>                    merge the PR → journal → done
   cohorte adopt <spec-id>                   a spec written in a plain session joins the flow
-  cohorte new-project --idea "BRIEF" --name N | --stack --name N | --existing PATH | --resume
-                                            vision → foundations → skeleton → pipeline set-up
   cohorte take-over <ticket>                clear a stuck lease (typed at a terminal)
   cohorte autopilot <ticket> --pause|--cancel|--resume   stop at the stage's end | stop now | go on (CP2 continue)
   cohorte watch [--all] [--interval MS] [--once] --json   NDJSON: one line per change of a feature, stage,
@@ -74,7 +71,7 @@ Where things go:
   refuses to run if ~/.claude/settings.json is not valid JSON.
 
   doctor runs the same checks as /cohorte-doctor without a coding agent; exits 1 when any check
-  is bad (CI-friendly). --panel is deprecated (removed in 5.0): read --json.
+  is bad (CI-friendly).
   CLAUDE_CONFIG_DIR moves ${displayHome(path.join(os.homedir(), '.claude'))}; COHORTE_NO_VERSION_CHECK=1 skips the npm lookup.`);
   process.exit(code);
 }
@@ -105,11 +102,7 @@ const VERBS = ['install', 'update', 'sync', 'uninstall', 'metrics', 'specs', 'do
 
 for (const a of args) {
   if (!mode && VERBS.includes(a)) mode = a;
-  else if (a === '--porcelain' || a === '--panel') {
-    format = a.slice(2);
-    // the retired francois-plugin-cohorte extension was its only reader; stdout stays the same until 5.0
-    if (a === '--panel') process.stderr.write('cohorte: --panel is deprecated and removed in 5.0 — read --json (docs/reference/json.md)\n');
-  }
+  else if (a === '--porcelain') format = 'porcelain';
   else if (isMetricsFlag(a)) { if (a === '--json') format = 'json'; metricsFlags.push(a); }
   else if (a === 'version' || a === '--version' || a === '-v') { console.log(VERSION); process.exit(0); }
   else if (a === 'help' || a === '--help' || a === '-h') usage(0);
@@ -144,7 +137,6 @@ if (mode === 'specs' || mode === 'doctor') {
     const records = report.specRecords(project, scanSpecs);
     if (format === 'json') console.log(JSON.stringify(require('../lib/schemas.js').tag('specs', { project, specs: records }), null, 2));
     else if (format === 'porcelain') { if (records.length) console.log(report.specsPorcelain(records)); }
-    else if (format === 'panel') console.log(report.specsPanel(records));
     else console.log(report.specsHuman(records));
     process.exit(0);
   }
@@ -152,9 +144,8 @@ if (mode === 'specs' || mode === 'doctor') {
     const records = report.checkRecords(s);
     if (format === 'json') console.log(JSON.stringify(require('../lib/schemas.js').tag('doctor', s), null, 2));
     else if (format === 'porcelain') { if (records.length) console.log(report.doctorPorcelain(records)); }
-    else if (format === 'panel') console.log(report.doctorPanel(records));
     else console.log(report.doctorHuman(s, records));
-    process.exit(s.summary.bad > 0 && format !== 'panel' ? 1 : 0);
+    process.exit(s.summary.bad > 0 ? 1 : 0);
   }).catch((e) => {
     console.error(`error: ${e && e.message ? e.message : e}`);
     process.exit(1);
@@ -163,7 +154,6 @@ if (mode === 'specs' || mode === 'doctor') {
 }
 
 if (mode === 'metrics') {
-  if (format === 'panel') metricsFlags.push('--panel');
   const script = path.join(pkgRoot, 'scripts', 'metrics', 'collect.mjs');
   const r = spawnSync(process.execPath, [script, project, ...metricsFlags], { stdio: 'inherit' });
   process.exit(r.status == null ? 1 : r.status);

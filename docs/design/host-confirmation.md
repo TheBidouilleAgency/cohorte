@@ -10,7 +10,7 @@ A host interface — François (the developer's desktop app), later Plica — sh
 `cohorte watch --json` and the `--json` reads (4.3.0), and it can drive the steps an agent or a pipe may take
 (`take`, CP1 approve and CP2 continue relayed with `--note`, `autopilot --pause|--cancel|--resume`).
 
-It cannot make **a person's decisions**: CP0 (validate a ticket), CP3 approve (ship), merge, CP4 (accept), abandon,
+It cannot make **a person's decisions**: CP0 (validate a ticket), CP3 approve (ship), merge, abandon,
 a ticket straight to the backlog, take-over. Today those need a `yes` typed on a terminal (stdin a TTY) or a click
 in `cohorte ui`. A host would like a button.
 
@@ -70,7 +70,7 @@ dialog) and waits: the person confirms outside any app, the host only starts the
 
 - A token in an environment variable, a confirmation file, a "trusted caller" flag, `--yes`: any agent can produce
   them. The 4.2.0 `COHORTE_CONFIRM_TOKEN` was removed for exactly that.
-- Letting the decider answer CP0/CP3/merge/CP4: they are the person's by design.
+- Letting the decider answer CP0/CP3/merge: they are the person's by design.
 
 ## Recommendation
 

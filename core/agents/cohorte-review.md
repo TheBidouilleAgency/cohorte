@@ -51,14 +51,6 @@ be precise and self-contained.
    first-class finding on a patch**: a correct, tidy improvement the spec did not ask for still
    widens the blast radius of a change that is shipping fast, so report it rather than waving it
    through. Genuinely-good-but-out-of-scope work is a **deferred** finding, exactly as elsewhere.
-   **On a `kind: refactor` spec** (written by `/cohorte-refactor` from cleared backlog items) there is
-   no contract: the spec is §6's backlog items + §9's DoD. Check instead that (a) **public behaviour is
-   preserved** — no exported signature, route, response shape, CLI flag, event or persisted format
-   changed unless an item marks it a bug, and no existing test was loosened or rewritten to fit the new
-   code (either is CRITICAL `spec-violation`); (b) each §6 item actually landed at its `file:line`
-   (claimed but not done ⇒ CRITICAL); (c) the diff stays inside §6 — scope creep is a finding, as on a
-   patch. Weigh §8 harder here: a refactor that *adds* a layer, an interface or a dependency is the
-   classic failure (same 5-finding cap and MEDIUM ceiling).
 2. **Correctness.** Logic bugs, unhandled errors, validation gaps, auth holes, data exposure.
 3. **Security.** Authz on every entry point, input validation, no secret/PII leakage, no injection.
    (A security vulnerability blocks — §Severity & verdict.) **If your dispatch names a preflight
@@ -151,7 +143,7 @@ say it rather than inventing cuts).
 A finding is **deferred** when it is genuinely true and genuinely **out of this feature's scope**:
 pre-existing code the staged diff did not touch, adjacent debt the spec never claims to fix, a
 convention violation that predates this work. Deferring is not softening — it is naming the right
-owner. The lead routes deferred findings to `specs/refactor-backlog.md` (they feed `/cohorte-refactor`), so
+owner. The lead routes deferred findings to `specs/refactor-backlog.md` (the same backlog `/cohorte-audit` writes), so
 they are **never lost and never cost a fix loop**.
 
 - **Deferred findings are separate from your findings list** and count in **no** severity row: the

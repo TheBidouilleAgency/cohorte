@@ -96,8 +96,7 @@ design_files: [] # design page links — full URLs of the form https://claude.ai
 ## Rollback
 
 > Mandatory when `migrations: true` (`/cohorte-ship` refuses the spec while this holds only stubs);
-> otherwise optional. `/cohorte-revert` follows it, and its PR body carries it to whoever rolls back
-> production. Each line concrete — a command, a table, a flag.
+> otherwise optional. It is what whoever rolls back production follows. Each line concrete — a command, a table, a flag.
 
 - **Revert:** … <!-- what goes back: the merge commit, a feature flag to flip first, a config to restore -->
 - **Data:** … <!-- what is lost or irreversible: rows written since, a dropped column's values, backfills -->

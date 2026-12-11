@@ -25,7 +25,7 @@ A mixed monorepo resolves to the **first row it matches** (an app with a UI is `
 ships a CLI; web + mobile apps ⇒ `mobile`, whose checks include web's). Mobile comes first because
 every react-native app also depends on `react`. The kind also decides two init defaults: where the design row below says **no**, init
 sets `design.enabled: false` and every `uses_design: false`, and skips the design question; where
-RBAC is **no**, it defaults `rbac.enabled: false`. The build gate, `/cohorte-align-ds` and spec §8
+RBAC is **no**, it defaults `rbac.enabled: false`. The build gate and spec §8
 already key off those flags — nothing else reads the kind for design.
 
 | kind | design step | RBAC / mobile-first checks (review 5–6) |

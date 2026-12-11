@@ -5,7 +5,7 @@
 //   ticket create → take (worktree + lead → CP1) → checkpoint approve (freeze → build + decider → review → fix asks
 //   a security question: no terminal ⇒ parked at CP2, exit 3) → autopilot --interactive (CP2 continue, the question
 //   answered on stdin, the host refused meanwhile: 409) → CP3 (stdin closed ⇒ exit 2) → checkpoint approve (ship → PR)
-//   → merge → journal → acceptance note → accept ok
+//   → merge → journal → done
 //
 // After each verb the host is asked what it sees: a change made in the terminal is visible to it.
 //
@@ -214,7 +214,7 @@ try {
     check("the ticket waits in To validate · dev", (await call(`${P}/tickets/${T}`)).json.ticket.status === "checkpoint");
   }
 
-  console.log("CP3 approve → PR → merge → acceptance → accept");
+  console.log("CP3 approve → PR → merge → done");
   {
     const no = cli(["checkpoint", T, "approve", "--json"]);
     check("shipping (CP3 approve) from a pipe → refused, exit 5", no.code === 5 && /person's decision/.test(no.err), `${no.code} ${no.err}`);
@@ -223,14 +223,10 @@ try {
     check("the host shows the PR", (await call(`${P}/features/${T}`)).json.phase === "pr" && (await call(`${P}/tickets/${T}`)).json.ticket.pr === "#7");
     check("merge from a pipe → refused", cli(["merge", T]).code === 5);
     const m = term(["merge", T, "--json"], "yes\n");
-    check("merge → journal → acceptance note: exit 0, waiting on the business", m.code === 0 && m.json?.rest.waiting === "acceptance", `${m.code} ${m.err.slice(-400)}`);
-    check("the note is on the ticket", m.json?.ticket.status === "acceptance" && /export appointments as a CSV/.test(m.json.ticket.acceptance?.summary || ""), JSON.stringify(m.json?.ticket));
-    check("the learn and acceptance stages ran", ["learn", "acceptance"].every((x) => m.json?.feature.stages.some((st) => st.stage === x && st.status === "done")));
-    check("the host's inbox shows CP4", (await call("/api/inbox")).json.items.some((i) => i.kind === "cp4" && i.ref === T));
-    check("accept takes ok or not-quite", cli(["accept", T, "maybe"]).code === 1);
-    check("CP4 from a pipe (a skill, an agent) → refused", cli(["accept", T, "ok"]).code === 5);
-    const a = term(["accept", T, "ok", "--note", "works", "--json"], "yes\n");
-    check("accept ok → done", a.code === 0 && a.json?.ticket.status === "done" && a.json.ticket.feedback.some((x) => /accepted · works/.test(x)), a.err);
+    check("merge → journal → done: exit 0", m.code === 0 && m.json?.feature.phase === "done", `${m.code} ${JSON.stringify(m.json?.rest)} ${m.err.slice(-400)}`);
+    check("the ticket is done", m.json?.ticket.status === "done", JSON.stringify(m.json?.ticket?.status));
+    check("the learn stage ran", m.json?.feature.stages.some((st) => st.stage === "learn" && st.status === "done"));
+    check("accept is not a verb any more", cli(["accept", T, "ok"]).code !== 0);
     const ui4 = (await call(`${P}/features/${T}`)).json;
     check("the host shows the feature done", ui4.phase === "done", ui4.phase);
   }
@@ -404,21 +400,6 @@ try {
     sleeper.kill();
   }
 
-  console.log("new-project: the Founding chain from a terminal");
-  {
-    const noGlobal = join(home, "gitconfig-empty"); writeFileSync(noGlobal, "");
-    const e2 = { ...env, GIT_CONFIG_GLOBAL: noGlobal, GIT_CONFIG_NOSYSTEM: "1" };
-    for (const k of ["GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "EMAIL"]) delete e2[k];
-    const answers = ["reply Receptionists, for dentists", "approve", "github", "approve", "retry", ""].join("\n");
-    const n = term(["new-project", "--idea", "Patients call all day to book", "--name", "dentist", "--parent", home, "--based-on", proj, "--json", "--project", proj], answers, e2);
-    const res = n.json;
-    const nroot = join(home, "dentist");
-    check("idea → vision (a reply) → approve → foundations → identity (github) → approve → skeleton (retry) → set-up → done", n.code === 0 && res?.founding.phase === "done", `${n.code} ${n.out.slice(-1200)}`);
-    check("the PO's and the lead's words were printed, the checkpoints asked", /vision: Who books today/.test(n.out) && /■ cp-vision/.test(n.out) && /git identity/.test(n.out) && /■ cp-scaffold/.test(n.out), n.out.slice(-1500));
-    check("cohorte committed under the GitHub identity, in that repo only", spawnSync("git", ["-C", nroot, "log", "--format=%an <%ae>"], { env: e2, encoding: "utf8" }).stdout.trim().split("\n").every((x) => x === "Octo Cat <583231+octo@users.noreply.github.com>"));
-    const nt = spawnSync(process.execPath, [cliPath, "ticket", "list", "--project", nroot, "--json"], { env: e2, encoding: "utf8" });
-    check("the first version's tickets are in its backlog", nt.status === 0 && JSON.parse(nt.stdout).tickets.filter((x) => x.status === "backlog").length === 2, nt.stdout.slice(0, 300) + nt.stderr);
-  }
   console.log("watch, pause, cancel, resume");
   {
     const W = "third-export";
@@ -485,7 +466,7 @@ try {
   }
 
   console.log("json contract");
-  for (const n of ["ticket", "ticket-list", "ticket-show", "flow-step", "autopilot-status", "autopilot-control", "detached", "take-over", "acceptance", "new-project", "watch-event", "error"])
+  for (const n of ["ticket", "ticket-list", "ticket-show", "flow-step", "autopilot-status", "autopilot-control", "detached", "take-over", "watch-event", "error"])
     check(`a ${n} output was produced and checked against schemas/${n}.json`, seenSchemas.has(n), [...seenSchemas].join(","));
 } catch (e) {
   failures++;

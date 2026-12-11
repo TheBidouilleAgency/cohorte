@@ -61,8 +61,8 @@ function knownCommands() {
   // Fallback for a collector run outside the package (e.g. copied into a repo on its own).
   if (!names.size) {
     for (const n of ['cohorte-brainstorm', 'cohorte-spec', 'cohorte-build', 'cohorte-review',
-                     'cohorte-fix', 'cohorte-ship', 'cohorte-audit', 'cohorte-refactor',
-                     'cohorte-align-ds', 'cohorte-doctor', 'cohorte-patch', 'cohorte-intake',
+                     'cohorte-fix', 'cohorte-ship', 'cohorte-audit',
+                     'cohorte-doctor', 'cohorte-patch', 'cohorte-intake',
                      'cohorte-fleet', 'cohorte-retro',
                      'cohorte-init-pipeline', 'cohorte-update-pipeline']) names.add(n);
   }
@@ -491,22 +491,6 @@ function main(argv) {
     cost: rows.reduce((n, r) => n + r.cost.total, 0),
     agents: rows.reduce((n, r) => n + r.agents.total, 0),
   };
-
-  // The headline figures as a Francois extension `stat-row` payload — four tiles, no
-  // table. Deliberately ahead of the --json branch: --panel is a shape, not a filter,
-  // and passing both should never print two documents.
-  // See github.com/TheBidouilleAgency/francois-plugin-cohorte.
-  if (flag('panel')) {
-    const window = opt('days') ? `last ${opt('days')} days` : since ? 'since ' + new Date(since).toISOString().slice(0, 10) : 'all time';
-    const top = rows[0];
-    process.stdout.write(JSON.stringify({ tiles: [
-      { label: 'Cost', value: fmtUsd(totals.cost), sublabel: window },
-      { label: 'Runs', value: String(totals.runs), sublabel: `${totals.sessions} sessions` },
-      { label: 'Subagents', value: String(totals.agents) },
-      ...(top ? [{ label: 'Priciest', value: top.command, sublabel: fmtUsd(top.cost.total) }] : []),
-    ] }) + '\n');
-    return 0;
-  }
 
   if (flag('json')) {
     // the versioned contract (lib/schemas.js, schemas/metrics.json): bump with it

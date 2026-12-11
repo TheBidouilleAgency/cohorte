@@ -7,6 +7,19 @@ short, user-facing, most recent first. One `## <version> — <YYYY-MM-DD>` secti
 > They are history and are deliberately not rewritten — every command gained a `cohorte-` prefix
 > in 2.0.0.
 
+## 1.0.0 — unreleased (`@plica/cohorte`)
+
+A new start under a new package name: Cohorte is narrowed to two uses — a product owner writes tickets in plain
+language, a developer hands them to an orchestrator or drives one step by step — and the agents improve as the
+project ships. No compatibility with 4.x: projects are set up again. Plan: `docs/design/scope-1.0.md`.
+
+- **`cohorte ui` is gone** (the web dashboard, its HTTP server, Docker status, dev servers). The flow engine stays,
+  driven by the CLI; it moved to `engine/` (`npm run build:engine`).
+- **Removed commands:** `/cohorte-refactor`, `/cohorte-revert`, `/cohorte-align-ds`, `/cohorte-acceptance`,
+  `/cohorte-vision`, `/cohorte-foundation`, `/cohorte-scaffold`, the `/cohorte-loop` workflow, and the verbs
+  `cohorte accept` and `cohorte new-project`. A merged feature is done after its journal (no CP4); a feature runs
+  unattended with `cohorte autopilot`. `--panel` is removed: read `--json`.
+
 ## 4.3.0 — 2026-12-07
 
 **A steadier core.** No new feature in the company flow or the dashboard (frozen): this release makes the

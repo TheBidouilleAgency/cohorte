@@ -21,9 +21,9 @@ exact file it needs (`<core>/pipeline/schema/<file>.md`); this index is for find
 | `rendering.md` | adding/rendering/removing a surface agent (shared procedure) | init, `/cohorte-build` §1.5, reconcile, retro re-render |
 | `release-notes.md` | the per-feature release note (`release_notes.*`) | `/cohorte-ship` §2b |
 | `reconcile.md` | bringing a repo's generated files up to the current core | `/cohorte-update-pipeline` |
-| `workflows.md` | the Workflow scripts (audit / refactor: the only implementation; review: opt-in; loop) | running, checking or editing a workflow |
+| `workflows.md` | the Workflow scripts (audit: the only implementation; review: opt-in) | running, checking or editing a workflow |
 | `project-kinds.md` | `project.kind` presets: detection, per-kind DoD lines, review checks, design step | init 01–02; `/cohorte-spec` §9 defaults; the review agent's kind-specific checks |
-| `verify.md` | `/cohorte-verify` (runtime checks, `verify-run.sh`, `verify.json`), migrations + `## Rollback`, `/cohorte-revert` | running the app before ship; a spec with `migrations: true`; reverting a merged feature |
+| `verify.md` | `/cohorte-verify` (runtime checks, `verify-run.sh`, `verify.json`), migrations + `## Rollback` | running the app before ship; a spec with `migrations: true` |
 | `kanban.md` | the Obsidian board mirror: config, card format, `kanban-move.sh` | moving a card; linking or backfilling a board |
 
 The parsed machine block itself lives in `<state>/profile.json` (written by `<sync>`, committed): an

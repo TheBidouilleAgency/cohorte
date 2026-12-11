@@ -250,7 +250,7 @@ async function assertStopped(d, port, label) {
   check("the timed-out check's grandchild is gone", pid > 0 && !alive(pid));
 }
 
-// ── 8. migrations: up, down-then-up, failing down, revert phase ───────────────
+// ── 8. migrations: up, down-then-up, failing down ─────────────────────────────
 {
   console.log("migrations");
   let d = repo(); let port = await freePort();
@@ -269,15 +269,6 @@ async function assertStopped(d, port, label) {
   d = repo();
   r = run(d, ["run", "x", "--migrate", "node migrate.js up fail", "--db", "local", "--dev", "sh dev.sh 1", "--ready", "true"]);
   check("failing up ⇒ FAIL, app never started", r.status === 1 && status(verdict(d), "migrate") === "FAIL" && !existsSync(join(d, "server.pid")));
-
-  d = repo();
-  r = run(d, ["run", "x", "--phase", "revert", "--migrate-down", "node migrate.js down", "--db", "local"]);
-  check("revert phase runs the down migration only", r.status === 0 && readFileSync(join(d, "db.log"), "utf8") === "down\n"
-    && status(verdict(d, "revert"), "migrate-down") === "PASS", r.stdout + r.stderr);
-
-  d = repo();
-  r = run(d, ["run", "x", "--phase", "revert", "--migrate", "node migrate.js up", "--migrate-down", "node migrate.js down", "--db", "local"]);
-  check("revert phase with --migrate: up first, then down", r.status === 0 && readFileSync(join(d, "db.log"), "utf8") === "up\ndown\n", r.stdout + r.stderr);
 
   check("a migration flag without --db is a usage error", run(repo(), ["run", "x", "--migrate", "node migrate.js up"]).status === 2);
 }

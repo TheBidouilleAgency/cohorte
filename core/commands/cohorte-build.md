@@ -40,8 +40,6 @@ builds itself. Say which mode you ran in your last line.
   on `<default_branch>` run `git switch <prefix>$ARGUMENTS 2>/dev/null || git switch -c <prefix>$ARGUMENTS`
   (uncommitted work carries over). `<prefix>` = `vcs.patch_branch_prefix` (else `fix/`) for
   `kind: patch`, `vcs.feature_branch_prefix` otherwise. On some *other* branch ⇒ say which and ask.
-- **`kind: refactor` ⇒ stop.** `/cohorte-refactor` already built it; it has no contract to author
-  and no implementer to dispatch. Say so and route to `/cohorte-review $ARGUMENTS`.
 - **`kind: patch` in the front-matter ⇒ this is a bug fix** frozen by `/cohorte-patch`, and it is
   built by this command like any other spec, with two differences called out where they apply: §1.6
   judges it against its regression test instead of a contract, and §2 authors no contract unless §5
@@ -172,9 +170,8 @@ tool that `<contract.path>/$ARGUMENTS.<contract.ext>` exists — the stateless a
 build against otherwise — then run `<core>/pipeline/scripts/phase-clock.sh start $ARGUMENTS build`,
 alone: it records §4's wall-clock start under `specs/reports/` (one plain command, no approval prompt).
 
-**`--readiness-only` stops here** — print the readiness verdict + contract path and point at
-**`/cohorte-loop $ARGUMENTS`** (the loop workflow, `{feature: "$ARGUMENTS"}` — it builds, reviews and
-fixes on its own; the recommended next step) or a plain `/cohorte-build $ARGUMENTS`.
+**`--readiness-only` stops here** — print the readiness verdict + contract path and point at a plain
+`/cohorte-build $ARGUMENTS`, or, to let it build, review and fix on its own, `cohorte adopt $ARGUMENTS` then `cohorte autopilot $ARGUMENTS` in a terminal.
 
 ## 3. Dispatch one implementer per surface — IN PARALLEL
 
@@ -262,9 +259,8 @@ anything went wrong. Then write the machine-readable batch result to
 never sees your chat:
 `{"id":"$ARGUMENTS","phase":"build","ts":"<ISO>","surfaces":{"<key>":"ok|error|dead",…},"dead":["<key>",…]}`
 — this is the evidence `<core>/pipeline/schema/specialization.md` asks for before splitting a surface.
-Then tell the human the next step — **recommended: `/cohorte-loop $ARGUMENTS`**, which runs review →
-fix rounds unattended until nothing blocking is left (it reuses this build, it does not rebuild);
-or step by step, `/cohorte-review $ARGUMENTS` — and after either ends clean, `/cohorte-verify $ARGUMENTS`
+Then tell the human the next step — step by step, `/cohorte-review $ARGUMENTS`; or, to let the review →
+fix rounds run unattended until nothing blocking is left, `cohorte adopt $ARGUMENTS` then `cohorte autopilot $ARGUMENTS` in a terminal — and after either ends clean, `/cohorte-verify $ARGUMENTS`
 (when the profile has runtime commands — it runs the app and its migrations; until then exercise it
 by hand if it's worth it) —
 unless a surface is dead, in which case say so first and let them decide whether to re-run `/cohorte-build`

@@ -137,7 +137,7 @@ this feature's scope** — pre-existing code the diff never touched, adjacent de
 to fix. They sit in their own `## Deferred` section with an out-of-scope reason each, count in no
 severity row, move no verdict, and are never cross-checked. On **every** verdict the lead routes them
 into `specs/refactor-backlog.md` under the owning surface's `## <domain>` heading, tagged
-`deferred:<id>` — so `/cohorte-refactor <domain>` picks them up, and `/cohorte-review` feeds `/cohorte-audit`'s backlog for
+`deferred:<id>` — so `/cohorte-review` feeds `/cohorte-audit`'s backlog for
 free instead of dropping everything non-blocking. Never into `## Remediation`, which is what `/cohorte-fix`
 re-dispatches. What is *not* deferrable: anything the diff touched, any spec violation, any security
 issue on a path this feature adds or calls.
@@ -217,14 +217,6 @@ a fix that needs **new** contract surface area is a feature wearing a bug's clot
 `/cohorte-patch` sends it to `/cohorte-spec` rather than letting two surfaces invent a shape
 independently. Changing an *existing* contract entry is a legitimate §5 delta.
 
-## The way out of a refactor — `kind: refactor`
-
-`/cohorte-refactor` changes code with no spec behind it, and `/cohorte-ship` ships specs. So a
-refactor round that ends green freezes itself as one: `specs/refactor-<domains>-<date>.md`,
-`kind: refactor`, the cleared backlog items as scope, "public behaviour preserved" + "all tests
-green" as DoD, no contract. From there it is the normal tail — `/cohorte-review <id>` →
-`/cohorte-fix`* → `/cohorte-ship <id>` — with the reviewer swapping contract conformance for
-behaviour preservation, and the backlog's ticked lines pointing at the spec (`· refactor:<id>`).
 
 ## Not a web app — `project.kind`
 
@@ -243,7 +235,6 @@ artifacts `cohorte sync` gitignores ([Installers](/reference/installers)).
 | --- | --- | --- |
 | `specs/<id>.md` | `/cohorte-spec` (+ `/cohorte-fix` remediation, `/cohorte-review` DoD + freshness stamp) | everyone |
 | `specs/patch-<slug>.md` | `/cohorte-patch` (same later writers) | everyone — it *is* a spec, `kind: patch` |
-| `specs/refactor-<domains>-<date>.md` | `/cohorte-refactor` §4 (same later writers) | review → ship — a spec, `kind: refactor` |
 | `specs/design/<id>.md` | `/cohorte-spec` | design surfaces, design tools |
 | `<contract.path>/<id>.<ext>` | the lead (`/cohorte-build`, `/cohorte-fix`) | implementers (read-only), reviewers |
 | `specs/reports/<id>.md` | `/cohorte-review` (gitignored buffer) | `/cohorte-fix` after a `/clear` |
@@ -254,5 +245,5 @@ artifacts `cohorte sync` gitignores ([Installers](/reference/installers)).
 | `specs/reports/<id>.verify.json` | `verify-run.sh` (`/cohorte-verify`), every run | `/cohorte-ship`'s runtime gate; you |
 | `specs/reports/<id>.build.json` | `/cohorte-build` §4, every batch | you; an external driver (dead implementers) |
 | `<state>/pipeline-metrics.jsonl` | `/cohorte-build` `/cohorte-review` `/cohorte-fix` (gitignored) | surface-split decisions, `cohorte metrics` |
-| `specs/refactor-backlog.md` | `/cohorte-audit` + `/cohorte-review`'s deferred findings | `/cohorte-refactor` |
+| `specs/refactor-backlog.md` | `/cohorte-audit` + `/cohorte-review`'s deferred findings | you, to turn into tickets |
 | `specs/_decisions.md` | `/cohorte-spec` at freeze, `/cohorte-build` on a surface split | `/cohorte-brainstorm` `/cohorte-spec` `/cohorte-audit` only |

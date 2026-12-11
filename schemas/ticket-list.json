@@ -40,7 +40,6 @@
               "building",
               "checkpoint",
               "pr",
-              "acceptance",
               "done",
               "rejected"
             ]
@@ -212,7 +211,6 @@
             "pr",
             "merging",
             "closing",
-            "acceptance",
             "done",
             "abandoned",
             "failed"

@@ -64,7 +64,7 @@ not github ⇒ ask the human what happened to the PR):
     files included, `specs/` + `.claude/` and the release note excluded) equals `reviewed_digest`;
     otherwise the verdict is **stale**: `/cohorte-review $ARGUMENTS`.
   - **Readiness and preflight** — `specs/reports/$ARGUMENTS.readiness.json` is `READY` or
-    `RESERVATIONS` (not for `kind: refactor`), and `.claude/preflight.ok` carries this tree's digest.
+    `RESERVATIONS`, and `.claude/preflight.ok` carries this tree's digest.
   - **Migrations need a way back** — `<core>/pipeline/scripts/verify-run.sh rollback-check
     specs/$ARGUMENTS.md` (`migrations: true` with an empty `## Rollback` ⇒ back to `/cohorte-spec`).
   - **Runtime gate** (`<core>/pipeline/schema/verify.md` §Ship), only when configured:

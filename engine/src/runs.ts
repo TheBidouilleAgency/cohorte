@@ -25,7 +25,6 @@
 // A subagent's own messages carry `parent_tool_use_id` (the lead's Agent call): they are tagged `sub` and never
 // parsed as the lead's words (its HANDOFF / REVIEW REPORT is not the lead's ticket or plan).
 
-import path from 'path';
 import crypto from 'crypto';
 import readline from 'readline';
 import { spawn, type ChildProcess } from 'child_process';

@@ -146,8 +146,8 @@ commands:
   # migration commands — omit / leave "" if the project has no DB migrations
   migrate: "cd apps/api && node ace migration:run"
   make_migration: "cd apps/api && node ace make:migration"
-  # undo the last migration on the DEV db — /cohorte-verify checks down-then-up, /cohorte-revert
-  # runs it. A command in gate.deny is never run (e.g. migration:rollback below): move it to
+  # undo the last migration on the DEV db — /cohorte-verify checks down-then-up with it.
+  # A command in gate.deny is never run (e.g. migration:rollback below): move it to
   # gate.ask to let the pipeline verify rollbacks. "" ⇒ rollback is not verified.
   migrate_down: ""
   # runtime verification (/cohorte-verify, <core>/pipeline/schema/verify.md) — `dev` counts only
@@ -178,11 +178,10 @@ rbac:
 
 # ── design system (optional) ────────────────────────────────────────────────
 design:
-  enabled: <true | false>                     # false ⇒ /cohorte-align-ds + design gates are no-ops
+  enabled: <true | false>                     # false ⇒ design gates are no-ops
   provider: <claude-design | figma | none>
   design_system_project: <uuid-or-id>         # the UI-kit source of truth
   design_project: none                        # legacy fallback for bare-filename design_files only; keep `none` — new specs use full links that carry their own project, so nothing here goes stale on a DS rebuild
-  snapshot_dir: apps/web/design-reference     # committed DS snapshot for /cohorte-align-ds diff
   direction: design-to-code                   # NEVER push code→design for a curated DS
   ui_kit_path: apps/web/src/components/ui
   tokens_path: apps/web/src/index.css

@@ -133,13 +133,7 @@ try {
   const ls = run(["ticket", "list", "--json"], app).json;
   check("ticket list shows the feature of a ticket", ls?.tickets?.find((t) => t.id === T2)?.feature?.phase === "autopilot");
 
-  console.log("--panel (deprecated, removed in 5.0)");
-  {
-    const pn = run(["specs", app, "--panel"]);
-    check("--panel still answers on stdout until 5.0", pn.code === 0 && pn.json && Array.isArray(pn.json.rows), pn.out.slice(0, 200));
-    check("…and warns on stderr that it is deprecated", /--panel is deprecated and removed in 5\.0/.test(pn.err), pn.err);
-    check("--json never warns", !/deprecated/.test(run(["specs", app, "--json"]).err));
-  }
+
 
   console.log("errors under --json");
   const nf = run(["ticket", "show", "nope-999", "--json"], app);

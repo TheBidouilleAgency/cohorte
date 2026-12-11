@@ -1,5 +1,5 @@
 'use strict';
-// cohorte <ticket|take|lead|checkpoint|autopilot|merge|accept|adopt|new-project|take-over> — the company flow from a terminal.
+// cohorte <ticket|take|lead|checkpoint|autopilot|merge|adopt|take-over|watch> — the company flow from a terminal.
 //
 // Built on the flow engine (engine/dist/src/engine.js), on the files every process shares (a host such as François
 // reads the same state through these verbs). Every verb is one transition, then it DRIVES what that transition started — runs are child processes of this one, and a
@@ -9,10 +9,8 @@
 //   lead        a reply to the lead (framing, or after CP1/CP2 asked to re-frame) → its next turn
 //   checkpoint  CP1 approve → spec frozen → the autopilot runs to the next checkpoint; CP2/CP3 likewise
 //   autopilot   the advance loop headless: one line per stage; CP2/CP3 and handed-over questions asked here
-//   merge       gh pr merge → learn → the PO's acceptance note (CP4)
-//   accept      CP4: ok → done; not-quite → done + a follow-up PO conversation
+//   merge       gh pr merge → learn → done
 //   adopt       a spec written in a plain session (no feature record) joins the flow, at the phase its files say
-//   new-project vision → foundation → scaffold → pipeline set-up, with its checkpoints
 //   take-over   clears a stuck lease (a hung or vanished driver) — a person's decision, typed at a terminal
 //
 // Reads — `ticket list|show`, `autopilot <id> --status` — build a read-only engine: nothing is recovered, migrated or
@@ -25,7 +23,7 @@
 // parked at CP2, and the verb exits 3.
 //
 // Who may move the flow. An agent of a run cohorte started (COHORTE_RUN_ID in its env) may read, never move. The
-// person's own decisions — CP0, shipping at CP3, CP4, merging, abandoning, a ticket straight to the backlog, taking
+// person's own decisions — CP0, shipping at CP3, merging, abandoning, a ticket straight to the backlog, taking
 // over a lease — are typed at a terminal (stdin a TTY, a `yes`); nothing else can make them.
 // What a Claude Code session relays for the developer — CP1 approve, CP2 continue/correct, a reply to the lead —
 // may come from a pipe, with `--note "<their words>"`, recorded as relayed — outside a run only. A permission ask a run raises is
@@ -34,7 +32,7 @@
 // --detach runs the verb in a background process of its own (`--driven`: it holds the feature's lease, logs to
 // <data>/drives/<project>/<id>.log, waits for answers from `cohorte autopilot <id> --follow`, and
 // stops at the next checkpoint). Exit codes:
-//   0 nothing waits on the developer (PR open, acceptance with the business, done, detached) · 1 error
+//   0 nothing waits on the developer (PR open, done, detached) · 1 error
 //   2 a checkpoint or the lead waits on the developer · 3 a question was parked (CP2) · 4 another process drives it
 //   5 a person's decision asked of something that is not one (no terminal, or an agent of a cohorte run): refused
 
@@ -45,10 +43,10 @@ const { spawnSync } = require('child_process');
 const schemas = require('../lib/schemas.js');
 
 const EXIT = { ok: 0, error: 1, waiting: 2, parked: 3, elsewhere: 4, person: 5 };
-const VERBS = ['ticket', 'take', 'lead', 'checkpoint', 'autopilot', 'merge', 'accept', 'adopt', 'new-project', 'take-over', 'watch'];
+const VERBS = ['ticket', 'take', 'lead', 'checkpoint', 'autopilot', 'merge', 'adopt', 'take-over', 'watch'];
 /** The verbs that drive runs — the ones --detach can send to the background. */
 const DRIVING = ['take', 'lead', 'checkpoint', 'autopilot', 'merge', 'adopt'];
-const BOOL = new Set(['help', 'json', 'no-lead', 'no-interactive', 'detach', 'driven', 'follow', 'idea', 'stack', 'resume', 'pause', 'cancel', 'once', 'all']);
+const BOOL = new Set(['help', 'json', 'no-lead', 'no-interactive', 'detach', 'driven', 'follow', 'resume', 'pause', 'cancel', 'once', 'all']);
 /** A value when one follows (`ticket list --status backlog`), else a switch (`autopilot <id> --status`). */
 const OPTIONAL = new Set(['status']);
 const MULTI = new Set(['criteria', 'out-of-scope']);
@@ -94,14 +92,8 @@ function usage() {
   cohorte autopilot <ticket>                  run build → review → fix → verify here, ask CP2/CP3 and questions here
   cohorte autopilot <ticket> --follow         attach to a detached drive: its log, and its questions asked here
   cohorte autopilot <ticket> --status         where it stands, what it waits for, the drive's last lines
-  cohorte merge <ticket>                      merge the PR (gh) → journal → acceptance note (CP4)
-  cohorte accept <ticket> ok|not-quite [--note TEXT]   CP4
+  cohorte merge <ticket>                      merge the PR (gh) → journal → done
   cohorte adopt <spec-id>                     a spec from a plain session joins the flow (ticket linked or created)
-  cohorte new-project --idea "BRIEF" --name N [--parent DIR] [--requester NAME] [--based-on PATH]
-  cohorte new-project --stack --name N [--parent DIR] [--brief TEXT]
-  cohorte new-project --existing PATH         found a project: vision → foundations → skeleton → pipeline set-up
-  cohorte new-project --resume --project PATH [approve|reply|retry|continue|abandon] [--note TEXT]
-        [--identity github | --identity "Name <email>"]   the git identity cohorte commits with, in that repo only
 
   --project PATH       the project (default: the repo of the current folder; a worktree counts as its repo)
   --json               the result as JSON on stdout, tagged "schema": "cohorte.<name>/<major>" (progress goes to
@@ -118,7 +110,7 @@ function usage() {
                                               one NDJSON line per change — features, stages, checkpoints, tickets,
                                               what waits on a person — until stopped; writes nothing
 
-  A person's decisions — ticket move (CP0), ticket create to the backlog, CP3 approve (ship), abandon, accept (CP4),
+  A person's decisions — ticket move (CP0), ticket create to the backlog, CP3 approve (ship), abandon,
   merge, take-over — are confirmed at a terminal (type yes); a pipe or an agent cannot.
   CP1 approve, CP2 continue|correct and lead replies may be relayed from a pipe with --note "<the developer's words>".
   An agent of a cohorte run (COHORTE_RUN_ID set) may only read: ticket list|show, autopilot --status.
@@ -220,7 +212,7 @@ async function drive(ctx, id, { mode }) {
       seenDecisions.add(d.id);
       out.line(`  ${d.by === 'decider' ? 'decider' : 'you'}: ${d.question} → ${d.chosen}${d.source && d.source.kind !== 'none' ? ` (${d.source.kind}${d.source.ref ? ` ${d.source.ref}` : ''})` : ''}`);
     }
-    // the conversations (lead, acceptance note): their words are the point — streamed as they come
+    // the lead's conversation: its words are the point — streamed as they come
     for (const r of runs.runs.values()) {
       if (r.projectId !== p.id || r.meta.featureId !== id || r.meta.role === 'stage' || !r.child) continue;
       const total = r.dropped + r.events.length;
@@ -379,7 +371,6 @@ function ticketText(t, f) {
   const L = [`${t.id} — ${t.title}`, `  ${t.status} · ${t.type} · priority ${t.priority} · size ${t.size}${t.requester ? ` · ${t.requester}` : ''}${t.pr ? ` · PR ${t.pr}` : ''}`];
   if (t.need) L.push('', '  Need:', ...t.need.split('\n').map((x) => `    ${x}`));
   if (t.criteria.length) L.push('', '  Acceptance criteria:', ...t.criteria.map((c, i) => `    C${i + 1} ${c}`));
-  if (t.acceptance) L.push('', `  Acceptance note: ${t.acceptance.summary}`);
   if (f) {
     L.push('', `  Feature: ${f.phase}${f.checkpoint ? ` · ${f.checkpoint.kind.toUpperCase()}: ${f.checkpoint.reason}` : ''}${f.worktree ? ` · ${f.worktree}` : ''}`);
     if (f.driver) L.push(`  driven by ${f.driver.by} (pid ${f.driver.pid})`);
@@ -397,7 +388,6 @@ const NEXT = {
   lead: (id) => `cohorte lead ${id} --note "…"`,
   question: (id) => `cohorte autopilot ${id}   (in a terminal, to answer it)`,
   pr: (id) => `merge the PR, or: cohorte merge ${id}   (then cohorte autopilot ${id} picks the merge up)`,
-  acceptance: (id) => `the requester: cohorte accept ${id} ok|not-quite --note "…"`,
   framing: (id) => `once the developer approves the frozen spec: cohorte checkpoint ${id} approve --detach`,
   elsewhere: (id) => `cohorte autopilot ${id} --follow`,
 };
@@ -450,7 +440,6 @@ async function run(argv, globalDir) {
     if (!l || l.trim().toLowerCase() !== 'yes') throw new PersonError('not confirmed — nothing was done');
   };
   if (verb === 'watch' && o.all) return watch({ o, eng, out, projects: registry.load(globalDir), json });
-  if (verb === 'new-project') return newProject({ o, pos, eng, out, reader, interactive, tty, confirm, registry, tracker, globalDir });
   const root = repoOf(path.resolve(o.project || process.cwd()));
   // idempotent; refuses a repo without cohorte. A read does not register the project: it reads it as it is
   const p = readOnly ? (() => { const r = registry.resolve(globalDir, root); return r.registered ? r.project : flow.remember(r.project); })()
@@ -589,7 +578,6 @@ async function run(argv, globalDir) {
     }
   }
   if (verb === 'merge') { mustTicket(id); await confirm(`Merge the PR of ${id}`); confirmed = true; }
-  if (verb === 'accept') { mustTicket(id); if (!['ok', 'accept', 'not-quite'].includes(pos[0])) throw new UsageError('accept takes ok or not-quite'); await confirm(`CP4 — ${pos[0] === 'ok' || pos[0] === 'accept' ? 'accept' : 'not quite:'} "${id}"${o.note ? ` (${o.note})` : ''}`); confirmed = true; }
   if (verb === 'take-over') {
     mustTicket(id);
     const h = flow.leases.holder(p.id, id);
@@ -664,21 +652,6 @@ async function run(argv, globalDir) {
     flow.merge(p.id, id);
     out.line(`merging ${id}`);
     return settle(id, 'once');
-  }
-  if (verb === 'accept') {
-    mustTicket(id);
-    const a = pos.shift();
-    const action = a === 'ok' || a === 'accept' ? 'accept' : a === 'not-quite' ? 'not-quite' : null;
-    if (!action) throw new UsageError('accept takes ok or not-quite');
-    const r = flow.acceptance(p.id, id, { action, text: o.note });
-    if (r.run) { // the follow-up PO conversation: its first turn, here
-      while (r.run.status === 'running') await sleep(80);
-      await flow.idle(p.id, id); // its end hook files the tickets it proposed
-      for (const e of r.run.events) if (e.kind === 'text' && !e.sub) out.say('po', e.text);
-    }
-    out.result('acceptance', { ticket: flow.tracker(flow.project(p.id)).get(id), run: r.run ? eng.runs.view(r.run) : null },
-      `${id}: ${r.ticket.status}${r.run ? `\n  a follow-up conversation started with the PO (run ${r.run.id}) — continue it with /cohorte-po` : ''}`);
-    return finish(EXIT.ok);
   }
   throw new UsageError(`unknown verb: ${verb}`);
 }
@@ -863,99 +836,6 @@ async function watch({ o, eng, out, projects, json }) {
   process.on('SIGINT', bye); process.on('SIGTERM', bye);
   while (!stop) { await sleep(interval); if (!stop) tick(false); }
   return EXIT.ok;
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// New project — the FoundingFlow, its checkpoints asked here
-
-async function newProject({ o, pos, eng, out, reader, interactive, tty, confirm, registry, tracker, globalDir }) {
-  const { flow, runs } = eng;
-  const fd = flow.founding;
-  let projectId;
-  if (o.resume) {
-    const root = repoOf(path.resolve(o.project || process.cwd()));
-    projectId = registry.add(globalDir, root, { founding: true }).project.id;
-    if (!fd.store.get(projectId)) throw new Error(`${root} is not being founded — start with cohorte new-project --idea|--stack|--existing`);
-  } else {
-    const mode = o.existing ? 'existing' : o.stack ? 'stack' : o.idea ? 'idea' : null;
-    if (!mode) throw new UsageError('new-project takes --idea "BRIEF", --stack or --existing PATH (or --resume)');
-    const brief = typeof o.idea === 'string' ? o.idea : o.brief || (mode === 'idea' ? pos.join(' ') : '');
-    // --based-on: an existing project whose stack and conventions the lead starts from
-    const basedOn = o['based-on'] ? registry.add(globalDir, repoOf(path.resolve(o['based-on']))).project.id : null;
-    const r = await fd.create({ mode, name: o.name, parent: path.resolve(o.parent || process.cwd()), path: typeof o.existing === 'string' ? path.resolve(o.existing) : undefined, brief, requester: o.requester, basedOn });
-    projectId = r.project.id;
-    out.line(`founding ${r.project.root} (${mode})`);
-  }
-  if (o.identity) await setIdentity(fd, projectId, o.identity);
-  const action = o.resume ? pos.shift() : null;
-  if (action === 'abandon') await confirm('Abandon this new project');
-  else if (action === 'approve' && !tty && !(o.note && String(o.note).trim())) throw new UsageError('not typed at a terminal: --note "<their own words>" is required to approve — it is the person\'s validation, relayed');
-  // a relayed approval keeps the person's words, recorded as relayed on the founding (and given to the next step)
-  if (action) await fd.checkpoint(projectId, { action, text: o.note, relayed: action === 'approve' && !tty });
-
-  const cursors = new Map();
-  for (const r of runs.runs.values()) if (r.projectId === projectId) cursors.set(r.id, r.dropped + r.events.length);
-  const busy = () => flow.activeProject(projectId);
-  for (;;) {
-    for (const r of runs.runs.values()) {
-      if (r.projectId !== projectId || !r.child) continue;
-      const total = r.dropped + r.events.length;
-      const from = cursors.has(r.id) ? cursors.get(r.id) : r.dropped;
-      for (const e of r.events.slice(Math.max(0, from - r.dropped))) if (e.kind === 'text' && !e.sub) out.say(r.meta.role, e.text);
-      cursors.set(r.id, total);
-      for (const x of r.status === 'running' ? r.pending.values() : []) {
-        if (!interactive) { runs.stop(r); out.line(`? ${whatOf(x)} — no terminal to answer: stopped (cohorte new-project --resume in a terminal)`); break; }
-        const a = await asker(reader, out, true, flow, { id: projectId }).pending(r, x);
-        if (a === null) { runs.stop(r); break; }
-        runs.respond(r, x.requestId, a.behavior, a.answers, 'human');
-      }
-    }
-    if (busy()) { await sleep(100); continue; }
-    const v = fd.view(projectId);
-    const ph = v.phase;
-    if (ph === 'done' || ph === 'abandoned') {
-      const done = ph === 'done';
-      out.result('new-project', { founding: v }, done ? `\n✓ ${v.root} is a cohorte project${v.warning ? `\n  ! ${v.warning}` : ''}\n  next: cohorte ticket list --project ${v.root}` : '\nabandoned');
-      await tracker.settleMoves();
-      runs.flush();
-      return EXIT.ok;
-    }
-    const prompts = {
-      vision: ['reply', 'abandon'], foundation: ['reply', 'abandon'], setup: ['retry', 'reply', 'abandon'], scaffold: ['reply', 'abandon'],
-      'cp-vision': ['approve', 'reply', 'abandon'], 'cp-foundation': ['approve', 'reply', 'abandon'], 'cp-scaffold': ['retry', 'continue', 'reply', 'abandon'],
-    }[ph] || ['abandon'];
-    const lines = [`\n■ ${ph}${v.error ? ` · ${v.error}` : ''}`];
-    if (ph === 'cp-vision' && v.vision) lines.push(`  ${v.vision.pitch}`, ...v.tickets.map((t) => `    ticket: ${t.title}`));
-    if (ph === 'cp-foundation' && v.foundation) lines.push(`  ${v.foundation.summary}`, ...v.foundation.surfaces.map((s) => `    ${s.key}: ${s.stack} (${s.generate})`));
-    const needsId = ['cp-foundation', 'cp-scaffold'].includes(ph) && v.identity && v.identity.status !== 'ok';
-    if (needsId) lines.push(`  ! git identity: ${v.identity.reason} — cohorte commits here: set it first (github, or Name <email>)`);
-    if (!interactive) {
-      out.result('new-project', { founding: v, waiting: ph }, `${lines.join('\n')}\n  next: cohorte new-project --resume --project ${v.root} ${prompts[0]}${needsId ? ' --identity github' : ''}`);
-      runs.flush();
-      return EXIT.waiting;
-    }
-    if (needsId) {
-      out.prompt(`${lines.join('\n')}\n  identity [github | Name <email>]: `);
-      const l = await reader.next();
-      if (l === null) { runs.flush(); return EXIT.waiting; }
-      try { await setIdentity(fd, projectId, l.trim()); } catch (e) { out.line(`  ${e.message}`); }
-      continue;
-    }
-    out.prompt(`${lines.join('\n')}\n  ${prompts.join(' | ')} [text]: `);
-    const l = await reader.next();
-    if (l === null) { runs.flush(); return EXIT.waiting; }
-    const m = l.trim().match(/^(\S+)\s*([\s\S]*)$/);
-    if (!m || !prompts.includes(m[1])) { out.line(`  one of: ${prompts.join(', ')}`); continue; }
-    try { await fd.checkpoint(projectId, { action: m[1], text: m[2] }); } catch (e) { out.line(`  ${e.message}`); }
-  }
-}
-
-/** `github` (the signed-in gh account) or `Name <email>` — git config in that repository only. */
-async function setIdentity(fd, projectId, spec) {
-  if (spec === 'github') return fd.setIdentity(projectId, { source: 'github' });
-  const m = String(spec).match(/^(.+?)\s*<([^>]+)>$/);
-  if (!m) throw new UsageError('--identity is github or "Name <email>"');
-  return fd.setIdentity(projectId, { source: 'manual', name: m[1].trim(), email: m[2].trim() });
 }
 
 async function main(argv, globalDir) {

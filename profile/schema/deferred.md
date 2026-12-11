@@ -13,7 +13,7 @@ own out-of-scope reason.
   issue on a path this feature adds, calls or modifies.
 - `/cohorte-review` §3.5 routes them, **on every verdict**, into `specs/refactor-backlog.md` under the
   `## <domain>` heading of the owning surface, tagged `deferred:<feature_id>` — the same grouping
-  `/cohorte-audit` writes, so `/cohorte-refactor <domain>` picks them up with no extra plumbing. Never into the spec's
+  `/cohorte-audit` writes. Never into the spec's
   `## Remediation`, which is what `/cohorte-fix` re-dispatches.
 - `/cohorte-audit` (both paths) **rewrites only the sections of the domains it audited**, carrying their
   open `deferred:` items over, and leaves every other domain's section untouched — overwriting the

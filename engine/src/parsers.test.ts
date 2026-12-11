@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { parseShortstat, parseStatus } from './gitinfo';
-import { urlsIn } from './jobs';
 
 describe('parseStatus', () => {
   it('reads branch, upstream, ahead/behind and counts', () => {
@@ -13,9 +12,4 @@ describe('parseShortstat', () => {
   it('reads files and line counts', () => { expect(parseShortstat(' 3 files changed, 10 insertions(+), 2 deletions(-)')).toEqual({ files: 3, insertions: 10, deletions: 2 }); });
   it('handles a single file and only insertions', () => { expect(parseShortstat(' 1 file changed, 1 insertion(+)')).toEqual({ files: 1, insertions: 1, deletions: 0 }); });
   it('is zero for empty output', () => { expect(parseShortstat('')).toEqual({ files: 0, insertions: 0, deletions: 0 }); });
-});
-describe('urlsIn', () => {
-  it('finds local urls, strips colour codes, maps 0.0.0.0', () => {
-    expect(urlsIn(['  \u001b[32m➜\u001b[39m  Local:   http://localhost:5173/', 'listening on http://0.0.0.0:3333.', 'see https://example.com:443/x'])).toEqual(['http://localhost:5173/', 'http://localhost:3333']);
-  });
 });

@@ -17,7 +17,7 @@
 //   stamp        the spec front-matter carries reviewed_base and reviewed_digest
 //   freshness    feature-diff.sh --base <reviewed_base> --digest = reviewed_digest (the release note
 //                file of release_notes, written after the review, is left out of the recomputation)
-//   readiness    specs/reports/<id>.readiness.json: READY or RESERVATIONS (not for `kind: refactor`)
+//   readiness    specs/reports/<id>.readiness.json: READY or RESERVATIONS
 //   preflight    .claude/preflight.ok carries the content digest of this tree (the preflight ran green
 //                on exactly this code) — skipped when gate-config.json turns the preflight off
 //   rollback     verify-run.sh rollback-check: `migrations: true` needs a filled ## Rollback
@@ -171,8 +171,7 @@ if (!rBase || !rDigest) {
 }
 
 // ── readiness ────────────────────────────────────────────────────────────────
-if (fm.kind === 'refactor') add('readiness', 'skip', 'a refactor spec has no readiness gate');
-else {
+{
   const rd = readJson(path.join(top, 'specs', 'reports', `${id}.readiness.json`));
   if (rd === undefined) add('readiness', 'fail', `specs/reports/${id}.readiness.json is absent — the build's readiness gate never ran (/cohorte-build ${id})`);
   else if (!rd || !['READY', 'RESERVATIONS'].includes(rd.verdict)) add('readiness', 'fail', `readiness verdict ${JSON.stringify(rd && rd.verdict)} — /cohorte-spec ${id}`);

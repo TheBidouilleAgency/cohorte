@@ -1,5 +1,5 @@
-// What every agent run of the company flow (and of founding a project) shares: how a /cohorte-* command becomes a
-// prompt, the context block the dashboard appends, the MCP diet, the autopilot's rules.
+// What every agent run of the company flow shares: how a /cohorte-* command becomes a
+// prompt, the context block the flow appends, the MCP diet, the autopilot's rules.
 
 import fs from 'fs';
 import path from 'path';

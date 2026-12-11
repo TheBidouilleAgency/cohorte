@@ -20,17 +20,10 @@ model — their value is the conversation.
 | `/cohorte-fleet plan\|status\|sync` | sonnet | Several features in parallel: overlap matrix, merge order, one worktree each, post-merge rebase sweep. |
 | `/cohorte-verify <id>` | sonnet | Run the app: migrations (+ down-then-up), dev server + ready probe, smoke/e2e, screenshots; ticks only evidenced `· runtime` DoD items; `verify.json`. |
 | `/cohorte-ship <id>` | sonnet | `ship-check.sh` (verdict, freshness, readiness, preflight, runtime, DoD), human confirm, release agent, CI watch, `merged` reconcile, teardown. |
-| `/cohorte-revert <id>` | sonnet | Revert a merged feature as a branch + PR; its down migration only on a dev DB. Never pushes the default branch. |
 | `/cohorte-audit [target]` | sonnet | Mechanical gates + convention/TDD audit → prioritized backlog. |
-| `/cohorte-refactor <domain…>` | sonnet | Apply the backlog per domain via the surface implementers, TDD-first; freeze the round as a `kind: refactor` spec for review → ship. |
 | `/cohorte-learn <id> [merged\|abandoned]` | sonnet | Write the feature's journal entries (findings, red checks, corrections, contested decisions) as counted motifs. |
-| `/cohorte-acceptance <ticket>` | sonnet | The PO's acceptance note for a merged ticket, in the business's words (CP4). |
 | `/cohorte-product-map` | sonnet | Write `PRODUCT.md`: what the product does, in business language, from the code. |
-| `/cohorte-vision [idea]` | inherit | New project: the PO turns an idea into a vision and the first version's tickets. |
-| `/cohorte-foundation [brief]` | inherit | New project: the lead chooses the stack with the developer and posts the foundations plan. |
-| `/cohorte-scaffold` | sonnet | New project: generate the walking skeleton from the approved plan (official generators), check it, commit it. |
 | `/cohorte-retro [last <n> \| all]` | inherit | Turn the journal and repeated review findings into ratified §Conventions rules (with stable ids), re-render the agents. |
-| `/cohorte-align-ds` | sonnet | Align the code UI kit to the design system (design → code). |
 | `/cohorte-update-pipeline` | sonnet | `cohorte update`, `cohorte sync` this repo, reconcile its generated files. |
 | `/cohorte-doctor` | sonnet | Diagnose the whole installation; exact fix per failure. |
 
@@ -41,8 +34,7 @@ model — their value is the conversation.
 The flow verbs run these themselves — see [The company flow](/guide/company-flow). In a plain Claude Code
 session they drive the same state through the CLI verbs below: `/cohorte-po` files the tickets the
 requester confirms, `/cohorte-lead` takes the ticket and starts the autopilot on approval, `/cohorte-spec <ticket id>`
-adopts the spec it froze, `/cohorte-acceptance` gives the requester the command for their verdict, and
-`/cohorte-vision` and `/cohorte-foundation` relay `cohorte new-project`.
+adopts the spec it froze.
 
 - **`/cohorte-po [request]`** — a business conversation. Asks about need, value, frequency, scope; never
   code. Reads `PRODUCT.md` and the existing tickets to avoid duplicates. Each ticket it proposes is a
@@ -57,22 +49,6 @@ adopts the spec it froze, `/cohorte-acceptance` gives the requester the command 
   developer's approval freezes and runs `cohorte checkpoint <id> approve --detach`.
 - **`/cohorte-learn <id> [merged|abandoned]`** — the feature's journal: one entry per pattern worth
   counting, in `.claude/journal/<date>-<id>.md` of the main checkout, reusing existing motifs.
-- **`/cohorte-acceptance <ticket>`** — the acceptance note (` ```cohorte-acceptance ` block): what changed,
-  how to check it, what is not in this delivery. Read-only.
-- **`/cohorte-product-map`** — writes or updates `PRODUCT.md` (≤ ~200 lines, no paths or technology).
-
-Starting a project — `cohorte new-project` ([guide](/guide/company-flow#starting-a-new-project)):
-
-- **`/cohorte-vision [idea]`** — the PO for a product that does not exist yet: who it is for, the problem,
-  the first version, what waits. Posts a ` ```cohorte-vision ` block and the first version's
-  ` ```cohorte-ticket ` blocks. Read-only; never names a technology.
-- **`/cohorte-foundation [brief]`** — the lead for a project that does not exist yet: surfaces, stack,
-  generators, data, auth, checks — defaulting to what the developer's other projects use, or following
-  one of them (shape and conventions, never its code). Posts a ` ```cohorte-foundation ` block. Read-only.
-- **`/cohorte-scaffold`** — builds the walking skeleton the approved plan describes: each surface from its
-  official generator, one trivial path through all of them, tests/lint/build green, compose, CI, README;
-  commits it. Reports in a ` ```cohorte-scaffold ` block. No business feature, no push.
-
 ## The flow verbs (`cohorte …`)
 
 The company flow from the terminal — its files (`~/.claude/cohorte-ui/`, the project's
@@ -94,12 +70,9 @@ developer's words>"`. An agent of a cohorte run (`COHORTE_RUN_ID` set) may only 
 | `cohorte checkpoint <id> <action> [--note TEXT]` | CP1 `approve` `correct` `abandon` · CP2 `continue` `correct` `reframe` `abandon` · CP3 `approve` `correct` `abandon`; then follows what it started |
 | `cohorte autopilot <id>` | build → review → fix → verify in the terminal: a line per stage, the decider's decisions, CP2/CP3 and handed-over questions asked here |
 | `cohorte autopilot <id> --follow` / `--status` | attach to a detached drive (its log, its questions asked here) / where it stands |
-| `cohorte merge <id>` | `gh pr merge`, then the journal and the acceptance note (CP4) |
-| `cohorte accept <id> ok\|not-quite [--note TEXT]` | CP4; `not-quite` opens a follow-up PO conversation |
+| `cohorte merge <id>` | `gh pr merge`, then the journal; the feature is done |
 | `cohorte adopt <id>` | a frozen (or further) spec in a feature worktree, with no feature record, joins the flow at the phase its files say — CP2, CP3, PR — its ticket linked or created (one only in the main checkout is refused) |
 | `cohorte take-over <id>` | clear a stuck lease (a driver that hung, or a pid the OS reused); a feature left mid-run opens CP2 |
-| `cohorte new-project --idea "…" --name N [--parent DIR] [--based-on PATH]` · `--stack` · `--existing PATH` | the founding chain — vision, foundations, skeleton, pipeline set-up — with the dashboard's checkpoints and git identity check |
-| `cohorte new-project --resume --project PATH [approve\|reply\|retry\|continue\|abandon] [--note] [--identity github\|"Name <email>"]` | the next step of a founding |
 
 `--detach` (on `take`, `lead`, `checkpoint`, `autopilot`, `merge`, `adopt`) runs the verb in a background
 process that holds the feature until its next checkpoint and logs to `~/.claude/cohorte-ui/drives/`;
@@ -232,23 +205,6 @@ when the change ripples into clean surfaces). §2 maps open items to surfaces by
 re-dispatches **only those**, items verbatim in the dispatch. §3 ticks `- [x]` per handoff,
 collapses fully-fixed rounds to one line, metrics, routes to `/cohorte-review`.
 
-## `/cohorte-loop <id>` — workflow-only
-
-Not a command file: **the loop exists only as a workflow script** (`~/.claude/workflows/cohorte-loop.js`,
-Claude Code ≥ 2.1.154 with workflows enabled — ask *"run the loop workflow for `<id>`"*, args
-`{feature, maxRounds?}`). If the runtime is unavailable it refuses; there is deliberately no
-conversational fallback (a lead re-reasoning the fan-out every round at session prices is the
-cost the script exists to avoid). It runs build → review → [fix → review]* unattended for one
-feature: verifies `/cohorte-build`'s outputs as preconditions (frozen spec, fresh
-`readiness.json`, contract on disk), skips its build phase when a fresh `build.json` shows the
-work already landed, calls the review workflow each round, and exits on zero blocking findings
-(ship), identical blocking findings two rounds running (treading water), `maxRounds` (default
-5), an unreviewed surface, dead implementers, or a finding that would change the frozen
-contract (lead-only). State lives in `specs/reports/<id>.loop.json`; re-invoking resumes after a
-resumable stop (a crash, a dead surface, an unreviewed surface, maxRounds) — a terminal stop (ship,
-treading water) is not resumed.
-See the [workflows guide](../guide/workflows.md).
-
 ## `/cohorte-fleet plan|status|sync`
 
 The flight controller for parallel features — coordination only, never headless execution (each
@@ -295,17 +251,6 @@ conventional commits, plain push, PR via `gh` or
 compare URL + drafted body), kanban → Shipped with the PR number,
 CI watch, and — after the confirmed merge — the worktree teardown proposal.
 
-## `/cohorte-revert <id>`
-
-For a `merged` feature: finds the merge or squash commit from the spec's `pr:` / `branch:` via `gh`
-(a rebase-merge's range is the human's to name), reads `## Rollback` before the revert deletes the
-spec, branches off the default branch (`new-feature.sh revert-<id>` under isolation, else
-`revert/<id>`), runs the down step through `verify-run.sh run --phase revert` **while the migration
-files still exist** — dev DB only, same gate consult — then `git revert --no-commit`, keeps the spec
-as history, commits, and on your confirmation pushes the revert branch and opens a PR whose body
-carries `## Rollback` for whoever rolls back production. Never pushes or merges the default branch.
-No kanban move.
-
 ## `/cohorte-audit [target]`
 
 Since 4.3.0 a launcher: it runs the `cohorte-audit` workflow (`core/workflows/audit.js`, see
@@ -315,24 +260,6 @@ conventions + TDD coverage + over-engineering + design usage as the rulebook), a
 `specs/refactor-backlog.md` grouped by domain. Backlog items tagged `complexity` are the
 over-engineering cuts, ranked biggest first inside their domain — the cheapest wins in the file
 (deleting code needs no new tests), but never ahead of a security, correctness or `tdd` item.
-
-## `/cohorte-refactor <domain…>`
-
-Since 4.3.0 a launcher: it runs the `cohorte-refactor` workflow (`core/workflows/refactor.js`) for every
-requested domain, small ones included, and stops when the session has no Workflow runtime. The workflow reads the
-backlog, maps domains to surfaces (`shared` = the contract package, refactored first and alone). Dispatches implementers — tests pinned first, then refactor, public behavior
-preserved — in parallel when domains are independent, `shared` always alone and first.
-Verifies per domain (quiet gates + item-by-item `file:line` check — no `/cohorte-audit` re-run per
-round), loops until each dispatched domain is clean.
-
-Then it **delivers**: with the gates green and ≥ 1 item cleared, it freezes the round as one spec,
-`specs/refactor-<domains>-<date>.md` — `kind: refactor`, the cleared items as §6 scope, the still-open
-ones under §7, a DoD of "public behaviour preserved" + "all tests green", and **no contract
-section** — cuts `<feature_branch_prefix><id>` if you are on the default branch, and ticks each
-cleared backlog line `- [x] … · refactor:<id>`. Route: `/cohorte-review <id>` (the reviewer checks
-behaviour preservation, conventions and over-engineering instead of contract conformance) →
-`/cohorte-fix`* → `/cohorte-ship <id>`, unchanged. Never `/cohorte-build` or the loop workflow on it:
-both assume a contract.
 
 ## `/cohorte-retro [last <n> | all]`
 
@@ -346,11 +273,6 @@ re-render is one reviewers enforce and implementers never saw. One decisions-jou
 adopted rule. Patterns the rulebook already covers are reported as *enforcement gaps*, not
 re-proposed. The loop this closes: findings → rules → the next build never produces the finding
 — cheaper than any number of review rounds catching it.
-
-## `/cohorte-align-ds`
-
-Design → code alignment. No-ops with a clear message when `design.enabled` is false. See
-[Design system](/guide/design-system).
 
 ## `/cohorte-update-pipeline [path]`
 

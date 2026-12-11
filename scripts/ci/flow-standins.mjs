@@ -30,7 +30,7 @@ write(join(proj, ".claude", "profile.json"), JSON.stringify({ name: "app", ui_la
 writeFileSync(storePath, JSON.stringify({ projects: { [home]: { hasTrustDialogAccepted: true } } }));
 
 // The installed commands: stubs — the flow only needs them to exist, the fake only reads <command-name> and ARGS.
-for (const c of ["po", "lead", "build", "review", "fix", "verify", "ship", "learn", "acceptance", "product-map", "vision", "foundation", "scaffold", "init-pipeline"])
+for (const c of ["po", "lead", "build", "review", "fix", "verify", "ship", "learn", "product-map"])
   write(join(globalDir, "commands", `cohorte-${c}.md`), `---\ndescription: stub ${c}\n---\nSTUB ${c} ARGS=$ARGUMENTS END\n`);
 
 // ---- fake gh: one PR per branch, merged on `gh pr merge` ----
@@ -98,10 +98,6 @@ rl.on("line", (line) => {
   const cmd = (prompt.match(/<command-name>\\/(cohorte-[a-z-]+)<\\/command-name>/) || [])[1];
   const id = (prompt.match(/ARGS=(\\S+)/) || [])[1];
   if (opt("--resume")) {                           // a reply in an existing conversation
-    if (/for dentists/.test(prompt)) {
-      text("Here is the vision.\\n\`\`\`cohorte-vision\\n" + JSON.stringify({ name: "Dentist", pitch: "Online booking for dentists.", users: ["the receptionist"], problem: "Phone all day.", firstVersion: ["a patient books a slot"], later: ["payments"] }) + "\\n\`\`\`\\n\`\`\`cohorte-ticket\\n" + JSON.stringify({ ref: "book", title: "Book an appointment online", criteria: ["a patient books"], priority: "high", size: "M" }) + "\\n\`\`\`\\n\`\`\`cohorte-ticket\\n" + JSON.stringify({ ref: "remind", title: "SMS reminder", priority: "medium" }) + "\\n\`\`\`");
-      return done("vision");
-    }
     if (/CP1 APPROVED/.test(prompt)) { const p = fs.readdirSync(path.join(process.cwd(), "specs")).find((f) => !f.startsWith("_") && f.endsWith(".md")); const fid = p.slice(0, -3); spec(fid, "frozen"); text("Frozen."); return done("frozen"); }
     if (/two tickets/.test(prompt)) {
       text("Revised.\\n\`\`\`cohorte-ticket\\n" + JSON.stringify({ ref: "csv", title: "Export appointments as CSV", need: "Revised need", criteria: ["C one", "C two"], priority: "high", size: "S" }) + "\\n\`\`\`\\n\`\`\`cohorte-ticket\\n" + JSON.stringify({ ref: "pdf", title: "Export as PDF", need: "Later", priority: "low" }) + "\\n\`\`\`");
@@ -161,33 +157,6 @@ rl.on("line", (line) => {
     spec(id, "shipped"); text("PR opened"); return done("shipped", 0.1);
   }
   if (cmd === "cohorte-learn") { text("2 entries"); return done("learned"); }
-  if (cmd === "cohorte-acceptance") {
-    text("Here is your note.\\n\`\`\`cohorte-acceptance\\n" + JSON.stringify({ summary: "You can now export appointments as a CSV file.", changes: ["An Export button on the list"], howToTest: ["Open the list, click Export: a CSV downloads"], outOfScope: ["PDF export"] }) + "\\n\`\`\`");
-    return done("noted");
-  }
-  if (cmd === "cohorte-vision") { text("Who books today, and how?"); return done("asked"); }
-  if (cmd === "cohorte-foundation") {
-    const ok = /Installed on this machine/.test(prompt) && /START FROM THIS PROJECT/.test(prompt) && /SH-001/.test(prompt) && /THE VISION/.test(prompt) && /Book an appointment online/.test(prompt);
-    text("Proposal.\\n\`\`\`cohorte-foundation\\n" + JSON.stringify({ summary: "One web app.", surfaces: [{ key: "web", path: "web", stack: "React", generate: "npm create vite@latest web -- --template react-ts", packageManager: "npm", test: "npm test", lint: "npm run lint", build: "npm run build" }], data: "none", devCommand: "npm run dev", conventions: ["copy in French"], questions: ok ? [] : ["MISSING CONTEXT"] }) + "\\n\`\`\`");
-    return done("plan", 0.2);
-  }
-  if (cmd === "cohorte-scaffold") {
-    const at = path.join(${JSON.stringify(home)}, "scaffold-attempts");
-    const n = Number((() => { try { return fs.readFileSync(at, "utf8"); } catch { return "0"; } })()) + 1; fs.writeFileSync(at, String(n));
-    if (!/Bash\\(npm:\\*\\)/.test(opt("--allowedTools") || "") || /Bash\\(rm:/.test(opt("--allowedTools") || "")) { text("WRONG ALLOWED TOOLS " + opt("--allowedTools")); return done("x"); }
-    if (n === 1) { text("npm test failed.\\n\`\`\`cohorte-scaffold\\n" + JSON.stringify({ status: "failed", checks: [{ command: "npm test", ok: false, note: "1 failing" }], notes: "a test fails" }) + "\\n\`\`\`"); return done("failed"); }
-    W("web/package.json", "{}"); W("README.md", "# dentist\\n");
-    const g = (...a) => require("child_process").spawnSync("git", a, { cwd: process.cwd() });
-    g("add", "-A"); g("commit", "-qm", "chore: walking skeleton");
-    text("Skeleton ready.\\n\`\`\`cohorte-scaffold\\n" + JSON.stringify({ status: "ok", surfaces: [{ key: "web", path: "web", test: "npm test", ok: true }], devCommand: "npm run dev", checks: [{ command: "npm test", ok: true }] }) + "\\n\`\`\`");
-    return done("ok", 0.4);
-  }
-  if (cmd === "cohorte-init-pipeline") {
-    const name = path.basename(process.cwd());
-    W("PIPELINE.md", "# " + name + "\\n\\n\`\`\`yaml pipeline-profile\\nname: " + name + "\\nvcs:\\n  host: none\\n  remote: none\\n  default_branch: main\\n\`\`\`\\n");
-    W(".claude/pipeline.json", "{}"); W(".claude/profile.json", JSON.stringify({ name }));
-    text(/APPROVED its foundations/.test(prompt) ? "Pipeline ready, from the plan." : "Pipeline ready."); return done("set up", 0.3);
-  }
   if (cmd === "cohorte-product-map") { W("PRODUCT.md", "# app — what it does\\n"); text("mapped"); return done("mapped"); }
   text("unknown " + cmd); done("unknown");
 });

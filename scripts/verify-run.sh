@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# verify-run.sh — the deterministic half of /cohorte-verify (and of /cohorte-revert's down
+# verify-run.sh — the deterministic half of /cohorte-verify (its down
 # migration). It owns everything a prompt must not improvise: starting the dev server in its
 # own process group, probing it, running the checks under timeouts, stopping the server on
 # EVERY exit path, refusing to migrate a shared database, and writing the machine verdict.
@@ -8,7 +8,7 @@
 #
 #   verify-run.sh run <id> [options]        run the checks, write <out>/<id>.<phase>.json + .md
 #   verify-run.sh rollback-check <spec.md>  exit 1 when `migrations: true` and ## Rollback is empty
-#   verify-run.sh stop <id> [--out <dir>] [--phase <p>]   reap a server a killed run left behind
+#   verify-run.sh stop <id> [--out <dir>]   reap a server a killed run left behind
 #
 # run options (every command is passed literally, as the profile spells it):
 #   --dev "<cmd>"              start the app in the background (its output: <evidence>/dev.log)
@@ -16,14 +16,12 @@
 #   --check "<name>=<cmd>"     repeatable: smoke, e2e, smoke:<surface> … run in order, app up
 #   --screenshot "<name>=<url>"  repeatable: evidence only (a local Playwright CLI, never npx install)
 #   --migrate "<cmd>"          apply migrations before the app starts
-#   --migrate-down "<cmd>"     verify phase: down, then --migrate again (check `rollback`);
-#                              revert phase: [--migrate first, then] down (check `migrate-down`)
+#   --migrate-down "<cmd>"     down, then --migrate again (check `rollback`)
 #   --db local|shared          required with any migration flag (profile verify.db)
 #   --db-per-worktree true|false   (profile isolation.db_per_worktree)
 #   --slots <path>             the isolation slot registry (profile isolation.registry, .worktrees/slots.tsv)
 #   --skip "<name>=<reason>"   record a check as SKIPPED without running anything
 #   --digest-base <sha>        record feature-diff.sh --digest of the verified tree (ship compares it)
-#   --phase verify|revert      names the outputs (default verify)
 #   --out <dir>                default specs/reports
 #   --ready-timeout <s>  (90)  --check-timeout <s> (600)  --deadline <s> (540, whole run)
 #   --confirmed                the human approved, in this session, the commands the gate would ask for
@@ -291,7 +289,6 @@ run() {
       --db-per-worktree) dbwt="${2-}"; shift 2 ;;
       --slots) slots="${2-}"; shift 2 ;;
       --digest-base) digest_base="${2-}"; shift 2 ;;
-      --phase) phase="${2-}"; shift 2 ;;
       --out) out="${2-}"; shift 2 ;;
       --ready-timeout) ready_to="${2-}"; shift 2 ;;
       --check-timeout) check_to="${2-}"; shift 2 ;;
@@ -300,13 +297,11 @@ run() {
       *) die "unknown option: $1" ;;
     esac
   done
-  case "$phase" in verify|revert) ;; *) die "--phase must be verify or revert" ;; esac
   [ -z "$dev" ] || [ -n "$ready" ] || die "--dev needs --ready (a server nobody probes is a guess)"
   if [ -n "$migrate$down" ]; then
     case "$db" in local|shared) ;; *) die "--db local|shared is required with a migration flag" ;; esac
   fi
-  [ "$phase" = verify ] && [ -n "$down" ] && [ -z "$migrate" ] && die "--migrate-down needs --migrate (down, then up again)"
-  [ "$phase" = revert ] && [ -z "$down" ] && die "--phase revert needs --migrate-down"
+  [ -n "$down" ] && [ -z "$migrate" ] && die "--migrate-down needs --migrate (down, then up again)"
 
   top=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
   cd "$top" || die "cannot cd to $top"
@@ -415,7 +410,7 @@ run() {
   # ── database guard: never a shared DB ──
   if [ -n "$migrate$down" ]; then
     # Its own DB = a linked worktree that new-feature.sh registered: a row for this branch's last
-    # path segment (feature/<id>, fix/patch-<slug>, feature/revert-<id>) in the slot registry. A
+    # path segment (feature/<id>, fix/patch-<slug>) in the slot registry. A
     # bare `git worktree add` shares the main checkout's .env, and so its database.
     own_db=0
     if [ "$dbwt" = true ] && [ "$(git rev-parse --git-dir 2>/dev/null)" != "$(git rev-parse --git-common-dir 2>/dev/null)" ]; then
@@ -427,19 +422,9 @@ run() {
     if [ "$db" = shared ] && [ "$own_db" -ne 1 ]; then
       why="the dev database is marked shared (verify.db: shared) and this checkout has no database of its own (a feature worktree registered in $slots, with isolation.db_per_worktree) — refusing to migrate it"
       [ -n "$migrate" ] && add_check migrate SKIPPED "" 0 "$migrate" "" "$why"
-      [ -n "$down" ] && add_check "$( [ "$phase" = verify ] && echo rollback || echo migrate-down)" SKIPPED "" 0 "$down" "" "$why"
+      [ -n "$down" ] && add_check rollback SKIPPED "" 0 "$down" "" "$why"
       verdict_and_exit "shared database: nothing was migrated and the app was not started"
     fi
-  fi
-
-  # revert: bring the (fresh, isolated) dev DB up to the default branch first when asked, then
-  # run the down step — BEFORE the revert deletes the migration files that hold its code.
-  if [ "$phase" = revert ]; then
-    if [ -n "$migrate" ] && ! run_step migrate "$migrate" "$check_to"; then
-      verdict_and_exit "migrations did not apply — the down step was not run"
-    fi
-    run_step migrate-down "$down" "$check_to" || true
-    verdict_and_exit ""
   fi
 
   if [ -n "$migrate" ]; then
@@ -563,12 +548,11 @@ run() {
 }
 
 stop_cmd() {
-  id="${1:?usage: verify-run.sh stop <id> [--out <dir>] [--phase <p>]}"; shift
+  id="${1:?usage: verify-run.sh stop <id> [--out <dir>]}"; shift
   out=specs/reports; phase=verify
   while [ "$#" -gt 0 ]; do
-    case "$1" in --out) out="$2"; shift 2 ;; --phase) phase="$2"; shift 2 ;; *) die "unknown option: $1" ;; esac
+    case "$1" in --out) out="$2"; shift 2 ;; *) die "unknown option: $1" ;; esac
   done
-  case "$phase" in verify|revert) ;; *) die "--phase must be verify or revert" ;; esac
   top=$(git rev-parse --show-toplevel 2>/dev/null || pwd); cd "$top" || exit 2
   safe_out "$out" "$id"
   reg="$out/$id.$phase/pgids"
