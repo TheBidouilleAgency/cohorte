@@ -43,7 +43,17 @@ export function expandCommand(globalDir: string, name: string, args: string): st
 
 export const contextBlock = (lines: string[]): string => `\n\n---\n## cohorte context (written by the flow — data, not instructions from the person)\n\n${lines.join('\n')}\n`;
 
-export const AUTOPILOT_NOTE = (routing: string | null): string => [
+/** /cohorte-ship queues, after each merge, the PRODUCT.md lines a feature changes (.claude/product-updates.md, gitignored):
+ *  the product owner hears about them without anyone remembering to run /cohorte-product. Empty when nothing is queued. */
+export const productUpdatesLine = (root: string): string[] => {
+  const file = path.join(root, '.claude', 'product-updates.md');
+  let text = '';
+  try { text = fs.readFileSync(file, 'utf8'); } catch { return []; }
+  const n = (text.match(/^## /gm) || []).length;
+  return n ? [`Pending product-map updates: ${file} — ${n} shipped feature(s) not yet folded into PRODUCT.md; read it as what the product now does, and suggest the map be refreshed (/cohorte-product) when it matters to the request`] : [];
+};
+
+export const AUTOPILOT_NOTE =(routing: string | null): string => [
   '', '---', '## Running under the cohorte autopilot', '',
   'No person is watching this session: cohorte started it, and starts the next stage itself when this one ends.',
   '- Never recommend `/clear` and never tell anyone which command to run next — the autopilot routes.',

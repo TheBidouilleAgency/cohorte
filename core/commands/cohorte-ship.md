@@ -167,8 +167,25 @@ under the `shipped` heading — never re-read the whole board into context.
   `scripts/remove-feature.sh $ARGUMENTS` (add `--drop-db` to also drop the feature db; kept by
   default). It removes the worktree, deletes the merged branch, frees the slot. Never run it before
   the merge is confirmed, and only with the human's go-ahead (the gate will ask anyway).
-- **Clear the report buffer** once the merge is confirmed (never before — `/cohorte-fix` and a
-  re-review read it): in the main checkout, one Bash call —
+- **Write the journal** once the merge is confirmed, BEFORE clearing the report buffer (it is the journal's
+  source): run `/cohorte-journal $ARGUMENTS merged` (`<core>/pipeline/schema/learning.md`). It stops by
+  itself when the feature is already journaled — the autopilot journals before it starts this command.
+- **Propose the product and profile updates** — what shipped changes what the product does, and sometimes
+  how the repo is built; nobody should have to remember either:
+  - **Product** — draft, in business language (`PRODUCT.md`'s own register: no paths, no technology), the
+    lines this feature adds or changes in `PRODUCT.md` — read from the spec §1/§2 and its DoD.
+  - **Profile** — if the merged diff touched a manifest, a lockfile's dependency set, a workspace or CI
+    config, a Dockerfile/compose file, or added a top-level source folder, say which and that the technical
+    profile (stack, surfaces, commands) may be stale.
+  Append both to `<main>/.claude/product-updates.md` (`<main>` = the main checkout,
+  `$(dirname "$(git rev-parse --git-common-dir)")`; gitignored; create it with a `# Pending product and
+  profile updates` heading): one `## $ARGUMENTS — <title> (<date>)` section with the drafted lines and, when
+  relevant, a `- profile: <what changed> → /cohorte-update` line. It is a **proposal**: never edit
+  `PRODUCT.md` or `PIPELINE.md` from here. A person in this session ⇒ ask once (AskUserQuestion: **Update
+  now** runs `/cohorte-product`, which applies the queue with their review · **Later** leaves it queued, and
+  the product owner and the next `/cohorte-product` see it). Under the autopilot ⇒ only queue it.
+- **Clear the report buffer** once the merge is confirmed and the journal is written (never before —
+  `/cohorte-fix`, a re-review and `/cohorte-journal` read it): in the main checkout, one Bash call —
   `rm -f specs/reports/$ARGUMENTS.verify/* 2>/dev/null; rmdir specs/reports/$ARGUMENTS.verify 2>/dev/null; rm -f specs/reports/$ARGUMENTS.* specs/reports/$ARGUMENTS-brainstorm.md`
   (plain `rm -f` + `rmdir`, never `rm -rf`, which many profiles' gate denies).
   These are gitignored, derived files: the spec, its `## Remediation` history and the merged code keep

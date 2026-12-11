@@ -5,9 +5,25 @@ import { describe, expect, it } from 'vitest';
 import { blocksOf, proposalsOf, slug, stripBlocks, toPlan } from '../shared/blocks';
 import { headerCategory, parseVote, promptFor, refusal, reversibleDefault, tally, conventionsOf, type Vote } from './decider';
 import { nextStep, type Memory, type Signals } from './next';
+import { productUpdatesLine } from './agents';
 import { DEFAULTS, escalate, normalize } from './settings';
 import { Tracker, parse, serialize } from './tracker';
 import type { PipelineInfo, Ticket } from '../shared/api';
+
+describe('product updates queue', () => {
+  it('tells the product owner how many shipped features wait for the map, and nothing when none do', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pq-'));
+    try {
+      expect(productUpdatesLine(root)).toEqual([]);
+      fs.mkdirSync(path.join(root, '.claude'));
+      fs.writeFileSync(path.join(root, '.claude', 'product-updates.md'), '# Pending product and profile updates\n');
+      expect(productUpdatesLine(root)).toEqual([]);
+      fs.appendFileSync(path.join(root, '.claude', 'product-updates.md'), '\n## A-1 — Export (2026-12-01)\n- x\n\n## A-2 — Import (2026-12-02)\n- y\n');
+      const [line] = productUpdatesLine(root);
+      expect(line).toMatch(/^Pending product-map updates: .*product-updates\.md — 2 shipped feature/);
+    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+});
 
 describe('blocks', () => {
   const text = 'Here is the ticket.\n```cohorte-ticket\n{"ref":"csv","title":"Export CSV","criteria":["a","b"],"priority":"high"}\n```\nand a bad one\n```cohorte-ticket\n{nope}\n```';

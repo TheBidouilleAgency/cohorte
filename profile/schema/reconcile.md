@@ -5,6 +5,13 @@ core upgrade never requires re-running init — new pipeline features flow into 
 files automatically. It works because every generated artifact is a **deterministic function of
 (current template × the profile's data)**; nothing needs re-detecting or re-interviewing.
 
+0. **Profile drift — re-propose what the stack changed.** Read `<state>/product-updates.md` `- profile:`
+   lines (queued by `/cohorte-ship` after a merge that touched manifests, CI, containers or the source
+   layout), then compare the profile's `surfaces[]` (paths, `*_cmd`s) and `commands` to what the repo now
+   declares (the manifests' scripts, workspace members, top-level source folders, CI jobs). Each difference is a
+   **proposal**: list them all, then ask once (one question set) which to apply — never rewrite a value the human
+   did not confirm. Applied ones go through steps 1–3 below (a new surface through `rendering.md`). Then remove
+   the `- profile:` lines you handled from the queue. Nothing differs ⇒ say so in one line.
 1. **Profile top-up.** Diff `PIPELINE.md`'s machine block against the current
    `pipeline/PIPELINE.template.md`: every block/field the template has and the profile lacks is added
    with its documented default (e.g. `surfaces[].model: sonnet`, `retrieval.provider: serena`).

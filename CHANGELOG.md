@@ -56,6 +56,15 @@ project ships. No compatibility with 4.x: projects are set up again. Plan: `docs
 - **Ticket providers** (`tickets.provider` in the profile, asked by `/cohorte-setup`): the flow works on the local
   store, a provider mirrors it to the team's tracker. `cohorte ticket pull [--epic KEY]` / `cohorte ticket push <id>`;
   a remote provider is pushed on create and move. `markdown` (Obsidian / local notes) is the default.
+- **The pipeline learns from every ticket (COH-25, COH-26, COH-27).** `/cohorte-journal` runs at the end of every
+  ticket — the flow's learn stage, or `/cohorte-ship` once the merge is confirmed — and writes each finding, red
+  check and correction with a stable motif, at most once per feature. `/cohorte-learn` counts motifs with
+  `journal-count.sh` over the local journal and the new committed history `specs/_journal/` (so the count spans the
+  whole team): a motif across two features or one blocking entry is a candidate, a convention violated despite
+  existing is flagged ineffective; rules are ratified one by one with stable ids, rejected ones are recorded, and a
+  rule for an implementer lands in its surface stanza and re-rendered agent. After a merge, `/cohorte-ship` queues
+  the `PRODUCT.md` update and any technical-profile drift in `.claude/product-updates.md` — the product owner sees
+  it, `/cohorte-product` and `/cohorte-update`'s new reconcile step 0 propose it; nothing is rewritten unconfirmed.
 - **No migration code.** Nothing reads or converts a 1.x–4.x install any more (machine-wide 2.x core, vendored
   cores, 2.x gate registrations and agent names, `.cohorte/gate-config.json`, `--runtime`/`--global`, the
   `telemetry:` scrub, local→vault ticket migration). Set a project up again with `/cohorte-setup`.
