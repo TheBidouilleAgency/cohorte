@@ -61,7 +61,10 @@ export class RunStore {
       fs.renameSync(tmp, f);
       this.stamps.set(f, stamp(f));
       this.prune(path.dirname(f));
-    } catch { /* history is a convenience: never take a run down with it */ }
+    } catch (e) {
+      // A run is not stopped over its history, but nobody may think it is saved: once per run, on stderr.
+      if (!run.historyError) { run.historyError = String((e as Error)?.message || e); process.stderr.write(`cohorte: the run file ${f} could not be written (${run.historyError}) — other processes will not see this run's questions\n`); }
+    }
   }
 
   private prune(projectDir: string): void {

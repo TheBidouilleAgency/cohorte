@@ -12,6 +12,7 @@
 import fs from 'fs';
 import path from 'path';
 import { self } from './proc';
+import { StateWriteError } from './features';
 
 export type HumanKind = 'cp0-validate' | 'cp0-reject' | 'cp1-approve' | 'cp2-continue' | 'cp2-correct' | 'cp2-reframe' | 'cp3-approve' | 'cp3-correct'
   | 'merge' | 'adopt' | 'cp4-accept' | 'cp4-not-quite' | 'abandon' | 'answer' | 'take-over' | 'ticket-move' | 'ticket-backlog';
@@ -28,7 +29,10 @@ export class HumanLog {
     try {
       fs.mkdirSync(this.dir, { recursive: true });
       fs.appendFileSync(f, `${JSON.stringify({ at: new Date().toISOString(), pid: self.pid, ...e })}\n`);
-    } catch { /* the record stays on the feature; the next process to read it will flag it */ }
+    } catch (e) {
+      // Without its line here, the decision would read as forged to the next process (Flow.integrity): refuse it now.
+      throw new StateWriteError(`the decision log ${f} could not be written`, e);
+    }
   }
 
   entries(projectId: string, feature: string): HumanEntry[] {

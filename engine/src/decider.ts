@@ -99,7 +99,7 @@ export class Preferences {
     try {
       fs.mkdirSync(this.dir, { recursive: true });
       fs.appendFileSync(this.file(projectId), `${JSON.stringify({ at: new Date().toISOString(), ...p, question: clip(p.question, 500), answer: clip(p.answer, 300), note: p.note ? clip(p.note, 500) : undefined })}\n`);
-    } catch { /* a convenience */ }
+    } catch (e) { process.stderr.write(`cohorte: a preference could not be saved (${String((e as Error)?.message || e)}) — the decider will not learn from it\n`); }
   }
   list(projectId: string, limit = 60): Preference[] {
     try {
