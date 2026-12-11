@@ -63,3 +63,20 @@ export function dependencyOrder(tickets: Pick<Ticket, 'id' | 'dependsOn'>[]): st
   for (const t of tickets) if (!visit(t.id)) return null;
   return out;
 }
+
+/** The first dependency loop among `tickets`, as ids from a ticket back to itself (`a → b → a`); null when none. */
+export function dependencyLoop(tickets: Pick<Ticket, 'id' | 'dependsOn'>[]): string[] | null {
+  const ids = new Set(tickets.map((t) => t.id));
+  const deps = new Map(tickets.map((t) => [t.id, (t.dependsOn || []).filter((d) => ids.has(d))]));
+  const state = new Map<string, 'visiting' | 'done'>(); const stack: string[] = [];
+  const visit = (id: string): string[] | null => {
+    if (state.get(id) === 'done') return null;
+    if (state.get(id) === 'visiting') return [...stack.slice(stack.indexOf(id)), id];
+    state.set(id, 'visiting'); stack.push(id);
+    for (const d of deps.get(id) || []) { const loop = visit(d); if (loop) return loop; }
+    stack.pop(); state.set(id, 'done');
+    return null;
+  };
+  for (const t of tickets) { const loop = visit(t.id); if (loop) return loop; }
+  return null;
+}

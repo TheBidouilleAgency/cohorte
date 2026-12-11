@@ -164,6 +164,31 @@ take its ticket (`cohorte take <id> --no-lead` creates the worktree), move the s
 Exit codes: `0` nothing waits on you · `2` a checkpoint or the lead waits on you · `3` a question was
 parked · `4` another process drives the feature · `5` a person's decision, refused here · `1` an error.
 
+## A whole epic: `cohorte run`
+
+`cohorte run <epic>` (or `cohorte run <id> <id>…`) drives every ticket of an epic — the tickets whose `parent` is
+it — from take to merge:
+
+- **Order.** The tickets' `depends_on` gives the order; a loop is refused, named (`a → b → a`), before anything
+  starts.
+- **Parallel.** Independent tickets go side by side, at most `--parallel N` in flight (default 2): each is taken in
+  a background drive of its own (its worktree, the lead frames it), exactly as `cohorte take <id> --detach` would.
+- **Dependencies.** A ticket starts once what it depends on has **shipped** — its PR is open: the dependent builds
+  on a known plan without waiting for review. Merging follows the dependencies: a PR is offered to merge only once
+  everything it depends on is merged.
+- **Questions only when necessary.** The developer is asked, grouped across the tickets, only what waits on them:
+  the CP1 plans, CP2, CP3 (shipping), the questions the decider handed over, a reply to the lead, a merge. The rest
+  the decider settles and traces, as on a single ticket. A question only a terminal may answer (security,
+  irreversible, cost, a permission) is driven in the foreground of `cohorte run`, so it is asked right there.
+  With no terminal nothing is asked: the run starts what it can, waits for its drives to rest, and exits 2.
+- **Seeing it.** `cohorte run --status [--json]` (the plan, each ticket's state, what waits on you) and
+  `cohorte watch` (a `run` event per change); each ticket's drive logs under `drives/`, and
+  `cohorte autopilot <id> --follow` attaches to one. `--pause`, `--cancel`, `--resume` apply to every ticket.
+- **The tracker.** The flow moves each ticket's card as it goes (framing, building, pr, done); the run marks a
+  ticket resting at CP2/CP3 `checkpoint`, and pushes each change to the project's remote tracker when it has one.
+
+Stopping `cohorte run` (Ctrl-C) leaves its drives running; running it again picks the run up where it is.
+
 ## What stays a human's
 
 Merging (cohorte opens the PR; you merge on the host, or press **Merge** in the dashboard), every

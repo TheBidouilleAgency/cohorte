@@ -49,6 +49,7 @@ starting — but no read does.
 | `cohorte take`, `lead`, `checkpoint`, `autopilot`, `merge`, `adopt` `--json` — and `autopilot <id> --follow --json` | `cohorte.flow-step/1` |
 | any of the driving verbs with `--detach --json` | `cohorte.detached/1` |
 | `cohorte take-over <id> --json` | `cohorte.take-over/1` |
+| `cohorte run <epic\|id…> --json`, and `--status`, `--pause\|--cancel\|--resume` | `cohorte.run/1` |
 | `cohorte autopilot <id> --pause\|--cancel --json`, and `--resume` when it withdraws a pause | `cohorte.autopilot-control/1` |
 | any flow verb that fails, under `--json` | `cohorte.error/1` |
 
@@ -76,12 +77,13 @@ and prints one JSON line per change, flushed as it goes:
 
 | `type` | When | Fields |
 |---|---|---|
-| `hello` | first line: the whole state | `projects[]`, `features[]`, `tickets[]`, `waiting[]`, `interval` |
+| `hello` | first line: the whole state | `projects[]`, `features[]`, `tickets[]`, `waiting[]`, `runs[]`, `interval` |
 | `feature` | a feature appears, changes phase or stage, gets a PR | `feature` (`id`, `ticketId`, `title`, `phase`, `checkpoint`, `stage`, `pr`, `driver`), `previous` |
 | `checkpoint` | a checkpoint opens or closes | `feature` (its id), `state`: `opened` \| `closed`, `checkpoint` (`kind`, `reason`, `openedAt`) |
 | `stage` | a stage starts or ends | `feature`, `stage`, `runId`, `model`, `status`, `costUsd`, `previous` |
 | `ticket` | a ticket appears or changes status | `ticket` (`id`, `title`, `type`, `status`), `previous` |
 | `waiting` | something starts or stops waiting on a person (CP0–CP3, a question, a permission, a PR) | `state`: `added` \| `resolved`, `item` (`kind`, `ref`, `feature`, `title`, `detail`, `at`) |
+| `run` | a `cohorte run` starts, or one of its tickets changes state | `run` (`key`, `epic`, `state`, `running`, `order`, `tickets[]`: `id`, `state`, `phase`) |
 | `error` | a project could not be read this tick (the watch goes on) | `message` |
 
 Every line has `schema`, `type`, `at` and (but `hello`) `project` (`id`, `root`). `--project PATH` watches one
@@ -133,6 +135,15 @@ The schema files are the reference; in short:
 - **`cohorte.ticket-show/1`** — `ticket`, `feature`.
 - **`cohorte.autopilot-status/1`** — `ticket`, `feature`, `waiting[]` (`run`, `stage`, `requestId`, `kind`: `question`
   | `permission`, `what`, `questions`), `drive` (a detached drive: `pid`, `log`, `running`, `tail[]`) or null, `rest`.
+- **`cohorte.run/1`** — `run`: `key` (the epic id, or the ticket ids), `project`, `epic` or null, `order[]` (the
+  dependency order), `parallel`, `state` (`running` | `waiting` — only the developer can move it | `done` |
+  `stopped`), `running` and `pid` (a live orchestrator), `tickets[]` (`id`, `title`, `dependsOn`, `state`:
+  `waiting` for a dependency to ship · `ready` · `running` · `you` (rests on the developer) · `shipped` · `done` ·
+  `abandoned` · `failed`; `status` (the tracker's), `phase`, `checkpoint`, `pr`, `worktree`, `drive`, `waitingOn[]`,
+  `startedAt`, `startedTick`, `error`), `waiting[]` (`kind`: `cp1` `cp2` `cp3` `lead` `question` `merge` `lost`,
+  `ticket`, `reason`), `events[]`, `tracker` (`remote`: a remote provider took the statuses, `pushed`, `error`);
+  plus `exit` on a run, `action` and `applied[]` on `--pause|--cancel|--resume`. The file behind it is
+  `<data>/orchestrations/<project>/<key>.json` — read it through `--status`.
 - **`cohorte.specs/1`** — `project`, `specs[]` (`id`, `title`, `status`, `branch`, `file`, `tone`).
 - **`cohorte.doctor/1`** — `project`, `versions`, `profile`, `specs`, `checks[]` (`id`, `label`, `status`: `ok` | `warn`
   | `bad` | `skip`, `detail`, `fix`), `summary` (`ok`, `warn`, `bad`, `skip`).

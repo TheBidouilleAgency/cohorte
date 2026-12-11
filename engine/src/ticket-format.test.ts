@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dependencyOrder, ticketProblems } from '../shared/ticket-format';
+import { dependencyLoop, dependencyOrder, ticketProblems } from '../shared/ticket-format';
 import { parse, serialize } from './tracker';
 import type { Ticket } from '../shared/api';
 
@@ -29,5 +29,9 @@ describe('the canonical ticket format', () => {
     expect(parse(serialize(t), 'x')).toEqual(t);
     const e: Ticket = { ...t, id: 'billing', type: 'epic', parent: null, criteria: [], dependsOn: [] };
     expect(parse(serialize(e), 'x')).toEqual(e);
+  });
+  it('names a dependency loop, from a ticket back to itself', () => {
+    expect(dependencyLoop([{ id: 'a', dependsOn: [] }, { id: 'b', dependsOn: ['a'] }])).toBeNull();
+    expect(dependencyLoop([{ id: 'a', dependsOn: ['c'] }, { id: 'b', dependsOn: ['a'] }, { id: 'c', dependsOn: ['b'] }])).toEqual(['a', 'c', 'b', 'a']);
   });
 });

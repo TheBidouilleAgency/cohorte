@@ -1,0 +1,362 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/plica-app/cohorte/blob/main/schemas/run.json",
+  "title": "cohorte run <epic|ticket…> --json (and --status, --pause|--cancel|--resume) — the orchestrator's plan and progress",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "cohorte.run/1"
+    },
+    "run": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "project": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "root": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "root"
+          ]
+        },
+        "epic": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "title"
+          ]
+        },
+        "order": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "parallel": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startedAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        },
+        "pid": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "running": {
+          "type": "boolean"
+        },
+        "state": {
+          "enum": [
+            "running",
+            "waiting",
+            "done",
+            "stopped"
+          ]
+        },
+        "counts": {
+          "type": "object"
+        },
+        "tickets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "dependsOn": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "state": {
+                "enum": [
+                  "waiting",
+                  "ready",
+                  "running",
+                  "you",
+                  "shipped",
+                  "done",
+                  "abandoned",
+                  "failed"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "discussion",
+                  "validate",
+                  "backlog",
+                  "framing",
+                  "building",
+                  "checkpoint",
+                  "pr",
+                  "done",
+                  "rejected",
+                  null
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "provisioning",
+                  "framing",
+                  "cp1",
+                  "freezing",
+                  "autopilot",
+                  "cp2",
+                  "cp3",
+                  "shipping",
+                  "pr",
+                  "merging",
+                  "closing",
+                  "done",
+                  "abandoned",
+                  "failed",
+                  null
+                ]
+              },
+              "checkpoint": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "cp1",
+                      "cp2",
+                      "cp3"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "answerAt": {
+                    "enum": [
+                      "terminal"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "reason"
+                ]
+              },
+              "pr": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "worktree": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "drive": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "pid": {
+                    "type": "integer"
+                  },
+                  "running": {
+                    "type": "boolean"
+                  },
+                  "log": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "pid",
+                  "running"
+                ]
+              },
+              "startedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "startedTick": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "waitingOn": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "error": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "dependsOn",
+              "state",
+              "status",
+              "phase",
+              "checkpoint",
+              "waitingOn"
+            ]
+          }
+        },
+        "waiting": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "ticket": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "answerAt": {
+                "enum": [
+                  "terminal"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "ticket",
+              "reason"
+            ]
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "ticket": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "what": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "ticket",
+              "what"
+            ]
+          }
+        },
+        "tracker": {
+          "type": "object",
+          "properties": {
+            "remote": {
+              "type": "boolean"
+            },
+            "pushed": {
+              "type": "object"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "remote"
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "project",
+        "epic",
+        "order",
+        "parallel",
+        "state",
+        "tickets",
+        "waiting",
+        "events",
+        "tracker"
+      ]
+    },
+    "exit": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 130
+    },
+    "action": {
+      "enum": [
+        "pause",
+        "cancel",
+        "resume"
+      ]
+    },
+    "applied": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "state"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "run"
+  ]
+}
