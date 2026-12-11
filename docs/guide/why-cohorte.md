@@ -121,10 +121,10 @@ anything from Cohorte. `cohorte uninstall --project` removes the gate wiring, an
 
 ## When you should *not* use it
 
-- **A one-file change.** The overhead is real. `/cohorte-patch` exists as the cheap door for a bug
+- **A one-file change.** The overhead is real. `/cohorte-spec` (bug) exists as the cheap door for a bug
   fix — no brainstorm, no contract — and even that is more ceremony than editing the file yourself.
 - **Exploration.** When you don't yet know what you're building, a frozen spec is the wrong tool.
-  Explore conversationally, then `/cohorte-brainstorm` when there's something to pressure-test.
+  Explore conversationally, then `/cohorte-ticket` when there's something to pressure-test.
 - **A codebase with no seams.** The pipeline's central promise is disjoint surfaces. If everything
   lives in one tree that everything else imports, there is nothing to parallelise —
   `/cohorte-audit` will tell you so honestly before you commit to it.

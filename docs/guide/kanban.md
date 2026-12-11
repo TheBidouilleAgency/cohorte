@@ -41,13 +41,13 @@ A card is a list item under a `## <column>` heading:
 
 The `#<feature_id>` tag is the **join key** between the card and `specs/<feature_id>.md` — it's
 how every stage finds *its* card. Free-text sub-bullets under an **Ideas** card are seed context
-`/cohorte-brainstorm` picks up.
+for `/cohorte-ticket`.
 
 A `[<kind>]` prefix in the title is a **human convention, not a mechanism** — nothing parses it, and
 you can use whatever set fits your board (`[chore]`, `[premium]`, `[base]`…). Cohorte only writes
-one itself: `/cohorte-patch` titles its cards `[patch] <title>`, and reads the prefix back when it
+one itself: `/cohorte-spec` (bug) titles its cards `[patch] <title>`, and reads the prefix back when it
 offers the **Ideas** column, listing `[patch]` cards first. So a bug you drop in Ideas as
-`- [ ] [patch] 500 on empty cart` is what `/cohorte-patch` picks up with no argument. Once shipped, `/cohorte-ship` appends the PR number — which `cohorte specs` reports
+`- [ ] [patch] 500 on empty cart` is what `/cohorte-spec` (bug) picks up with no argument. Once shipped, `/cohorte-ship` appends the PR number — which `cohorte specs` reports
 as a clickable link with live open/merged/closed status.
 
 ## Stage → column
@@ -55,10 +55,9 @@ as a clickable link with live open/merged/closed status.
 | Pipeline moment | Column |
 | --- | --- |
 | human drops a raw idea | `ideas` |
-| `/cohorte-brainstorm` picks it up | `brainstorm` |
 | `/cohorte-spec` opens (draft) | `spec` |
 | `/cohorte-spec` freezes | `ready` |
-| `/cohorte-patch` triages, then freezes | `spec` → `ready` |
+| `/cohorte-spec` (bug) triages, then freezes | `spec` → `ready` |
 | `/cohorte-build` | `building` |
 | `/cohorte-review` | `review` |
 | `/cohorte-fix` | `fix` |

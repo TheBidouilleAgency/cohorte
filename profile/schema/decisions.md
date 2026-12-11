@@ -13,7 +13,7 @@ project has *decided*. Without somewhere for those, every `/cohorte-spec` re-dis
 - **Written by** `/cohorte-spec` at freeze (the decisions that outlive the feature — typically 0–3 lines, and
   zero is a normal outcome), `/cohorte-build` §1.5 when it adds or splits a surface, and
   `/cohorte-learn` §4 when the human ratifies a convention rule (one line per adopted rule).
-- **Read by the deciding stages only** — `/cohorte-brainstorm` (so the panel argues about the idea, not about
+- **Read by the deciding stages only** — `/cohorte-ticket` (so the panel argues about the idea, not about
   settled ground), `/cohorte-spec` (so a new spec does not silently un-decide something), `/cohorte-audit` (standing
   decisions are part of the rulebook it audits against).
 - **Never read by implementers or reviewers.** They work from the frozen contract, which already tells

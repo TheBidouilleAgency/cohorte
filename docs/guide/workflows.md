@@ -64,7 +64,7 @@ severity-ordered backlog written to `specs/refactor-backlog.md`, grouped by doma
 
 ## Why not workflow-ize everything?
 
-`/cohorte-setup`, `/cohorte-brainstorm`, and `/cohorte-spec` are interviews — their value *is* the back-and-forth,
+`/cohorte-setup`, `/cohorte-ticket`, and `/cohorte-spec` are interviews — their value *is* the back-and-forth,
 and a workflow cannot ask. `/cohorte-build` is already a single parallel dispatch; `/cohorte-ship` is the human
 gate. A script would add nothing to those. The two scripts cover exactly the phases where
 deterministic fan-out and cross-checking pay; running a feature unattended is the autopilot's job.

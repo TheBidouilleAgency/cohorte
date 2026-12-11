@@ -6,28 +6,22 @@ enabled, the middle of this loop — build → review → fix → review — can
 the [loop workflow](/guide/workflows); the conversational path below is the default everywhere.)
 
 ```
-/cohorte-brainstorm → /cohorte-spec → /cohorte-build → /cohorte-review → (/cohorte-fix → /cohorte-review)* → /cohorte-verify → /cohorte-ship
+/cohorte-ticket → /cohorte-spec → /cohorte-build → /cohorte-review → (/cohorte-fix → /cohorte-review)* → /cohorte-verify → /cohorte-ship
      ↑ human      ↑ human                                                                                     ↑ human
 ```
 
 Between every two commands: **`/clear`**. Every handoff is on disk; clearing sheds the lead's
 accumulated history, which is re-sent at input price on every turn it survives.
 
-## 1. `/cohorte-brainstorm` — pressure-test the idea
+## 1. `/cohorte-ticket` — pressure-test the idea, file the tickets
 
-An interactive roundtable in the main thread. The panel comes from `PIPELINE.md` §Personas (PM,
-skeptical senior engineer, UX designer, security… one voice per RBAC role when `rbac.enabled`),
-each with a job *and* a personality. They disagree with each other and with you — the point is to
-surface tensions, scope cuts, risks, and what's explicitly **out**, a few focused questions per
-round.
-
-When you're satisfied, it stages the **brainstorm return** to
-`specs/reports/<feature_id>-brainstorm.md` and settles the `feature_id` (kebab-case slug — the
-join key used by every later stage and the kanban card). With a board configured, the card moves
-to **Brainstorm**.
-
-If you start `/cohorte-brainstorm` with no idea, it lists the cards in your kanban **Ideas** column (with
-their notes as seed context) and lets you pick one.
+The product owner, in the main thread, never about code. Paste raw material (an email, a trace, a
+thread) and it triages it first — bug, feature, both, or nothing to do. It challenges the idea with a
+short panel (the user, a sceptic, a simplifier, every role when `rbac.enabled`) that disagrees with you —
+the point is to surface scope cuts, risks, and what's explicitly **out**. It reads `PRODUCT.md`
+(`/cohorte-product`) so it never proposes what already exists, and proposes **epics** and tickets in the
+canonical format ([tickets](../reference/tickets.md)); the ones you confirm are filed with
+`cohorte ticket create --status validate`. The ticket id is the `feature_id` every later stage joins on.
 
 ## 2. `/cohorte-spec` — freeze the source of truth
 
@@ -46,7 +40,7 @@ Discipline built in:
   standing decision) so the new spec doesn't silently contradict settled ground; at freeze it
   appends the decisions that **outlive this feature** — typically 0–3 lines, and zero is normal.
   That file is the project's transverse memory: `PIPELINE.md` says how the repo is built, the
-  journal says what was decided and why. Read by `/cohorte-brainstorm`, `/cohorte-spec` and `/cohorte-audit` only —
+  journal says what was decided and why. Read by `/cohorte-ticket`, `/cohorte-spec` and `/cohorte-audit` only —
   implementers and reviewers never load it (they have the contract; the rationale would cost
   `surfaces × dispatches` tokens for a fact they can't act on).
 - **Design brief** (UI features only) — authored to `specs/design/<id>.md`; spec §8 keeps only a
@@ -184,18 +178,18 @@ See [`profile/schema/verify.md`](https://github.com/plica-app/cohorte/blob/main/
   worktree teardown (`scripts/remove-feature.sh <id>`). Kanban → **Shipped**, with the PR number
   written on the card.
 
-## The short way in — `/cohorte-patch` for a bug fix
+## The short way in — `/cohorte-spec` on a bug
 
 Steps 1 and 2 exist to *design* something that doesn't exist yet. A bug doesn't need designing: it
 is already specified by reality, and putting it through a persona panel and a 300-line contract
 interview costs more than the fix. So a bug enters one step earlier and one step lighter:
 
 ```
-/cohorte-patch → /cohorte-build → /cohorte-review → (/cohorte-fix → /cohorte-review)* → /cohorte-ship
+/cohorte-spec (bug) → /cohorte-build → /cohorte-review → (/cohorte-fix → /cohorte-review)* → /cohorte-ship
      ↑ human
 ```
 
-`/cohorte-patch` is a **triage, not an interview**: three questions (repro · expected behaviour ·
+`/cohorte-spec` (bug) is a **triage, not an interview**: three questions (repro · expected behaviour ·
 what must not change), it locates the cause itself, and it freezes `specs/patch-<slug>.md` —
 `kind: patch`, ~60 lines, from `templates/patch.template.md`. With no argument and a board
 configured, it offers the **Ideas** column, `[patch]`-titled cards first.
@@ -214,7 +208,7 @@ read `kind: patch` at all:
 
 A patch may span **several surfaces** — one bug, one repro, one spec. The single hard escalation:
 a fix that needs **new** contract surface area is a feature wearing a bug's clothes, and
-`/cohorte-patch` sends it to `/cohorte-spec` rather than letting two surfaces invent a shape
+`/cohorte-spec` switches it to a full spec rather than letting two surfaces invent a shape
 independently. Changing an *existing* contract entry is a legitimate §5 delta.
 
 
@@ -234,7 +228,7 @@ artifacts `cohorte sync` gitignores ([Installers](/reference/installers)).
 | Path | Written by | Read by |
 | --- | --- | --- |
 | `specs/<id>.md` | `/cohorte-spec` (+ `/cohorte-fix` remediation, `/cohorte-review` DoD + freshness stamp) | everyone |
-| `specs/patch-<slug>.md` | `/cohorte-patch` (same later writers) | everyone — it *is* a spec, `kind: patch` |
+| `specs/patch-<slug>.md` | `/cohorte-spec` (bug) (same later writers) | everyone — it *is* a spec, `kind: patch` |
 | `specs/design/<id>.md` | `/cohorte-spec` | design surfaces, design tools |
 | `<contract.path>/<id>.<ext>` | the lead (`/cohorte-build`, `/cohorte-fix`) | implementers (read-only), reviewers |
 | `specs/reports/<id>.md` | `/cohorte-review` (gitignored buffer) | `/cohorte-fix` after a `/clear` |
@@ -246,4 +240,4 @@ artifacts `cohorte sync` gitignores ([Installers](/reference/installers)).
 | `specs/reports/<id>.build.json` | `/cohorte-build` §4, every batch | you; an external driver (dead implementers) |
 | `<state>/pipeline-metrics.jsonl` | `/cohorte-build` `/cohorte-review` `/cohorte-fix` (gitignored) | surface-split decisions, `cohorte metrics` |
 | `specs/refactor-backlog.md` | `/cohorte-audit` + `/cohorte-review`'s deferred findings | you, to turn into tickets |
-| `specs/_decisions.md` | `/cohorte-spec` at freeze, `/cohorte-build` on a surface split | `/cohorte-brainstorm` `/cohorte-spec` `/cohorte-audit` only |
+| `specs/_decisions.md` | `/cohorte-spec` at freeze, `/cohorte-build` on a surface split | `/cohorte-ticket` `/cohorte-spec` `/cohorte-audit` only |

@@ -87,7 +87,7 @@ generic pipeline uses it, so a stateless agent can read/regenerate the profile c
 - **Conventions** — per-surface rules the implementer follows and review audits.
 - **Testing** — the TDD contract per surface (what a test must cover, DB isolation).
 - **Design brief note** — feeds `/cohorte-spec` §8 and the Claude Design step.
-- **Personas** — the `/cohorte-brainstorm` panel; include one per RBAC role when `rbac.enabled`.
+- **Personas** — the `/cohorte-ticket` panel; include one per RBAC role when `rbac.enabled`.
 
 ## How the pieces reference this file
 

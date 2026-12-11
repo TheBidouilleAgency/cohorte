@@ -60,9 +60,9 @@ function knownCommands() {
   }
   // Fallback for a collector run outside the package (e.g. copied into a repo on its own).
   if (!names.size) {
-    for (const n of ['cohorte-brainstorm', 'cohorte-spec', 'cohorte-build', 'cohorte-review',
+    for (const n of ['cohorte-ticket', 'cohorte-spec', 'cohorte-build', 'cohorte-review',
                      'cohorte-fix', 'cohorte-ship', 'cohorte-audit',
-                     'cohorte-check', 'cohorte-patch', 'cohorte-intake',
+                     'cohorte-check',
                      'cohorte-fleet', 'cohorte-learn',
                      'cohorte-setup', 'cohorte-update']) names.add(n);
   }

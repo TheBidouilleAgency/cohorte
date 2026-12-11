@@ -31,7 +31,7 @@ vcs:
   remote: <owner/repo>                        # e.g. acme/webapp
   default_branch: <main>
   feature_branch_prefix: feature/            # branch = <prefix><feature_id>
-  patch_branch_prefix: fix/                  # same, for /cohorte-patch specs (kind: patch)
+  patch_branch_prefix: fix/                  # same, for /cohorte-spec patch specs (kind: patch)
 
 # ── repo shape ──────────────────────────────────────────────────────────────
 repo:
@@ -242,7 +242,7 @@ gate:
 
 > **Note.** The **kanban** board link is **user-scoped** — NOT configured here. Its facts live in the
 > consolidated user config (`~/.claude/cohorte.config.yaml`), read at runtime (the kanban board is keyed by this
-> profile's `name`). This project profile only governs the dev pipeline (`/cohorte-brainstorm…/cohorte-ship`).
+> profile's `name`). This project profile only governs the dev pipeline (`/cohorte-ticket…/cohorte-ship`).
 
 ---
 
@@ -284,7 +284,7 @@ gate:
 
 ---
 
-## Personas for `/cohorte-brainstorm` (optional — the panel)
+## Personas for `/cohorte-ticket` (optional — the panel)
 
 <Panel members with a job AND a personality who challenge the idea from their angle and
 disagree with each other. Include a role-coverage guard if `rbac.enabled`. Example:>

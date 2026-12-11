@@ -12,7 +12,7 @@ fan-out turn by turn:
 
 Both need Claude Code ≥ **2.1.154** with workflows enabled.
 `/cohorte-check` reports which path a session will take. The interactive commands (`/cohorte-setup`,
-`/cohorte-brainstorm`, `/cohorte-spec`) and the dispatch-only ones (`/cohorte-build`, `/cohorte-ship`) have **no** workflow variant on
+`/cohorte-ticket`, `/cohorte-spec`) and the dispatch-only ones (`/cohorte-build`, `/cohorte-ship`) have **no** workflow variant on
 purpose: they're interviews or already a single parallel dispatch — a script adds nothing. Running a feature
 unattended is the autopilot's job (`cohorte autopilot <id>`), not a workflow's.
 

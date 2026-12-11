@@ -2,18 +2,15 @@
 
 Every slash command the core installs, in pipeline order. **Model pins:** mechanical commands pin
 `model: sonnet` in their frontmatter so orchestration turns never bill at the session model;
-interactive commands (`/cohorte-brainstorm`, `/cohorte-spec`, `/cohorte-patch`, `/cohorte-setup`) deliberately inherit the session
+interactive commands (`/cohorte-ticket`, `/cohorte-spec`, `/cohorte-setup`) deliberately inherit the session
 model — their value is the conversation.
 
 | Command | Model | Role |
 | --- | --- | --- |
 | `/cohorte-setup` | inherit | Detect stack → interview → generate profile + agents. Once per project. |
-| `/cohorte-ticket [request]` | inherit | The product owner: talks with the business (never code), proposes tickets as `cohorte-ticket` blocks. Company flow. |
+| `/cohorte-ticket [request \| paste]` | inherit | The product owner: triages raw material (email, trace, thread), challenges the idea, proposes epics and tickets as `cohorte-ticket` blocks — never about code. |
 | `/cohorte-plan <ticket>` | inherit | The lead: frames a validated ticket with the developer, writes the spec, posts the CP1 plan, freezes on approval. Company flow. |
-| `/cohorte-brainstorm` | inherit | Persona panel pressure-tests a feature idea. |
-| `/cohorte-spec` | inherit | Freeze the spec + contract; also applies review returns (Mode B). |
-| `/cohorte-intake [paste]` | inherit | Triage a ticket / email / trace / thread into a `/cohorte-patch` handoff or a brainstorm seed. |
-| `/cohorte-patch [bug]` | inherit | Triage a bug → freeze `specs/patch-<slug>.md` (`kind: patch`). Then the normal build/review/ship. |
+| `/cohorte-spec` | inherit | Freeze the spec + contract; a bug ⇒ a short patch spec (`kind: patch`, Mode P); also applies review returns (Mode B). |
 | `/cohorte-build <id> [--readiness-only]` | sonnet | Readiness verdict, then author the contract and dispatch one implementer per surface, parallel. `--readiness-only` stops after the verdict. |
 | `/cohorte-review <id>` | sonnet | Preflight, staged diff, one reviewer per touched surface, merged verdict. |
 | `/cohorte-fix <id>` | sonnet | Apply a report; re-dispatch only the surfaces with findings. |
@@ -92,60 +89,32 @@ draft** → **write & render** (`PIPELINE.md`, one agent per surface with baked 
 gitignore entries via `cohorte sync`, retrieval wiring with health check, isolation scripts, optional CI workflow) → **report**. Everything it generates goes into
 *this repo* — never into `~/.claude`.
 
-## `/cohorte-intake [paste]`
+## `/cohorte-ticket [request | paste]`
 
-The door before the doors. Paste anything that arrives — a ticket, a client email, a stack
-trace, a Slack thread — and it triages: **bug** ⇒ distilled into the exact structure
-`/cohorte-patch` interviews for (symptom, repro with inferred steps labeled, environment,
-suspected surfaces); **feature** ⇒ a brainstorm seed (title, who's asking, goals/non-goals,
-open questions as the panel's agenda, prior art incl. any `_decisions.md` line it contradicts);
-**neither** ⇒ says so and stops — inventing a spec from noise costs a pipeline run downstream.
-Either way the distillate is staged to `specs/reports/intake-<slug>.md` (it survives a
-`/clear`) and a kanban card lands in **Ideas** — tagged exactly as the follow-up command joins
-(`#patch-<slug>` + `[patch]` title for bugs), so it moves instead of duplicating. The seed
-itself travels in the staged file: `/cohorte-brainstorm` and `/cohorte-patch` read it when it
-exists. Intake never runs them or freezes anything itself.
-
-## `/cohorte-brainstorm [idea]`
-
-Interactive panel from `PIPELINE.md` §Personas; one voice per RBAC role when enabled. Rounds of
-2–4 personas surfacing tensions + a focused question, until scope/roles/data/screens/risks/
-non-goals are clear. Finish stages the return to `specs/reports/<id>-brainstorm.md`, settles the
-`feature_id`, moves the kanban card. Empty idea + a board ⇒ it offers
-the **Ideas** column cards.
+The product owner, for anyone — the business or the developer. Pasted raw material (an email, a stack
+trace, a thread) is triaged first: **bug**, **feature**, both (split), or **neither** (it stops). It
+challenges the idea with a short panel (user · sceptic · simplifier · every role), never talks about
+code, reads `PRODUCT.md` (`/cohorte-product`) to know what exists, and proposes **epics** and tickets in
+the canonical format ([tickets](tickets.md)) as `cohorte-ticket` blocks: need, value, business criteria,
+out of scope, `parent` epic, `dependsOn`. In `cohorte ui` the dashboard files them; in a plain session it
+files the confirmed ones with `cohorte ticket create --status validate`.
 
 ## `/cohorte-spec [paste]`
 
 **A ticket id as input:** reads the ticket (`cohorte ticket show`), reuses its id as the feature id and
 its criteria as the DoD, and links the frozen spec to the flow with `cohorte adopt`.
-**Mode A (new spec):** reads the staged brainstorm return (or asks), derives the id, enforces
+**Mode A (new spec):** takes the ticket (or a description), keeps its id, enforces
 the ≤ ~300-line size budget (proposes a feature split past it), walks the template section by
 section — §5 CONTRACT to zero-further-questions precision — authors the design brief to
 `specs/design/<id>.md` (UI features), freezes with `status: frozen` (postcondition-checked).
 **Mode B (review return):** appends findings to `## Remediation`, updates §5 if the contract
 must change, sets `status: in-review`, routes to `/cohorte-build`.
-
-## `/cohorte-patch [bug description | stack trace | empty]`
-
-The bug-fix entry point — the cheap counterpart to `/cohorte-brainstorm` + `/cohorte-spec`, which
-exist to *design* something that doesn't exist yet. A bug is already specified by reality, so this
-is a triage, not an interview: three questions (repro · expected behaviour · blast radius), you
-locate the cause yourself, and it freezes `specs/patch-<slug>.md` from `templates/patch.template.md`
-with `kind: patch` and a ~60-line budget.
-
-Empty argument + a configured board ⇒ it offers the **Ideas** column cards, `[patch]`-tagged ones
-first. The `feature_id` is `patch-<slug>`, prefix included — it is the kanban join key, the filename
-and the branch.
-
-It stops at the freeze. Everything after is the unchanged pipeline: `/cohorte-build patch-<slug>` →
-`/cohorte-review` → `/cohorte-fix`* → `/cohorte-ship`, one `/clear` between each. That split is the
-point — a patch pays four short sessions instead of one long thread re-sending its own triage
-history at input price on every turn.
-
-**Multi-surface is allowed** (one bug, one repro, one spec). The single hard escalation: a fix
-needing **new** contract surface area is a feature wearing a bug's clothes ⇒ `/cohorte-spec`.
-Changing an *existing* contract entry is a legitimate §5 delta. See
-[`profile/schema/spec-status.md`](https://github.com/plica-app/cohorte/blob/main/profile/schema/spec-status.md) for the three places `kind: patch` changes behaviour.
+**Mode P (a bug):** a triage, not an interview — three questions (repro · expected behaviour · blast
+radius), it locates the cause itself, and freezes `specs/patch-<slug>.md` (or the bug ticket's id) from
+`templates/patch.template.md` with `kind: patch` and a ~60-line budget; its regression test replaces the
+contract. Multi-surface is allowed; a fix needing **new** contract surface is a feature ⇒ Mode A. Then the
+unchanged `/cohorte-build` → `/cohorte-review` → `/cohorte-fix`* → `/cohorte-ship`. See
+[`profile/schema/spec-status.md`](https://github.com/plica-app/cohorte/blob/main/profile/schema/spec-status.md) for where `kind: patch` changes behaviour.
 
 ## `/cohorte-build <id>`
 

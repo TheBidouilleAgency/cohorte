@@ -1,6 +1,6 @@
 ---
-description: Interactively capture a frozen feature spec (or apply a review return) into specs/<id>.md.
-argument-hint: [paste brainstorm return OR review report]
+description: Interactively capture a frozen feature spec, or a short patch spec for a bug (kind: patch), or apply a review return, into specs/<id>.md.
+argument-hint: [ticket id, feature, bug (description / stack trace) OR review report]
 ---
 
 You run the **spec** step in the main thread — interactive, with the human. Pasted input below:
@@ -27,20 +27,23 @@ You run the **spec** step in the main thread — interactive, with the human. Pa
 > worded as checks). After the freeze (Mode A step 6), link it to the company flow with
 > `cohorte adopt <id> --json`: the flow now follows the feature — its next step (the build) is a
 > checkpoint in `cohorte ui`, or `cohorte autopilot <id>` in a terminal; `/cohorte-build <id>` by hand
-> works as before. Not found ⇒ it is not a ticket: treat the input as a described feature.
+> works as before. Not found ⇒ it is not a ticket: treat the input as a described feature (or a bug, Mode P).
+> A ticket of `type: bug` ⇒ Mode P, with the ticket id as the `feature_id`.
 
-Detect the mode from the pasted content:
+Detect the mode from the input:
 
-## Mode A — new spec (input is a brainstorm return, or empty)
+- **A bug** (a ticket of `type: bug`, a symptom, a stack trace, "it used to work") ⇒ **Mode P**.
+- **A review report** ⇒ **Mode B**.
+- Anything else (a ticket, a described feature, a staged return, empty) ⇒ **Mode A**.
 
-1. If empty, look for a staged brainstorm return first — `specs/reports/*-brainstorm.md` (where
-   `/cohorte-brainstorm` stages its output); one match ⇒ read it and confirm, several ⇒ ask which. None ⇒
-   ask the human to paste the return (or describe the feature) and wait.
-2. **Take the `feature_id` from the return's front-matter** (or its staged filename,
-   `<feature_id>-brainstorm.md`) — **never re-derive it**: the brainstorm (or `/cohorte-intake`
-   before it) already created the kanban card `#<feature_id>`, and a new slug forks a second card
-   and strands the first. Only when there is no return (a described feature, or a return predating
-   the front-matter) derive a kebab-case slug, and confirm it.
+## Mode A — new spec (input is a ticket, a described feature, or empty)
+
+1. If empty, look for a staged return in `specs/reports/*-brainstorm.md` (an older pipeline's output);
+   one match ⇒ read it and confirm, several ⇒ ask which. None ⇒ ask for a ticket id or a description
+   and wait. A feature that is still a vague idea belongs to `/cohorte-ticket` first.
+2. **Take the `feature_id` from the ticket** (or a staged return's front-matter) — **never re-derive
+   it**: it is the join key of the ticket, its kanban card `#<feature_id>` and every report. Only when
+   there is none (a described feature) derive a kebab-case slug, and confirm it.
 2b. **Size budget — a spec is a contract, not a novel.** Target ≤ ~300 lines; hard-think at 500.
    Every implementer re-reads the whole spec on every first build, so each extra line is paid
    `surfaces × dispatches` times. If the feature genuinely needs more, that's the signal it is TWO
@@ -112,6 +115,36 @@ Detect the mode from the pasted content:
      human decision is needed.
    - **Step by step instead:** `/cohorte-build <id>`, then `/cohorte-review <id>` and `/cohorte-fix <id>`.
    Say it in the developer's language, in plain words — no pipeline jargon.
+
+## Mode P — a bug: the short patch spec (`kind: patch`)
+
+A bug is already specified by reality: pin it down, do not explore it. No brainstorm, no contract. Do
+NOT read `specs/_decisions.md` — a fix decides nothing transverse.
+
+1. **Settle the id first.** A bug ticket ⇒ its id. Otherwise derive `<slug>` from the symptom
+   (`500-on-empty-cart`, not `bug-42`), confirm it; the `feature_id` is **`patch-<slug>`**, prefix
+   included (spec filename, branch, card and every later command join on it). Then
+   `<core>/pipeline/scripts/kanban-move.sh auto <feature_id> spec --title "[patch] <human title>"` and
+   report what it printed. Picked an untagged Ideas card? Append `  #<feature_id>` to its line (one
+   targeted Edit, located by `grep -n`) **before** the move, or it forks a second card.
+2. **Triage — three questions, batched in ONE message**, only what you cannot infer: the **repro**
+   (shortest deterministic path; none ⇒ ask whether to go find one or freeze it as a hypothesis — never
+   invent one), the **expected behaviour** (often the whole spec), the **blast radius** (what must NOT
+   change — §7 Out of scope). Then locate it yourself (retrieval provider, else grep the symptom's
+   strings); report the suspected `file:line` in one line.
+3. **Map onto surfaces** (`surfaces[].path`) — as many as the fix takes, one line each with why. If the
+   fix needs **new** contract surface (a new endpoint, shared type, field crossing surfaces), stop: it
+   is a feature — switch to Mode A. Changing an **existing** contract entry is fine: describe the delta
+   in §5.
+4. **Freeze** `specs/<feature_id>.md` from `<core>/templates/patch.template.md` (`kind: patch`,
+   `status: frozen`). Create the file yourself. Budget **~60 lines**; one that wants 200 is a feature or
+   a refactor — route it (Mode A, or `specs/refactor-backlog.md`). **§4 Regression test** names the test
+   file and what fails today; **§5/§9 keep the feature numbering** (the reviewer and implementers name
+   them verbatim — don't renumber). Postcondition: `grep -q '^status: frozen' specs/<feature_id>.md`,
+   then `kanban-move.sh auto <feature_id> ready`, reporting what it printed.
+5. **Hand off**: the path, the surfaces, the branch `<vcs.patch_branch_prefix><feature_id>` (`fix/` when
+   the key is absent), then the same next step as Mode A step 7 (`/cohorte-build <feature_id>` — recommend
+   a `/clear` first).
 
 ## Mode B — review return (input is a REVIEW REPORT)
 
