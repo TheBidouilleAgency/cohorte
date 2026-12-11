@@ -112,6 +112,13 @@ ownership:
   enforce: true                               # false ⇒ back to convention + review only
   shared_writable: []                         # e.g. [pnpm-lock.yaml] — files every surface may touch
 
+# ── tickets (where the team's epics and tickets live — docs/reference/tickets.md) ──
+tickets:
+  provider: <markdown | jira>                 # markdown = Obsidian or local notes (the default); jira = mirrored to Jira
+  jira:                                       # only with provider: jira — reached through the Atlassian MCP server
+    project: <KEY>                            #   the Jira project key, e.g. COH
+    site: <site>                              #   the Atlassian site, e.g. acme (acme.atlassian.net)
+
 # ── release notes (optional) ────────────────────────────────────────────────
 # A per-feature release note the project's versioning tool consumes. When
 # enabled, /cohorte-ship authors it BEFORE dispatching the release agent, so it

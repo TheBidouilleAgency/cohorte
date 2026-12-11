@@ -487,6 +487,22 @@ try {
     await post(`${P}/settings`, { autonomy: "balanced" });
   }
 
+  console.log("ticket providers (markdown)");
+  {
+    const pl = cli(["ticket", "pull", "--json"]);
+    check("ticket pull on a markdown project: the open tickets, provider markdown", pl.code === 0 && pl.json?.provider === "markdown" && pl.json.tickets.length > 0, pl.err);
+    const ep = term(["ticket", "create", "--title", "Billing", "--type", "epic", "--need", "Invoices for every appointment", "--json"], "yes\n");
+    check("an epic is filed", ep.code === 0 && ep.json?.ticket.type === "epic", ep.out.slice(-300));
+    const ch = term(["ticket", "create", "--title", "Invoice PDF", "--type", "tech", "--parent", "billing", "--depends-on", "export-appointments-as-csv", "--json"], "yes\n");
+    check("…a ticket under it, with a dependency", ch.code === 0 && ch.json?.ticket.parent === "billing" && ch.json.ticket.dependsOn[0] === "export-appointments-as-csv", ch.out.slice(-300));
+    const pe = cli(["ticket", "pull", "--epic", "billing", "--json"]);
+    check("ticket pull --epic: the epic and its tickets only", pe.code === 0 && pe.json?.tickets.map((t) => t.id).sort().join() === "billing,invoice-pdf", JSON.stringify(pe.json?.tickets?.map((t) => t.id)));
+    const pu = cli(["ticket", "push", "billing", "--json"]);
+    check("ticket push on markdown: nothing leaves, the key is the id", pu.code === 0 && pu.json?.ticket.id === "billing", pu.err);
+    const bad = cli(["ticket", "create", "--title", "Incomplete", "--type", "feature", "--status", "validate", "--json"]);
+    check("an incomplete proposal for CP0 is refused, saying what is missing", bad.code === 1 && /criterion/.test(bad.json?.error?.message || bad.err), bad.err);
+  }
+
   console.log("json contract");
   for (const n of ["ticket", "ticket-list", "ticket-show", "flow-step", "autopilot-status", "autopilot-control", "detached", "take-over", "watch-event", "error"])
     check(`a ${n} output was produced and checked against schemas/${n}.json`, seenSchemas.has(n), [...seenSchemas].join(","));

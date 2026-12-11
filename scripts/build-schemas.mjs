@@ -38,7 +38,7 @@ const ticketProps = {
   id: str, title: str, type: { enum: ["epic", "feature", "bug", "tech"] }, status: { enum: TICKET_STATUS },
   requester: str, priority: { enum: ["high", "medium", "low"] }, size: { enum: ["S", "M", "L", "?"] },
   created: str, updated: str, parent: strOrNull, pr: strOrNull,
-  need: str, value: str, criteria: arr(str), outOfScope: arr(str), dependsOn: arr(str),
+  need: str, value: str, criteria: arr(str), outOfScope: arr(str), dependsOn: arr(str), key: strOrNull,
 };
 const DEFS = {
   ticket: obj(ticketProps, ["id", "title", "type", "status", "created", "updated"]),
@@ -79,7 +79,7 @@ const SCHEMAS = {
   },
   "ticket-list": {
     title: "cohorte ticket list --json — the project's tickets, each with its feature, and the specs that can be adopted",
-    ...obj({ schema: tag("ticket-list"), project: str, tracker: ref("tracker"),
+    ...obj({ schema: tag("ticket-list"), project: str, tracker: ref("tracker"), provider: str,
       tickets: arr({ ...DEFS.ticket, properties: { ...DEFS.ticket.properties, feature: nullable(ref("feature")) } }),
       adoptable: arr(obj({ id: str, title: str, status: strOrNull, worktree: strOrNull, branch: strOrNull, ticket: bool })) }),
   },

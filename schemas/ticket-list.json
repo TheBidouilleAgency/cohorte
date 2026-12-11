@@ -13,6 +13,9 @@
     "tracker": {
       "$ref": "#/$defs/tracker"
     },
+    "provider": {
+      "type": "string"
+    },
     "tickets": {
       "type": "array",
       "items": {
@@ -105,6 +108,12 @@
               "type": "string"
             }
           },
+          "key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "feature": {
             "anyOf": [
               {
@@ -174,6 +183,7 @@
     "schema",
     "project",
     "tracker",
+    "provider",
     "tickets",
     "adoptable"
   ],

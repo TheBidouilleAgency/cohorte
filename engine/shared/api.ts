@@ -72,6 +72,8 @@ export interface Ticket {
   feedback: string[];
   /** Tickets that must be done first (shared/ticket-format.ts). */
   dependsOn: string[];
+  /** Its key on the team's tracker when the project mirrors to one (providers.ts), e.g. `COH-12`. */
+  key?: string | null;
 }
 /** A ticket as the PO agent proposes it, in a ```cohorte-ticket``` block. `ref` is stable across revisions in one conversation. */
 export interface TicketProposal {

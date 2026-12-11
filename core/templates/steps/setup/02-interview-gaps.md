@@ -74,6 +74,11 @@ Prefer sensible defaults from Phase 1 as the first (Recommended) option in each 
   `<config>`; ask if empty) and the board's location inside it (default
   `<ProjectName>/Tasks.md`). Phase 4 creates the board and records the link. Default: no.
 
+- **Where tickets live** (`tickets.provider`): ask once — "Where does the team keep its epics and tickets? Obsidian
+  or local notes (markdown, the default), or Jira?" With Jira, ask the project key and the Atlassian site, and check
+  the Atlassian MCP server is connected in this session (one read, e.g. the project's issue types); not connected ⇒
+  say so and keep `markdown` until it is. Never ask for a token: the provider goes through the MCP server.
+
 > The **kanban** link is user-scoped (it points at a personal vault, so it never goes in the committed
 > `PIPELINE.md`), but IS wired here because it is per-project — see Phase 4.
 
