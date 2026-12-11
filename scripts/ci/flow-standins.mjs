@@ -68,6 +68,25 @@ const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : nu
 const out = (o) => process.stdout.write(JSON.stringify(o) + "\\n");
 fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ argv, cwd: process.cwd(), hameau: { team: process.env.HAMEAU_TEAM || null, control: process.env.HAMEAU_CONTROL || null, mission: process.env.HAMEAU_MISSION || null } }) + "\\n");
 
+if (!argv.includes("--input-format") && argv.includes("--append-system-prompt") && /cohorte-tracker-jira/.test(opt("--append-system-prompt") || "")) {
+  // the Jira provider's session: canned blocks; JIRA_FAKE=disconnected answers as when the MCP server is missing
+  let buf = ""; process.stdin.on("data", (d) => { buf += d; });
+  process.stdin.on("end", () => {
+    const fence = (kind, v) => "\`\`\`" + kind + "\\n" + JSON.stringify(v) + "\\n\`\`\`";
+    fs.appendFileSync(${JSON.stringify(join(home, "jira-tasks.jsonl"))}, JSON.stringify({ task: buf, allowed: opt("--allowedTools"), strict: argv.includes("--strict-mcp-config") }) + "\\n");
+    let t;
+    if (process.env.JIRA_FAKE === "disconnected") t = "I have no Atlassian tools.\\n" + fence("cohorte-tracker-error", { error: "not-connected", message: "no mcp__atlassian tools in this session" });
+    else if (/: pull/.test(buf)) t = "Read 3 issues.\\n" + fence("cohorte-tickets", [
+      { key: "COH-3", title: "Billing", type: "epic", need: "Invoices go out by hand.", status: "backlog" },
+      { key: "COH-4", title: "Send invoices by email", type: "feature", need: "The office mails each invoice.", criteria: ["an invoice is emailed"], status: "backlog", parent: "COH-3", dependsOn: ["COH-5"] },
+      { key: "COH-5", title: "Invoice PDF", type: "tech", need: "A PDF per invoice.", status: "building", parent: "COH-3", dependsOn: ["COH-99"] },
+      { key: "bad", title: "no key" }]);
+    else if (/: push/.test(buf)) { const k = (buf.match(/UPDATE the issue (\\S+) /) || [])[1]; t = "Done.\\n" + fence("cohorte-ticket-key", { key: k || "COH-42" }); }
+    else t = "unknown tracker task";
+    out({ type: "result", subtype: "success", is_error: false, result: t });
+  });
+  return;
+}
 if (!argv.includes("--input-format")) {           // the decider: one prompt on stdin, one JSON result
   let buf = ""; process.stdin.on("data", (d) => { buf += d; });
   process.stdin.on("end", () => {

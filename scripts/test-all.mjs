@@ -41,6 +41,7 @@ const SUITE = [
   ["verify", ["scripts/test-verify.mjs"], null, WIN && "POSIX dev-server lifecycle"],
   ["engine-unit", [join(engine, "node_modules", "vitest", "vitest.mjs"), "run"], engine],
   ["cli-flow", ["scripts/test-cli-flow.mjs"]],
+  ["jira-provider", ["scripts/test-jira-provider.mjs"]],
   ["json", ["scripts/test-json.mjs"]],
 ];
 // Later lots add their scripts here; a script listed above that does not exist is a failure, not a skip.
