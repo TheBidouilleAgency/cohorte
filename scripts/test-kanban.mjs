@@ -368,7 +368,7 @@ if (process.platform !== "win32") {
 }
 
 for (const d of tmps) rmSync(d, { recursive: true, force: true });
-// ── company layout (cohorte ui's boards) ────────────────────────────────────
+// ── company layout (the flow's boards) ──────────────────────────────────────
 // The same stage keys the commands use must land on a company board's headings,
 // and the new keys must still land on an old pipeline board.
 console.log("company layout");

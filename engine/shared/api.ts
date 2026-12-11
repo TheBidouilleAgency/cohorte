@@ -95,15 +95,15 @@ export type FeaturePhase =
   | 'shipping' | 'pr' | 'merging' | 'closing' | 'done' | 'abandoned' | 'failed';
 export type CheckpointKind = 'cp1' | 'cp2' | 'cp3';
 /** `answerAt: 'terminal'`: the CP2 was opened for a question or permission only a terminal running the feature may answer
- *  (security / irreversible / cost / ship questions, permissions) — continue from a pipe or the page would ask it again. */
+ *  (security / irreversible / cost / ship questions, permissions) — continue from a pipe or a host would ask it again. */
 export interface Checkpoint { kind: CheckpointKind; reason: string; openedAt: string; answerAt?: 'terminal' }
 export interface StageRecord { stage: string; runId: string; model: string; status: RunStatus; costUsd: number | null; startedAt: string; endedAt: string | null; note?: string }
 /** `recommendation`: a reversible choice nothing written settles — the asking agent's own recommended option was taken. */
 export interface DecisionSource { kind: 'spec' | 'decision' | 'convention' | 'preference' | 'code' | 'plan' | 'recommendation' | 'none'; ref: string; quote: string }
 export interface DecisionRecord {
   id: string; at: string; runId: string; stage: string; question: string; header: string; options: string[]; chosen: string;
-  /** `remote`: answered from another process than the one running the stage (the page for a terminal's run, a terminal
-   *  for the page's), or a checkpoint relayed from a Claude Code session — someone did, but not provably the developer
+  /** `remote`: answered from another process than the one running the stage (a host for a terminal's run, a terminal
+   *  for a host's), or a checkpoint relayed from a Claude Code session — someone did, but not provably the developer
    *  at the run's own screen: listed at CP3 with the decider's, never learned as a preference. */
   by: 'decider' | 'human' | 'remote'; agreement: number | null; category: string | null; source: DecisionSource | null; rationale: string;
   contested: { at: string; note: string } | null; confirmed: boolean;
@@ -115,7 +115,7 @@ export interface FeatureView {
   stages: StageRecord[]; rounds: number; decisions: DecisionRecord[]; corrections: Correction[];
   pr: { number: number; url: string; state: string; checks: PullInfo['checks'] } | null; plan: Plan | null;
   error: string | null; warning: string | null; createdAt: string; updatedAt: string; costUsd: number;
-  /** The process with a run of this feature in flight — `cohorte ui`, or a `cohorte` verb in a terminal. Absent when idle. */
+  /** The process with a run of this feature in flight — a `cohorte` verb in a terminal, or a detached drive. Absent when idle. */
   driver?: FeatureDriver | null;
   /** A person approved a step (CP3 ship, merge) in a terminal that then detached: the background drive starts it. */
   pending?: { stage: 'ship' | 'merge'; at: string; by: 'ui' | 'cli' } | null;

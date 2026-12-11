@@ -145,7 +145,7 @@ export class Flow {
     try { fs.rmSync(file, { force: true }); return true; } catch { return false; }
   }
   private static controlReason(c: { action: string; by: string }): string {
-    const from = c.by === 'ui' ? 'cohorte ui' : 'a terminal';
+    const from = c.by === 'ui' ? 'a host' : 'a terminal';
     return c.action === 'pause' ? `paused from ${from} — resume (continue) to go on` : `cancelled from ${from}: the stage in flight was stopped — continue to run it again`;
   }
   /** The driver's side: a cancel stops the run this process drives now; a pause waits for advance(). */
@@ -193,7 +193,7 @@ export class Flow {
    */
   private claim(projectId: string, id: string): void {
     const h = this.leases.acquire(projectId, id, this.by);
-    if (h) throw new FlowError(`this feature is being driven by ${h.by === 'cli' ? 'a cohorte command in a terminal' : 'cohorte ui'} (pid ${h.pid}) — answer it there, or stop that process first (cohorte take-over clears a stuck one)`, 409);
+    if (h) throw new FlowError(`this feature is being driven by another process (pid ${h.pid}) — answer it there, or stop that process first (cohorte take-over clears a stuck one)`, 409);
     this.features.get(projectId, id);
   }
   /** Called before the save that follows a run (or job) start: the lease is ours (claimed, or kept by a hook), mirrored on the record. */
@@ -233,7 +233,7 @@ export class Flow {
     if (['autopilot', 'shipping', 'closing', 'freezing', 'merging', 'provisioning'].includes(f.phase) && !this.mine(p.id, id)) {
       for (const st of f.stages) if (st.status === 'running') st.status = 'stopped';
       f.currentRunId = null;
-      this.features.phase(f, 'cp2', { kind: 'cp2', reason: `taken over${was ? ` from ${was.by === 'cli' ? 'a terminal' : 'cohorte ui'} (pid ${was.pid})` : ''} — continue to resume`, openedAt: now() });
+      this.features.phase(f, 'cp2', { kind: 'cp2', reason: `taken over${was ? ` from another process (pid ${was.pid})` : ''} — continue to resume`, openedAt: now() });
     } else this.features.save(f);
     this.changed(p.id);
     return { feature: f, was: was ? { pid: was.pid, by: was.by } : null };
@@ -308,13 +308,15 @@ export class Flow {
     while (this.active(projectId, id)) await new Promise((r) => setTimeout(r, 50));
   }
   /**
-   * Stops what this process runs for the feature, leaving it where a restart of cohorte ui would: an autopilot stage
+   * Stops what this process runs for the feature, leaving it where a restart would: an autopilot stage
    * becomes CP2 (`reason`), a lead turn goes back to framing. For a terminal that cannot answer what a run asks.
    */
   async park(projectId: string, id: string, reason: string, o: { answerAt?: 'terminal' } = {}): Promise<Feature> {
     const p = this.project(projectId);
     const f = this.mustFeature(p.id, id);
     if (['autopilot', 'shipping', 'closing'].includes(f.phase)) {
+      // the stage in flight is stopped in the same write as the CP2: a reader never sees CP2 over a running stage
+      for (const st of f.stages) if (st.status === 'running') st.status = 'stopped';
       this.features.phase(f, 'cp2', { kind: 'cp2', reason, openedAt: now(), ...(o.answerAt ? { answerAt: o.answerAt } : {}) });
       this.setTicket(p, f.id, { status: 'building' });
     }
@@ -328,7 +330,7 @@ export class Flow {
     const id = r.meta.featureId;
     if (!id) return;
     const f = this.features.get(r.projectId, id);
-    if (f) this.features.phase(f, 'cp2', { kind: 'cp2', reason: `cohorte ui hit an error: ${String((e as Error)?.message || e)}`, openedAt: now() });
+    if (f) this.features.phase(f, 'cp2', { kind: 'cp2', reason: `cohorte hit an error: ${String((e as Error)?.message || e)}`, openedAt: now() });
     this.release(r.projectId, id);
     this.changed(r.projectId);
   }
@@ -416,7 +418,7 @@ export class Flow {
   /**
    * A ticket that needs no business discussion (tech debt, an upgrade, a bug a developer found): straight to the backlog.
    * `status: 'validate'` files it for CP0 instead — what /cohorte-po does in a plain session once the requester agreed
-   * to it in the chat (the page's PO turns do the same from their blocks). The other fields are the PO's block's.
+   * to it in the chat (a host's PO turns do the same from their blocks). The other fields are the PO's block's.
    */
   createTicket(projectId: string, body: Record<string, unknown>): Ticket {
     const p = this.project(projectId);
@@ -658,7 +660,7 @@ export class Flow {
         const did = FeatureStore.newId();
         this.noteHuman(p, f, 'answer', did);
         this.features.addDecision(f, { id: did, runId: '', stage: cp || f.phase, question: kind === 'abandon' ? 'Abandon the feature' : 'CP3 — ship it (open the PR)', header: 'checkpoint',
-          options: [], chosen: String(action), by: 'human', agreement: null, category: null, source: null, rationale: `${this.by === 'ui' ? 'in cohorte ui' : 'typed at a terminal'}${text ? `: ${text}` : ''}` });
+          options: [], chosen: String(action), by: 'human', agreement: null, category: null, source: null, rationale: `${this.by === 'ui' ? 'from a host' : 'typed at a terminal'}${text ? `: ${text}` : ''}` });
       }
       f.integrity = null; // a person is looking at it now
     }
@@ -694,7 +696,7 @@ export class Flow {
         const run = f.leadRunId ? this.runs.get(f.leadRunId) : null;
         if (!run) throw new FlowError('the lead conversation is gone', 410);
         const err = this.runs.reply(run, [
-          'CP1 APPROVED in cohorte ui — the developer validated your plan.', text ? `They add: ${text}` : '',
+          'CP1 APPROVED — the developer validated your plan.', text ? `They add: ${text}` : '',
           'Freeze the spec now (status: frozen, decisions journal, design brief if any), exactly as your instructions say for the freeze, then end your turn with one line.',
         ].filter(Boolean).join('\n'));
         if (err) throw new FlowError(err, 409);
@@ -831,7 +833,7 @@ export class Flow {
     const s = this.settings.get(p.id);
     const routing = stage === 'build' || stage === 'fix' ? s.models.implementer : null;
     let extra = AUTOPILOT_NOTE(routing);
-    if (stage === 'ship') extra += '\n- The developer APPROVED shipping at CP3 in cohorte ui: that is the confirmation your §1 asks for — do not ask it again. Every OTHER question (ship anyway on open DoD items, not verified at runtime, the release level) still goes through AskUserQuestion.';
+    if (stage === 'ship') extra += '\n- The developer APPROVED shipping at CP3: that is the confirmation your §1 asks for — do not ask it again. Every OTHER question (ship anyway on open DoD items, not verified at runtime, the release level) still goes through AskUserQuestion.';
     const prompt = expandCommand(this.globalDir, `cohorte-${stage}`, args) + extra;
     const run = this.runs.start({ ...mcp(f.worktree), projectId: p.id, cwd: f.worktree, command: `/cohorte-${stage} ${args.split(' ')[0]}`, prompt, model, permissionMode: 'acceptEdits',
       meta: { role: 'stage', featureId: f.id, ticketId: f.ticketId, stage, title: f.title } });
@@ -1055,7 +1057,7 @@ export class Flow {
       if (!a) continue;
       // only an answer typed where the run runs teaches the decider; one that came through a file is listed at CP3
       if (by === 'human') this.prefs.add(r.projectId, { feature: r.meta.featureId, question: q.question, header: q.header, answer: a, kind: 'answer' });
-      const origin = by === 'remote' ? 'answered from another process (the page, or a terminal following the run)' : '';
+      const origin = by === 'remote' ? 'answered from another process (a host, or a terminal following the run)' : '';
       const did = FeatureStore.newId();
       if (by === 'human' && f) this.noteHuman(r.projectId, f, 'answer', did);
       if (f && r.meta.role === 'stage') this.features.addDecision(f, { id: did, runId: r.id, stage: r.meta.stage || '', question: q.question, header: q.header, options: q.options.map((x) => x.label),
@@ -1089,7 +1091,7 @@ export class Flow {
         for (const s of f.stages) if (s.status === 'running') s.status = 'stopped';
         f.currentRunId = null;
         f.driver = null;
-        this.features.phase(f, 'cp2', { kind: 'cp2', reason: 'cohorte ui restarted while this feature was running — continue to resume', openedAt: now() });
+        this.features.phase(f, 'cp2', { kind: 'cp2', reason: 'cohorte restarted while this feature was running — continue to resume', openedAt: now() });
         this.leases.release(p.id, f.id);
       }
     }

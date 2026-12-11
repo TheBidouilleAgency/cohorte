@@ -197,7 +197,7 @@ async function assertStopped(d, port, label) {
 {
   console.log("forged pgids");
   const d = repo();
-  // A detached process of the user's (cohorte ui, a detached drive): its own group leader.
+  // A detached process of the user's (a detached drive): its own group leader.
   const victim = spawn("node", ["-e", "setTimeout(()=>{},30000)"], { stdio: "ignore", detached: true });
   const bashVictim = spawn("bash", ["-c", "sleep 30; true", "x"], { stdio: "ignore", detached: true });
   await new Promise((r) => setTimeout(r, 300));

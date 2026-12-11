@@ -198,7 +198,7 @@ try {
     const seen = (await call(`${P}/features/${T}`)).json;
     check("while the fix runs, the host sees the feature leased to the terminal", seen.phase === "autopilot" && seen.driver && seen.driver.by === "cli", JSON.stringify(seen.driver));
     const ab = await post(`${P}/features/${T}/checkpoint`, { action: "abandon" });
-    check("…and refuses to move it (409)", ab.status === 409 && /terminal/.test(ab.json.error), JSON.stringify(ab));
+    check("…and refuses to move it (409)", ab.status === 409 && /another process/.test(ab.json.error), JSON.stringify(ab));
     check("…the lead too", (await post(`${P}/features/${T}/lead`, { text: "hi" })).status === 409);
     child.stdin.write("1\n");
     await until("the CP3 prompt", async () => /CP3 · review and verification are clean/.test(err));

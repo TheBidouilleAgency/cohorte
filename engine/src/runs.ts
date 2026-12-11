@@ -1,4 +1,4 @@
-// cohorte ui — runs a pipeline command (`/cohorte-build f1`) through `claude -p`, headless, and turns the
+// cohorte — runs a pipeline command (`/cohorte-build f1`) through `claude -p`, headless, and turns the
 // stream into a short feed plus the decisions only a human can make.
 //
 // A run is one Cohorte command in one worktree. The human's part is the gates the CLI raises on its control
@@ -43,7 +43,7 @@ const SUB_TEXT = 8000;
 const BACKGROUNDED = /Async agent launched successfully|running in background with ID|moved to the background/;
 const ASYNC_AGENT = /Async agent launched successfully/;
 export const MODES = ['default', 'acceptEdits', 'plan']; // never bypassPermissions: the gate's asks would turn into denials
-const DENY_MESSAGE = 'cohorte ui: the user denied this tool call.';
+const DENY_MESSAGE = 'cohorte: the user denied this tool call.';
 
 const clip = (v: unknown, n: number): string => { const s = String(v == null ? '' : v); return s.length > n ? `${s.slice(0, n)}…` : s; };
 
@@ -102,13 +102,13 @@ export interface RunHooks {
   /** The run's Claude Code session id is known (its first stream event): what a declaration to Hameau names. */
   onSession?: (run: Run) => void;
   /** A parked item was answered — by the human over HTTP or by the flow. */
-  /** `remote`: answered from another process (the page answering a terminal's run, or the reverse) — a question only. */
+  /** `remote`: answered from another process (a host answering a terminal's run, or the reverse) — a question only. */
   onAnswered?: (run: Run, p: Pending, behavior: 'allow' | 'deny', answers: Record<string, string>, by: AnsweredBy) => void;
 }
 
 export type AnsweredBy = 'human' | 'decider' | 'remote';
 
-/** The question classes a person answers at the run's own terminal (or the page that runs it) — never from a file. */
+/** The question classes a person answers at the run's own terminal (or a host that runs it) — never from a file. */
 const HUMAN_ONLY_CLASSES = /^(security|irreversible|cost)$/i;
 /**
  * Whether a parked item may be answered by ANOTHER process (through the store): a question only, not one the decider
@@ -230,11 +230,11 @@ export class Runs {
     if (!p) return;
     Object.assign(p, patch);
     this.onChange(run);
-    this.store?.schedule(run, true); // the other process (the page, a terminal) sees it is now a person's to answer
+    this.store?.schedule(run, true); // the other process (a host, a terminal) sees it is now a person's to answer
   }
 
   /**
-   * Answers another process left on disk for the runs this one drives (the page answering a terminal's run, or the
+   * Answers another process left on disk for the runs this one drives (a host answering a terminal's run, or the
    * reverse). Questions only, and only those the decider let go: a file never answers a permission ask.
    */
   #collect(): void {

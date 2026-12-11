@@ -1,5 +1,5 @@
-// Per-project settings of the company flow, kept by cohorte ui on this machine:
-// <globalDir>/cohorte-ui/settings/<projectId>.json. They are the dials a person sets from the page — how much the
+// Per-project settings of the company flow, kept on this machine:
+// <globalDir>/cohorte-ui/settings/<projectId>.json. They are the dials a person sets from a host — how much the
 // decider may settle alone, which model each role runs on, how many fix rounds the autopilot tries before it asks.
 // Nothing here is committed to the project: two teammates may run different models.
 

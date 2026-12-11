@@ -1,6 +1,6 @@
 // Reads a REVIEW REPORT (specs/reports/<id>.md, the shape in core/agents/cohorte-review.md) into rows.
 // One line per finding:  - **[SEVERITY]** `file:line` · category · problem → **Fix:** change [· out of scope: why]
-// Anything that does not match stays out: the page also offers the raw report, so a drifting prompt costs rows, not truth.
+// Anything that does not match stays out: a host also offers the raw report, so a drifting prompt costs rows, not truth.
 
 import type { Finding, FindingsReport } from '../shared/api';
 

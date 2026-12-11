@@ -1,17 +1,17 @@
 // Run history on disk: <globalDir>/cohorte-ui/runs/<projectId>/<runId>.json — so a finished (or interrupted) command
-// survives a restart of `cohorte ui` and can still be replied to (its sessionId is kept). Bounded per project and
+// survives a restart and can still be replied to (its sessionId is kept). Bounded per project and
 // pruned oldest first; events are trimmed. Writes are atomic (tmp + rename) and debounced.
 //
-// `cohorte ui` and the flow verbs of the CLI (`cohorte checkpoint`, `cohorte autopilot`) share these files: each run
+// The flow verbs of the CLI (`cohorte checkpoint`, `cohorte autopilot`) share these files: each run
 // records the pid of the process that drives it, a run still `running` in a live process stays `running` for the
 // others, and a file another process rewrote since this one last saw it is read again (refresh).
 //
 // What a run parked on a person (a question, a permission ask) is written with it, so the other process sees it
-// (the page's inbox, `cohorte autopilot --follow`). An answer to a QUESTION cannot reach the run's stdin from
+// (a host's inbox, `cohorte autopilot --follow`). An answer to a QUESTION cannot reach the run's stdin from
 // there, so it is dropped as a file under <runs>/<projectId>/answers/ that the driving process picks up
 // (takeAnswers) and records as answered `remote`ly. A PERMISSION ask is never answered from a file: any process of
 // the user — an agent's background shell included — could write one, and approve its own ask. It is answered
-// where its run runs (that terminal, or the page over its authenticated API when the page runs it).
+// where its run runs (that terminal, or a host over its authenticated API when a host runs it).
 
 import fs from 'fs';
 import path from 'path';
