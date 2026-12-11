@@ -56,16 +56,16 @@ function latest(eng, p) {
 }
 
 /**
- * COH-24 — the remote tracker hook. The local store is already moved by the flow (and by `setStatus` below); when the
+ * COH-24 — the remote tracker hook. The local store is already moved by the flow; when the
  * project has a remote provider (`flow.provider(projectId)`, a Jira/Linear mirror), the new status is pushed to it.
  * Never throws: the remote is a mirror, a failure is recorded on the run and retried at the next change.
  */
 async function pushTrackerStatus(flow, p, ticket) {
-  const provider = typeof flow.provider === 'function' ? flow.provider(p.id) : null;
-  if (!provider) return { remote: false };
-  const push = provider.setStatus || provider.pushStatus || provider.move;
-  if (typeof push !== 'function') return { remote: false };
-  try { await push.call(provider, ticket.id, ticket.status, ticket); return { remote: true }; } catch (e) { return { remote: true, error: String(e && e.message || e) }; }
+  let provider = null;
+  try { provider = typeof flow.provider === 'function' ? flow.provider(p.id) : null; } catch (e) { return { remote: false, error: String(e && e.message || e) }; }
+  // a provider mirrors the local store (engine/src/providers.ts): only a remote one has anything to push
+  if (!provider || !provider.capabilities || !provider.capabilities.remote) return { remote: false };
+  try { await provider.push(ticket); return { remote: true }; } catch (e) { return { remote: true, error: String(e && e.message || e) }; }
 }
 
 /** The tickets of the run: an epic's children, or the ids given; their order, or the loop that forbids one. */

@@ -110,10 +110,12 @@ try {
   console.log("the remote tracker hook (COH-24)");
   {
     const pushed = [];
-    const flow = { provider: () => ({ setStatus: async (id, status) => { pushed.push([id, status]); } }) };
+    const flow = { provider: () => ({ capabilities: { remote: true }, push: async (t) => { pushed.push([t.id, t.status]); return { key: "K-1" }; } }) };
     const r = await pushTrackerStatus(flow, { id: "p" }, { id: "t1", status: "building" });
-    check("a provider's setStatus receives the new status", r.remote === true && !r.error && pushed[0]?.join() === "t1,building", JSON.stringify(r));
-    const failing = { provider: () => ({ setStatus: async () => { throw new Error("down"); } }) };
+    check("a remote provider is pushed the ticket with its new status", r.remote === true && !r.error && pushed[0]?.join() === "t1,building", JSON.stringify(r));
+    const local = { provider: () => ({ capabilities: { remote: false }, push: async () => { throw new Error("never"); } }) };
+    check("a markdown provider (not remote): nothing pushed", (await pushTrackerStatus(local, { id: "p" }, { id: "t1", status: "pr" })).remote === false);
+    const failing = { provider: () => ({ capabilities: { remote: true }, push: async () => { throw new Error("down"); } }) };
     const f = await pushTrackerStatus(failing, { id: "p" }, { id: "t1", status: "pr" });
     check("a failing remote never throws: recorded", f.remote === true && f.error === "down");
     check("no provider: nothing pushed", (await pushTrackerStatus({}, { id: "p" }, { id: "t1", status: "pr" })).remote === false);
