@@ -20,7 +20,7 @@ generic pipeline uses it, so a stateless agent can read/regenerate the profile c
 | `project.kind`                       | enum         | init, spec, review                | What the repo delivers: `web`/`api`/`cli`/`library`/`mobile`/`data`/`other`. Selects the spec's DoD defaults, the review's kind-specific checks and whether the design step applies (`<core>/pipeline/schema/project-kinds.md`). Optional — absent ⇒ `web` (top-up default). |
 | `repo.layout`                        | enum         | build, audit                      | `monorepo` (many surfaces) or `single`.                       |
 | `repo.workspace_tool`                | enum         | audit                             | `turborepo`/`nx`/`none`.                                      |
-| `retrieval.provider`                 | enum         | init, update-pipeline, implementer | `serena` (default) / `graphify` / `none` — see §Code retrieval (`<core>/pipeline/schema/retrieval.md`). |
+| `retrieval.provider`                 | enum         | setup, update, implementer        | `serena` (default) / `graphify` / `none` — see §Code retrieval (`<core>/pipeline/schema/retrieval.md`). |
 | **`surfaces[]`**                     | list         | **build, review, refactor, init** | One per independently-built area. Grows via reconcile (`<core>/pipeline/schema/rendering.md`). |
 | `surfaces[].key`                     | string       | build                             | Short id + review scope.                                      |
 | `surfaces[].path`                    | string       | implementer                       | The ONLY tree that surface's agent may touch.                 |

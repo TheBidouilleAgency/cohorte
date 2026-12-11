@@ -26,7 +26,7 @@ bidouille that drives them. One shape, one colour.
 
 | File | Use |
 | --- | --- |
-| `cohorte-mark.svg` | amber mark, transparent — inline in README / dashboard |
+| `cohorte-mark.svg` | amber mark, transparent — inline in README / docs |
 | `cohorte-mark-mono.svg` | `currentColor` — inherits text colour wherever it is inlined |
 | `cohorte-mark-ink.svg` / `-cream.svg` | one-colour on light / on dark |
 | `cohorte-avatar.svg` | dark tile + bolt, 22% radius |
@@ -35,7 +35,7 @@ bidouille that drives them. One shape, one colour.
 | `cohorte-banner.png` | 2560×640 README header — real typeface baked in, use this on GitHub |
 | `cohorte-avatar-400/512/1024.png` | npm, GitHub org/repo avatar, social preview |
 | `cohorte-mark-512/1024.png` | transparent mark |
-| `favicon-16/32/48.png`, `icon-192.png`, `icon-512.png`, `apple-touch-icon-180.png` | dashboard favicon set |
+| `favicon-16/32/48.png`, `icon-192.png`, `icon-512.png`, `apple-touch-icon-180.png` | favicon set (docs site) |
 
 The lockup and banner SVGs reference Space Grotesk and JetBrains Mono by name. Outline the text
 (or use the PNG) anywhere the fonts are not guaranteed — GitHub strips font loading from SVG.

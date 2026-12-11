@@ -41,13 +41,14 @@ Usage:
 
 The company flow from a terminal
 (each takes --project PATH, default the current repo, and --json):
-  cohorte ticket list|show <id>|create --title T [--body-file F]|move <id> <status>
+  cohorte ticket list|show <id>|create --title T [--body-file F]|move <id> <status>|pull [--epic KEY]|push <id>
   cohorte take <ticket>                     worktree + feature record, the lead frames it → CP1
   cohorte lead <ticket> --note TEXT         reply to the lead
   cohorte checkpoint <ticket> approve|correct|continue|reframe|abandon [--note TEXT]
   cohorte autopilot <ticket>                build → review → fix → verify here; CP2/CP3 and questions asked here
   cohorte merge <ticket>                    merge the PR → journal → done
   cohorte adopt <spec-id>                   a spec written in a plain session joins the flow
+  cohorte run <epic|ticket…> [--parallel N]   every ticket in dependency order, to merge; --status|--pause|--cancel|--resume
   cohorte take-over <ticket>                clear a stuck lease (typed at a terminal)
   cohorte autopilot <ticket> --pause|--cancel|--resume   stop at the stage's end | stop now | go on (CP2 continue)
   cohorte watch [--all] [--interval MS] [--once] --json   NDJSON: one line per change of a feature, stage,

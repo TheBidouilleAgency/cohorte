@@ -7,7 +7,7 @@ export default defineConfig({
   srcExclude: ['design/**'],
   title: 'Cohorte',
   description:
-    'Portable, stack-agnostic multi-agent development pipeline for Claude Code — install it once per machine, run /cohorte-setup in a repo, and it adapts to that project.',
+    'Multi-agent development pipeline for Claude Code — a product owner writes tickets in plain language, a developer hands them to an orchestrator or drives them step by step.',
   base: '/cohorte/',
   lastUpdated: true,
   head: [['link', { rel: 'icon', type: 'image/png', href: '/cohorte/favicon-32.png' }]],
@@ -79,12 +79,6 @@ export default defineConfig({
 
     footer: {
       message: 'Released under the AGPL-3.0 license.',
-      // Raw HTML (v-html) — the img src must carry the /cohorte/ base itself.
-      copyright:
-        'Built by <a href="https://github.com/TheBidouilleAgency" target="_blank" rel="noopener" ' +
-        'style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;font-weight:500">' +
-        '<img src="/cohorte/tba-mark-64.png" alt="The Bidouille Agency" ' +
-        'style="height:18px;width:18px;border-radius:5px">The Bidouille Agency</a>',
     },
 
     editLink: {

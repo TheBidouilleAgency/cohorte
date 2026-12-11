@@ -51,7 +51,7 @@ die() { echo "verify-run: $*" >&2; exit 2; }
 
 # safe_out <out> <id> — this script runs unprompted (the allowlisted <core>/pipeline/scripts/) and
 # writes <out>/<id>.<phase>.*: never inside the machine-wide cohorte install (the core every
-# project runs, cohorte ui's state, the global cohorte-* files), through a symlink or `..` either.
+# project runs, the flow's state, the global cohorte-* files), through a symlink or `..` either.
 safe_out() {
   case "$2" in ''|.*|*[!A-Za-z0-9._-]*) die "the id must be letters, digits, '.', '_' or '-' (got: $2)" ;; esac
   case "/$1/" in */../*) die "--out must not contain '..' (got: $1)" ;; esac
@@ -122,7 +122,7 @@ rollback_check() {
 # `<pgid> <token>`, and every group leader this script starts is a `bash` whose argv carries
 # `verify-run:<token>` (its $0), a random token of this run. Before a recorded group is signalled,
 # its leader must be alive, lead its own group and show exactly that marker: the pid of anything
-# else (cohorte ui, a detached drive, a reused pid) is refused. Only that group and the leader's
+# else (the flow engine, a detached drive, a reused pid) is refused. Only that group and the leader's
 # descendants are hit.
 new_token() {
   vr_tk=$(od -An -N12 -tx1 /dev/urandom 2>/dev/null | tr -dc '0-9a-f')

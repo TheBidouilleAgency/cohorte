@@ -65,9 +65,6 @@ project ships. No compatibility with 4.x: projects are set up again. Plan: `docs
   rule for an implementer lands in its surface stanza and re-rendered agent. After a merge, `/cohorte-ship` queues
   the `PRODUCT.md` update and any technical-profile drift in `.claude/product-updates.md` — the product owner sees
   it, `/cohorte-product` and `/cohorte-update`'s new reconcile step 0 propose it; nothing is rewritten unconfirmed.
-- **Ticket providers** (`tickets.provider` in the profile, asked by `/cohorte-setup`): the flow works on the local
-  store, a provider mirrors it to the team's tracker. `cohorte ticket pull [--epic KEY]` / `cohorte ticket push <id>`;
-  a remote provider is pushed on create and move. `markdown` (Obsidian / local notes) is the default.
 - **Jira provider** (`tickets.provider: jira`, COH-19): `cohorte ticket pull --epic COH-3` brings an epic and its issues into the local store (keys kept, parent and "is blocked by" links as local ids, matched by key on later pulls); `ticket create|move|push` send the ticket to Jira and keep the returned key. Each operation is one `claude -p` session on the developer's own Atlassian MCP server, following the new fixed agent `cohorte-tracker-jira` — Cohorte holds no credential; a server not connected, a missing block or a timeout fails the command with a clear error.
 - **Fewer entry commands: `/cohorte-ticket`, `/cohorte-spec`, `/cohorte-audit` produce the work (COH-20, COH-21).** `/cohorte-ticket` now also triages raw material (an email, a trace, a thread) and challenges the idea before writing it, never talks about code, and proposes epics and tickets in the canonical format (`parent`, `dependsOn`), filed with `cohorte ticket create --status validate` in a plain session; `/cohorte-intake` and `/cohorte-brainstorm` are gone. `/cohorte-spec` given a bug writes the short patch spec (`kind: patch`) `/cohorte-patch` wrote, and `/cohorte-patch` is gone. `/cohorte-audit` ends by proposing the backlog's top items as `tech` or `bug` tickets, filed to the backlog only once the developer confirms each.
 - **`cohorte run <epic|ticket…>` — the orchestrator** (COH-22, COH-23, COH-24): an epic's tickets in dependency
@@ -76,6 +73,10 @@ project ships. No compatibility with 4.x: projects are set up again. Plan: `docs
   asked only what waits on them, grouped; `--status [--json]` (`cohorte.run/1`), `cohorte watch` (`run` events) and
   `--pause|--cancel|--resume` cover the whole run; a ticket at CP2/CP3 reads `checkpoint` on the board, and each
   status change goes to a remote tracker when the project has one.
+- **A clean repository (COH-28).** The README and the docs describe the two uses and the current commands and
+  verbs (one reference entry per command, `cohorte run` included); pages, design notes, templates and prose about
+  what is gone (`cohorte ui`, the dashboard, removed and renamed commands) are removed, with a few unused exports
+  and types; `cohorte --help` lists `cohorte run` and `ticket pull|push`.
 - **No migration code.** Nothing reads or converts a 1.x–4.x install any more (machine-wide 2.x core, vendored
   cores, 2.x gate registrations and agent names, `.cohorte/gate-config.json`, `--runtime`/`--global`, the
   `telemetry:` scrub, local→vault ticket migration). Set a project up again with `/cohorte-setup`.

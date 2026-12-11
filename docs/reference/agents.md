@@ -63,7 +63,7 @@ parsed — so phase 0 costs one small Read. Only when that file is absent does i
 of `PIPELINE.md` itself, faithfully (comments dropped, nothing invented, `<…>` placeholders passed
 through). Either way it returns the profile or
 `{"error": "…"}` — nothing else. Exists because workflow scripts have no filesystem access;
-it's the mandatory phase 0 of all four workflow scripts.
+it's the mandatory phase 0 of both workflow scripts.
 
 ## Rendered surface agents
 

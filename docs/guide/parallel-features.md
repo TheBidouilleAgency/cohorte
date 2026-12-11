@@ -97,13 +97,13 @@ rebases the survivors. `/cohorte-fleet` owns that coordination:
   serialize or drop one), provisions a worktree per feature via `new-feature.sh`, writes the
   flight plan to `specs/reports/fleet.json`, and prints one launch line per feature — the
   worktree to open a session in and the first command to run there.
-- **`status`** — one row per feature: spec status, loop round/outcome, blocking count,
+- **`status`** — one row per feature: spec status, review round/outcome, blocking count,
   ahead/behind main, and the *single next action*.
 - **`sync`** — after each merge: rebases every surviving worktree onto main (conflicts reported
   verbatim and left to their owner's session, never resolved from outside), and says the part
   everyone forgets — a rebase invalidates the `reviewed_digest`, so `/cohorte-ship` will refuse
   until a fresh `/cohorte-review` re-stamps.
 
-What it deliberately does **not** do is launch the work headless — each feature's build/review/
-loop runs in its own supervised session (the retired 2.2.0 driver is why). The fleet plans,
-watches and rebases; you fly.
+What it deliberately does **not** do is launch the work — each feature's build/review/fix runs in
+its own session or under `cohorte autopilot`. The fleet plans, watches and rebases; you fly. To have
+the tickets of an epic taken, built and merged in dependency order for you, use `cohorte run <epic>`.

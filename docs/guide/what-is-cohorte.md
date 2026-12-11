@@ -6,15 +6,23 @@
 pipeline adapts itself to that project: its stack, its surfaces, its commands, its conventions,
 its guardrails — and everything it generates is committed with the project.
 
-From then on, features move through a disciplined loop — idea → spec → parallel build →
-review → fix → ship — where a **lead** (your main session) orchestrates **stateless
-specialized agents**, and every handoff between stages lives **on disk**, not in the conversation.
+It serves two uses, and the agents get better as the project ships:
 
-The doctrine is one set of source prompts; the installer renders them for Claude Code by resolving
-a handful of path tokens (`<core>`, `<state>`, `<agents>`…) in one preamble. Claude Code is the
-only target since 3.0.0 — the last multi-runtime release (Codex, Cursor, Gemini CLI, OpenCode) is
-`@plica/cohorte@2.10.2`, archived on the
-[`archive/multi-runtime`](https://github.com/plica-app/cohorte/tree/archive/multi-runtime) branch.
+1. **A product owner writes tickets in plain language.** `/cohorte-ticket` talks with anyone
+   non-technical, never about code, and turns a request, an idea or raw material (an email, a trace)
+   into epics and tickets in one canonical format, stored in the project's ticket provider
+   (Obsidian / local Markdown, or Jira). See [The company flow](/guide/company-flow).
+2. **A developer builds them.** Either hand an epic or a set of tickets to the orchestrator —
+   `cohorte run <epic>` frames, builds, reviews, verifies and ships each one, in dependency order,
+   asking only what waits on the developer — or drive one ticket step by step with the slash commands
+   (`/cohorte-plan` → `/cohorte-spec` → `/cohorte-build` → `/cohorte-review` → `/cohorte-fix` →
+   `/cohorte-verify` → `/cohorte-ship`). See [The feature cycle](/guide/feature-cycle).
+3. **Continuous improvement.** Every ticket leaves a journal (`/cohorte-journal`); `/cohorte-learn`
+   turns repeating motifs into rules you ratify one by one, which the implementers then follow and the
+   reviewer cites. `PRODUCT.md` and the profile are kept up to date as features ship.
+
+In every case a **lead** orchestrates **stateless specialized agents**, and every handoff between
+stages lives **on disk**, not in the conversation.
 
 ## The layers
 
@@ -100,6 +108,6 @@ mid-run; their design moves every human decision to the edges. See
   commands and conventions; the core never assumes.
 - Not a sandbox. The gate catches the mistakes an agent makes; it is not a security boundary
   against a hostile process. Branch protection on the remote stays your hard limit.
-- Not a replacement for judgment. Brainstorm, spec freeze, and ship confirmation are deliberately
-  human. The pipeline automates everything between those three moments, not the moments
-  themselves.
+- Not a replacement for judgment. Validating a ticket (CP0), approving the plan (CP1) and
+  shipping (CP3) are deliberately human. The pipeline automates everything between those moments,
+  not the moments themselves.

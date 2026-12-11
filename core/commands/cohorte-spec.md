@@ -25,8 +25,8 @@ You run the **spec** step in the main thread — interactive, with the human. Pa
 > derive another slug — it is the join key of the ticket, its card and every report), and its need,
 > value, acceptance criteria and out-of-scope are the input of Mode A (its criteria become §9 DoD lines,
 > worded as checks). After the freeze (Mode A step 6), link it to the company flow with
-> `cohorte adopt <id> --json`: the flow now follows the feature — its next step (the build) is a
-> checkpoint in `cohorte ui`, or `cohorte autopilot <id>` in a terminal; `/cohorte-build <id>` by hand
+> `cohorte adopt <id> --json`: the flow now follows the feature — its next step (the build) is
+> `cohorte autopilot <id>` in a terminal; `/cohorte-build <id>` by hand
 > works as before. Not found ⇒ it is not a ticket: treat the input as a described feature (or a bug, Mode P).
 > A ticket of `type: bug` ⇒ Mode P, with the ticket id as the `feature_id`.
 
@@ -38,10 +38,8 @@ Detect the mode from the input:
 
 ## Mode A — new spec (input is a ticket, a described feature, or empty)
 
-1. If empty, look for a staged return in `specs/reports/*-brainstorm.md` (an older pipeline's output);
-   one match ⇒ read it and confirm, several ⇒ ask which. None ⇒ ask for a ticket id or a description
-   and wait. A feature that is still a vague idea belongs to `/cohorte-ticket` first.
-2. **Take the `feature_id` from the ticket** (or a staged return's front-matter) — **never re-derive
+1. If empty, ask for a ticket id or a description and wait. A feature that is still a vague idea belongs to `/cohorte-ticket` first.
+2. **Take the `feature_id` from the ticket** — **never re-derive
    it**: it is the join key of the ticket, its kanban card `#<feature_id>` and every report. Only when
    there is none (a described feature) derive a kebab-case slug, and confirm it.
 2b. **Size budget — a spec is a contract, not a novel.** Target ≤ ~300 lines; hard-think at 500.

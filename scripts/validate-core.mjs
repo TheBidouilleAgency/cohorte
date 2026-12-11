@@ -367,7 +367,7 @@ for (const rel of shipped) {
       fail(rel, "must cite <core>/pipeline/schema/project-kinds.md — it selects this step's kind-specific behaviour");
 }
 
-// ── init-pipeline router steps ──────────────────────────────────────────────
+// ── /cohorte-setup router steps ──────────────────────────────────────────────
 const steps = join(root, "core/templates/steps/setup");
 if (!existsSync(steps) || readdirSync(steps).length === 0)
   fail("core/templates/steps/setup", "router step files missing/empty");

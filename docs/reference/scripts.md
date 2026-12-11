@@ -22,7 +22,7 @@ never commit it (see [gate.md](gate.md#the-preflight-phase-gate)).
 ## `feature-diff.sh` — what the feature changed
 
 The one way every phase computes a feature's diff (review staging, the implementer's self-check, the
-freshness digest `/cohorte-ship` recomputes, the loop and refactor workflows):
+freshness digest `/cohorte-ship` recomputes, the review workflow):
 
 ```sh
 <core>/pipeline/scripts/feature-diff.sh --default main --numstat      # changed files, full paths
@@ -155,8 +155,7 @@ Node 20–24 and Python 3.9–3.13.
   with stub agents and asserts the returned verdict object. Structural checks cannot see verdict
   logic, and one failure mode needs exactly this — `agent()` returns `null` when a subagent dies,
   so a crashed reviewer yields zero findings, indistinguishable from a clean surface.
-  `review.js` scored that as `SHIP` until this test existed; the same suite now pins the
-  loop workflow's reducer (`loop.js`) and the refactor retry round.
+  `review.js` scored that as `SHIP` until this test existed.
 - `scripts/test-kanban.mjs` — behavioural tests for `kanban-move.sh`, the board mirror's only
   writer: what resolves, what refuses to resolve, and that a refusal *says why* on stdout instead
   of exiting quietly.

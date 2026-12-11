@@ -45,7 +45,7 @@ fix only with the human's go-ahead (or hand them the command).
    (`build`, `review`, `fix`, `ship`, `audit`, `check`,
    `update`, `fleet`, `journal`, `product` — `cohorte-<name>.md` in `~/.claude/commands/`) carries `model: sonnet` in
    its frontmatter — ⚠️ if missing (the lead's orchestration turn then bills at the session model,
-   e.g. Opus/Fable). `brainstorm`, `spec`, `patch`, `setup`, `ticket`, `plan`, `intake` and `learn` are intentionally unpinned
+   e.g. Opus/Fable). `spec`, `setup`, `ticket`, `plan` and `learn` are intentionally unpinned
    (interactive — they inherit the session model).
 
 3. **Hooks & gate.** `<state>/gate-config.json` exists and mirrors the profile's `gate` block

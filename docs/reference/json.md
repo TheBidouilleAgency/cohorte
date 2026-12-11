@@ -6,7 +6,7 @@ Every `cohorte … --json` output is one JSON document whose first key names its
 { "schema": "cohorte.ticket-list/1", "project": "/Users/me/app", "tracker": { … }, "tickets": [ … ], "adoptable": [ … ] }
 ```
 
-This is what another tool — an editor panel, a desktop app, a dashboard, a CI script — reads. It does not need
+This is what another tool — an editor panel, a desktop app, a CI script — reads. It does not need
 cohorte's code: the JSON Schema of each output ships in the package (`schemas/<name>.json`, also
 [on GitHub](https://github.com/plica-app/cohorte/tree/main/schemas)).
 
@@ -37,9 +37,8 @@ not in the registry is read as it is, not added:
 `scripts/test-json.mjs` leaves a feature stranded mid-stage (what a restart would move to CP2), runs each of these,
 and checks that not one byte of the state folder, the registry or the project changed.
 
-Before 4.3.0, `ticket list|show` and `autopilot --status` registered the project and started an engine that
-recovered stranded features on construction (taking leases, opening CP2). A writing verb still does — it is a driver
-starting — but no read does.
+A writing verb registers the project and recovers stranded features (taking leases, opening CP2) — it is a
+driver starting — but no read does.
 
 ## Verbs that change the state
 
@@ -110,7 +109,7 @@ the flow. These are not a person's decisions: stopping is always safe, and going
 
 | Code | Meaning |
 |---|---|
-| 0 | nothing waits on the developer (a PR is open, acceptance is with the business, done, or detached) |
+| 0 | nothing waits on the developer (a PR is open, done, or detached) |
 | 1 | error (`cohorte.error/1` under `--json`) |
 | 2 | a checkpoint (CP1, CP2, CP3) or the lead waits on the developer |
 | 3 | a question was parked: the run stopped and the feature is at CP2 (no terminal to ask it on) |

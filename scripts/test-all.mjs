@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The test suite, hermetic. `npm test` runs this (after `pretest` builds the dashboard).
+// The test suite, hermetic. `npm test` runs this (after `pretest` builds the engine).
 //
 //   node scripts/test-all.mjs [--only a,b] [--list]
 //

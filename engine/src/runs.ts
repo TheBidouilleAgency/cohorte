@@ -70,7 +70,7 @@ export interface Run {
   historyError?: string;
   /** Company-flow runs only: what the run is for, the model it runs on, the tools it may not use. */
   meta: RunMeta; model: string | null; disallowedTools: string[];
-  /** Tool rules allowed without asking (`Bash(npm:*)`) — the scaffold of a new project runs its stack's package managers. */
+  /** Tool rules allowed without asking (`Bash(npm:*)`) — the ship stage's git and gh calls. */
   allowedTools: string[];
   /** Company-flow runs load only the project's own MCP servers (its .mcp.json, or none) — not every server of the user's. */
   strictMcp: boolean; mcpConfig: string | null;

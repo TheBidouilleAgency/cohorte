@@ -1,13 +1,13 @@
 # The feature cycle
 
-This page walks one feature through the whole pipeline, conversationally — what each command
-does, what lands on disk, and where the human decisions sit. (On Claude Code with workflows
-enabled, the middle of this loop — build → review → fix → review — can also run unattended via
-the [loop workflow](/guide/workflows); the conversational path below is the default everywhere.)
+This page walks one ticket through the pipeline step by step, the way a developer drives it by
+hand — what each command does, what lands on disk, and where the human decisions sit. The same
+stages run unattended under `cohorte autopilot <id>` (one ticket) and `cohorte run <epic>` (an epic,
+in dependency order): see [The company flow](/guide/company-flow).
 
 ```
-/cohorte-ticket → /cohorte-spec → /cohorte-build → /cohorte-review → (/cohorte-fix → /cohorte-review)* → /cohorte-verify → /cohorte-ship
-     ↑ human      ↑ human                                                                                     ↑ human
+/cohorte-ticket → /cohorte-plan → /cohorte-spec → /cohorte-build → /cohorte-review → (/cohorte-fix → /cohorte-review)* → /cohorte-verify → /cohorte-ship → /cohorte-journal
+     ↑ requester     ↑ developer                                                                                                ↑ human
 ```
 
 Between every two commands: **`/clear`**. Every handoff is on disk; clearing sheds the lead's
@@ -22,6 +22,14 @@ the point is to surface scope cuts, risks, and what's explicitly **out**. It rea
 (`/cohorte-product`) so it never proposes what already exists, and proposes **epics** and tickets in the
 canonical format ([tickets](../reference/tickets.md)); the ones you confirm are filed with
 `cohorte ticket create --status validate`. The ticket id is the `feature_id` every later stage joins on.
+
+## 1b. `/cohorte-plan` — frame it with the lead
+
+`/cohorte-plan <ticket>` takes a validated ticket (`cohorte take <id> --no-lead`: a worktree and a feature
+record), proposes an approach, asks the decisions only the developer may own, writes `specs/<id>.md` as a
+draft and posts the plan — criteria, contract, work per surface, risks — for **CP1**. On approval the spec
+freezes; the plan may hand straight over to the autopilot (`cohorte checkpoint <id> approve --detach`), or
+you go on by hand below.
 
 ## 2. `/cohorte-spec` — freeze the source of truth
 
@@ -178,6 +186,17 @@ See [`profile/schema/verify.md`](https://github.com/plica-app/cohorte/blob/main/
   worktree teardown (`scripts/remove-feature.sh <id>`). Kanban → **Shipped**, with the PR number
   written on the card.
 
+## 7. `/cohorte-journal` and `/cohorte-learn` — the pipeline learns
+
+Once the merge is confirmed, `/cohorte-ship` (or the flow's learn stage) runs `/cohorte-journal <id> merged`:
+each finding, red check, correction and contested decision becomes a journal entry with a stable
+**motif**, kept locally and in the committed `specs/_journal/`. From time to time, `/cohorte-learn` counts
+the motifs across features (`journal-count.sh`): a motif seen in two features, or one blocking entry, is
+a candidate rule; you ratify each one, and it lands in `PIPELINE.md` §Conventions and the re-rendered
+agents. A rule violated despite existing is flagged ineffective. `/cohorte-ship` also queues the
+`PRODUCT.md` update and any profile drift in `.claude/product-updates.md`, proposed by `/cohorte-product`
+and `/cohorte-update`.
+
 ## The short way in — `/cohorte-spec` on a bug
 
 Steps 1 and 2 exist to *design* something that doesn't exist yet. A bug doesn't need designing: it
@@ -239,5 +258,6 @@ artifacts `cohorte sync` gitignores ([Installers](/reference/installers)).
 | `specs/reports/<id>.verify.json` | `verify-run.sh` (`/cohorte-verify`), every run | `/cohorte-ship`'s runtime gate; you |
 | `specs/reports/<id>.build.json` | `/cohorte-build` §4, every batch | you; an external driver (dead implementers) |
 | `<state>/pipeline-metrics.jsonl` | `/cohorte-build` `/cohorte-review` `/cohorte-fix` (gitignored) | surface-split decisions, `cohorte metrics` |
-| `specs/refactor-backlog.md` | `/cohorte-audit` + `/cohorte-review`'s deferred findings | you, to turn into tickets |
+| `specs/refactor-backlog.md` | `/cohorte-audit` + `/cohorte-review`'s deferred findings | you; `/cohorte-audit` proposes its top items as tickets |
+| `specs/_journal/`, `.claude/journal/` | `/cohorte-journal` | `/cohorte-learn` |
 | `specs/_decisions.md` | `/cohorte-spec` at freeze, `/cohorte-build` on a surface split | `/cohorte-ticket` `/cohorte-spec` `/cohorte-audit` only |

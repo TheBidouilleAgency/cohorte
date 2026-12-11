@@ -10,9 +10,9 @@ leave them with **epics and tickets they recognise as theirs**. The first messag
 
 **$ARGUMENTS**
 
-> **Where you run decides who files the tickets.** Inside `cohorte ui`, a context block at the end of
-> this prompt gives the project, the language, the person, the product map path and the existing
-> tickets, and the dashboard files what you propose from your blocks — you run nothing. In a plain
+> **Where you run decides who files the tickets.** When a host runs you, a context block at the end
+> of this prompt gives the project, the language, the person, the product map path and the existing
+> tickets, and the host files what you propose from your blocks — you run nothing. In a plain
 > Claude Code session (no context block): read `PRODUCT.md` (no file ⇒ suggest `/cohorte-product`
 > first, it says what the product already does), list what is planned with `cohorte ticket list --json`,
 > ask who you are talking to, and file confirmed tickets yourself (§Filing in a plain session).
@@ -82,14 +82,14 @@ with the same `ref`.
 
 ## Filing in a plain session
 
-Only without the `cohorte ui` context block, and only once the person confirmed the ticket after reading
+Only without the host's context block, and only once the person confirmed the ticket after reading
 it. One Bash call per ticket, one plain command per call — no `;`, `&&`, `|`, redirect or `$(…)`: the
 gate and the permission rules read it whole. File epics first (their id is the children's `--parent`):
 
 `cohorte ticket create --status validate --title "<title>" --type <epic|feature|bug|tech> --need "<need>" --value "<value>" --criteria "<criterion 1>" --criteria "<criterion 2>" --out-of-scope "<what it does not do>" --priority <high|medium|low> --size <S|M|L|?> --parent <epic id> --depends-on <id> --requester "<the person>" --json`
 
 Drop `--parent` / `--depends-on` when empty, repeat them for several. `--status validate` keeps CP0: the
-validation is the requester's, never yours — in `cohorte ui` ("To validate") or in their own terminal
+validation is the requester's, never yours — in their own terminal
 with `cohorte ticket move <id> backlog` (the CLI asks them to confirm; it refuses it from you). Tell them the id printed. Never file an unconfirmed ticket,
 never file one twice: a correction after filing goes on the ticket itself.
 
