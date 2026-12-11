@@ -13,6 +13,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { standIns } from "./ci/flow-standins.mjs";
 
+if (process.platform === "win32") { console.log("jira provider: skipped on Windows (shebang stand-ins)"); process.exit(0); }
+
 const root = fileURLToPath(new URL("..", import.meta.url));
 let failures = 0;
 const check = (name, cond, detail = "") => {
