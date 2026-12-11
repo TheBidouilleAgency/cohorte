@@ -1,353 +1,140 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/plica-app/cohorte/main/assets/cohorte-banner.png" alt="Cohorte — portable multi-agent pipeline for Claude Code" width="720">
+<img src="https://raw.githubusercontent.com/plica-app/cohorte/main/assets/cohorte-banner.png" alt="Cohorte — multi-agent development pipeline for Claude Code" width="720">
 
-[![npm version](https://img.shields.io/npm/v/cohorte?logo=npm&color=cb3837)](https://www.npmjs.com/package/cohorte)
-[![npm downloads](https://img.shields.io/npm/dm/cohorte?logo=npm)](https://www.npmjs.com/package/cohorte)
-[![Publish to npm](https://github.com/plica-app/cohorte/actions/workflows/publish.yml/badge.svg)](https://github.com/plica-app/cohorte/actions/workflows/publish.yml)
-[![node >=18](https://img.shields.io/node/v/cohorte?logo=node.js&logoColor=white)](https://nodejs.org)
+[![npm version](https://img.shields.io/npm/v/@plica/cohorte?logo=npm&color=cb3837)](https://www.npmjs.com/package/@plica/cohorte)
+[![node >=20](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-[![docs](https://img.shields.io/badge/docs-thebidouilleagency.github.io%2Fcohorte-6f42c1)](https://plica-app.github.io/cohorte/)
+[![docs](https://img.shields.io/badge/docs-plica--app.github.io%2Fcohorte-6f42c1)](https://plica-app.github.io/cohorte/)
 
-**[📖 Full documentation](https://plica-app.github.io/cohorte/)** — guides (feature cycle, workflows, token economy, parallel features) + complete reference (commands, agents, profile, gate, scripts).
+**[Documentation](https://plica-app.github.io/cohorte/)**
 
 </div>
 
-A **stack-agnostic multi-agent pipeline for [Claude Code](https://code.claude.com)**. Install it once
-on your machine, then one command per project (`/cohorte-setup`) adapts it to that project's
-stack — and everything it generates is committed with the project.
+Cohorte is a multi-agent development pipeline for [Claude Code](https://code.claude.com). Install it once
+on your machine, run `/cohorte-setup` in a project, and it adapts to that project's stack. Everything it
+generates (profile, agents, gate) is committed with the project.
 
-- **The dev pipeline** — a human **lead** drives feature work through gated commands, dispatching
-  **stateless agents** that only communicate through a frozen contract:
+It has two uses, and the agents get better as the project ships.
 
-  ```
-  /cohorte-ticket → /cohorte-spec → (design) → /cohorte-build <id> → /cohorte-review → (/cohorte-fix) → /cohorte-ship
-  ```
+## 1. A product owner writes tickets in plain language
 
-<div align="center">
-  <img src="https://raw.githubusercontent.com/plica-app/cohorte/main/assets/demo-cli.gif" alt="cohorte doctor reporting a green pipeline, the spec board, and the gate denying a chained destructive command" width="760">
-  <br>
-  <sub><code>cohorte doctor</code> · the spec board · the gate refusing a hard-denied command chained behind a benign one.<br>
-  Recorded from the real CLI by <code>scripts/demo/record-cli.sh</code> — no output is hand-edited.</sub>
-</div>
+Anyone non-technical — a product owner, a PM, a client — talks to `/cohorte-ticket`. It never talks about
+code: it challenges the idea, triages raw material (an email, a stack trace, a Slack thread), and proposes
+**epics and tickets** in one canonical format (need, value, numbered acceptance criteria, out of scope,
+parent epic, dependencies). The requester validates them (CP0). `/cohorte-product` keeps `PRODUCT.md` —
+what the product does, in business words — so the product owner knows what already exists.
 
-## Why a pipeline at all
+Tickets live in a **provider** chosen at setup: `markdown` (an Obsidian vault or local notes, the default)
+or `jira` (through your own Atlassian MCP server — Cohorte holds no credential).
 
-Your coding agent is already good at the first prompt of a feature. It gets worse at every one
-after — because what it knows lives in a conversation, and a conversation gets summarised,
-truncated, and re-sent at input price on every turn. Cohorte is the set of constraints that stop
-that degradation. Each one is a failure you have already had:
+## 2. A developer hands the work to the orchestrator, or drives it step by step
 
-| The failure | The constraint |
-| --- | --- |
-| *"It forgot what we decided."* | The spec is **frozen to disk** and re-read by every stateless agent. Nothing is remembered, so nothing is forgotten — and `/clear` between stages is always safe. |
-| *"The API and the UI don't fit."* | The **contract is authored before any implementer is dispatched**. Surfaces import it read-only and never talk to each other — which is what makes building them in parallel safe. |
-| *"It edited a file I didn't want it to."* | **One owner per tree, enforced**: the gate denies a surface agent's Write/Edit outside its own tree (and its writes to the contract); its Bash writes are checked best effort, and the review flags anything that slipped through. |
-| *"It ran something it shouldn't have."* | The **gate** is a real blocking hook committed in the repo, branch-aware, parsing commands (not grepping them) to deny force-pushes, pushes to the default branch and the project's destructive commands — subagents included. It fails closed. It is a strong guard against agent mistakes, not a sandbox: keep GitHub branch protection as the hard boundary for the remote. |
-| *"The review said it was fine."* | Review is a **separate read-only agent** that sees the spec and the diff, never the conversation that produced them. A dead reviewer's zero findings can't read as ship. |
-| *"Four agents just told me it doesn't compile."* | A **deterministic preflight** runs typecheck/lint/tests first. Red ⇒ **zero agents spawned**. |
-| *"We fixed this same thing last week."* | `/cohorte-learn` turns repeated findings into ratified conventions **baked into the implementers**, so the next build never produces them. |
+**Hand it over.** `cohorte run <epic>` takes every ticket of an epic (or the tickets you name) in dependency
+order, independent ones in parallel (`--parallel N`), each in its own worktree: the lead frames it (CP1),
+the autopilot builds, reviews, fixes and verifies it, you sign off the result (CP3), the PR is opened and
+merged in dependency order. It asks you only what waits on you, grouped. One ticket alone:
+`cohorte take <id>` then `cohorte autopilot <id>`.
 
-None of this is intelligence added to your agent — it's the opposite. It moves the decisions an
-agent makes badly under context pressure into files, hooks and ownership boundaries, where they're
-cheap and don't degrade with conversation length. Which is why it's markdown, shell and one Python
-hook: **your app code never imports anything from Cohorte.**
+**Drive it yourself**, one command per step, in Claude Code:
 
-[**The long version — including the four cases where you shouldn't use it →**](https://plica-app.github.io/cohorte/guide/why-cohorte)
+```
+/cohorte-plan <ticket> → /cohorte-spec → /cohorte-build <id> → /cohorte-review <id> → (/cohorte-fix <id>) → /cohorte-verify <id> → /cohorte-ship <id>
+```
 
-## How it works — one install, everything else in the repo
+The spec is frozen to disk before any code; one stateless implementer per surface (API, web, mobile…)
+works from a frozen contract; a read-only reviewer that never saw the conversation audits the result; a
+committed gate hook refuses destructive commands for every agent.
 
-| What | Holds | Lives in |
-| --- | --- | --- |
-| **The machine install** (`cohorte install`, once) | the 26 `/cohorte-*` commands, the `cohorte-review` / `cohorte-release` / `cohorte-profile-reader` agents, the workflow scripts, the generic core (templates, schema, scripts, the gate's source) — zero project facts | `~/.claude/commands/cohorte-*.md`, `~/.claude/agents/cohorte-*.md`, `~/.claude/workflows/cohorte-*.js`, `~/.claude/cohorte/` |
-| **The project** (generated by `/cohorte-setup`, **committed**) | the profile (stack, surfaces, commands, conventions, gates), one implementer agent per surface, the gate hook and its registration, the version pointer, the specs | `PIPELINE.md`, `.claude/agents/<surface>.md`, `.claude/gate-config.json`, `.claude/hooks/cohorte-gate.py` + `.claude/settings.json`, `.claude/pipeline.json`, `.claude/profile.json`, `specs/` |
-| **You** | kanban board links + shared Obsidian vault path | `~/.claude/cohorte.config.yaml` |
+## 3. Continuous improvement
 
-Everything project-specific travels with `git clone` — **including the gate**: a teammate who clones
-is protected before they even install Cohorte, and only needs `npm i -g @plica/cohorte && cohorte install`
-to get the commands. Nothing project-specific is ever written under `~/.claude`, so two projects
-with a `frontend` surface never overwrite each other's agent.
-
-The core never hardcodes stack facts. Two mechanisms keep it generic:
-
-1. **Runtime indirection** — commands/agents read project facts from `PIPELINE.md` (dev pipeline) or
-   `~/.claude/cohorte.config.yaml` (kanban board links + shared vault) at run time — an agent's
-   _first action_ is to read its config.
-2. **Render-at-init** — things that must be in agent frontmatter (name, `tools:`, surface ownership)
-   are rendered per **surface** by `/cohorte-setup` from `implementer.template.md`.
-
-> **Claude Code only.** 3.0.0 dropped Codex, Cursor, Gemini CLI and OpenCode. The last multi-runtime
-> release is `@plica/cohorte@2.10.2`; its source is on the
-> [`archive/multi-runtime`](https://github.com/plica-app/cohorte/tree/archive/multi-runtime) branch.
-
-## Prerequisites
-
-- **Node ≥ 20 + npm** — for the `cohorte` CLI.
-- **Python ≥ 3.9** as `python3` — the gate hook every project commits runs on it. The hook is
-  fail-closed: without Python, Claude Code refuses every Bash call in a Cohorte project.
-  **Windows:** the committed hook is `python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cohorte-gate.py"`, run
-  through a POSIX shell (Git Bash). Without one, set `gate.hook_form: exec` in `PIPELINE.md` and run
-  `cohorte sync`: the hook becomes `python3` + an argument list that Claude Code launches directly
-  (every teammate then needs a recent Claude Code). `python3` must be on `PATH` either way.
-- **Claude Code** — workflows (the opt-in deterministic runs) need ≥ 2.1.154; the hook's
-  fail-closed `onFailure` setting is honoured from 2.1.295 (older clients ignore it and fail open).
-- **[`uv`](https://docs.astral.sh/uv/) + the Serena CLI** — _optional_, the default code-retrieval
-  provider (`uv tool install -p 3.13 serena-agent && uv tool update-shell`). Without it agents fall back
-  to Grep/Read. Installed before `/cohorte-setup`, init wires it in one pass.
+Every ticket ends with `/cohorte-journal` (run automatically by the flow and by `/cohorte-ship`): each
+finding, red check and correction is written with a stable motif. `/cohorte-learn` counts the motifs across
+features and the team's committed history, proposes a rule for each repeating one, and you ratify them one
+by one; adopted rules land in `PIPELINE.md` and the implementers' agents, and a rule that keeps being
+violated is flagged ineffective. After each merge, the `PRODUCT.md` update and any drift of the project
+profile are queued in `.claude/product-updates.md`, proposed by `/cohorte-product` and `/cohorte-update`.
 
 ## Install
 
+Prerequisites: Node ≥ 20, Python ≥ 3.9 as `python3` (the gate hook), Claude Code.
+
 ```sh
-npm i -g @plica/cohorte
-cohorte install
+npm i -g @plica/cohorte && cohorte install
 ```
 
-`cohorte install` writes only into `~/.claude` (or `$CLAUDE_CONFIG_DIR`) and records every file it
-writes in `~/.claude/cohorte/manifest.json`. It never deletes a file it did not write, backs up any
-file of its own you edited before refreshing it, and refuses to run — changing nothing — if
-`~/.claude/settings.json` is not valid JSON. It registers **no** machine-wide hook.
-
-> **Restart Claude Code** (or start a new session) after installing or updating: commands and agents
-> are scanned at session start.
-
-Without a global npm install: `npx @plica/cohorte@latest install`, or
-`curl -fsSL https://raw.githubusercontent.com/plica-app/cohorte/main/install.sh | sh`
-(Windows: `irm https://raw.githubusercontent.com/plica-app/cohorte/main/install.ps1 | iex`).
-Both scripts still need Node and install the **latest release**, not the tip of `main`.
-
-Then, in Claude Code, inside each project, once:
+Then, in Claude Code, in each project, once:
 
 ```
 /cohorte-setup
 ```
 
-It **detects** your stack (package manager, workspaces, frameworks, test runners, linters, git remote,
-design system), **interviews** you for the gaps, and **generates**:
+It detects the stack, asks only the gaps (surfaces, commands, ticket provider…), and writes `PIPELINE.md`,
+one agent per surface in `.claude/agents/`, the gate (`.claude/hooks/cohorte-gate.py`) and its settings.
+Restart Claude Code after installing or updating. Update with `npm i -g @plica/cohorte@latest && cohorte update`,
+then `/cohorte-update` in each project. Remove with `cohorte uninstall` (`--project` for one repo).
 
-- `PIPELINE.md` — the project profile (a machine-readable `pipeline-profile` YAML block + prose conventions)
-- one implementer agent per **surface** in `.claude/agents/` (e.g. `backend.md`, `frontend.md`) with its
-  own tree and a per-surface `model:` tier
-- `.claude/gate-config.json` + the `.claude/settings.json` permissions — plus an `allow` list of the
-  project's read-only commands so agents don't stall on permission prompts
-- the **gate**, via `cohorte sync`: `.claude/hooks/cohorte-gate.py` registered in `.claude/settings.json`,
-  the `.claude/pipeline.json` pointer, `.claude/profile.json` (the profile's machine block parsed to
-  JSON, which agents read instead of the whole `PIPELINE.md`) and the `.gitignore` entries for the
-  local-only artifacts
-- a **code-retrieval provider** wired as a committed project-scope MCP server —
-  [Serena](https://github.com/oraios/serena) by default (`graphify` or `none` via `retrieval.provider`)
-- `scripts/new-feature.sh` + `remove-feature.sh` — parallel worktree isolation (if you enable it)
-- `specs/_template.md` (and, on first decision, `specs/_decisions.md` — the project's one-line-per-decision
-  journal, read by `/cohorte-spec` and `/cohorte-audit`)
+## Commands
 
-Sanity-check `PIPELINE.md`, commit what init lists, and run `/cohorte-ticket`.
+| Command | Does |
+| --- | --- |
+| `/cohorte-setup` | Detect the stack, interview the gaps, generate `PIPELINE.md` and the surface agents. Once per project. |
+| `/cohorte-update [path]` | Refresh the machine-wide core, re-wire this repo and reconcile its generated files. |
+| `/cohorte-check` | Diagnose the installation and print the exact fix for each failure. |
+| `/cohorte-ticket [request]` | The product owner: plain-language conversation → epics and ready-to-validate tickets. |
+| `/cohorte-product` | Write `PRODUCT.md` — what the product does, in business language, from the code. |
+| `/cohorte-audit [path\|domain]` | Audit the code against the conventions and TDD coverage; prioritized backlog, top items proposed as tickets. |
+| `/cohorte-plan <ticket>` | The lead: frame a validated ticket with the developer, write the spec, post the plan to approve (CP1). |
+| `/cohorte-spec [ticket\|bug\|report]` | Freeze a feature spec, a short patch spec for a bug, or apply a review return. |
+| `/cohorte-build <id> [--readiness-only]` | Author the contract, dispatch one implementer per surface in parallel. |
+| `/cohorte-review <id> \| --pr <num>` | Read-only review against the frozen spec (or of an incoming PR). |
+| `/cohorte-fix <id>` | Apply a review report; re-dispatch only the surfaces with findings. |
+| `/cohorte-verify <id>` | Run the app (migrations, dev server, smoke/e2e, screenshots); tick only evidenced runtime items. |
+| `/cohorte-ship <id>` | At a SHIP verdict: commit, push, open the PR (with your confirmation), journal after the merge. |
+| `/cohorte-fleet plan\|status\|sync` | Several features in parallel: overlap and merge order, one worktree each, post-merge rebase. |
+| `/cohorte-journal <id> [merged\|abandoned]` | Write the feature's learning-journal entries (run by the flow and `/cohorte-ship`). |
+| `/cohorte-learn [last <n>\|all]` | Count the journal's motifs, propose rules, ratify them one by one, re-render the agents. |
 
-## Update
-
-```sh
-npm i -g @plica/cohorte@latest && cohorte update
-```
-
-`cohorte update` is the same idempotent operation as `install`: it refreshes the machine install and
-removes files the previous version shipped and this one does not (only when you have not edited them).
-Then, inside each project, run **`/cohorte-update`**: it runs `cohorte sync` (refreshes the
-committed gate and the pointer) and **reconciles the repo's generated files to the new core** — new
-profile fields at their defaults, surface agents re-rendered, permissions patched additively, new
-capabilities wired. `/cohorte-setup` is one-time per project.
-
-## Uninstall
-
-```sh
-cohorte uninstall                      # everything install wrote (your edits are kept and listed)
-cohorte uninstall --purge              # …and ~/.claude/cohorte.config.yaml
-cohorte uninstall --project [path]     # the gate wiring of one repo (PIPELINE.md, agents, specs stay)
-```
-
-## Reading a project without an agent
-
-The two read-only halves of the pipeline, in the shell:
-
-```sh
-cohorte specs              # the board: id · status · branch · title, from specs/*.md
-cohorte doctor             # the /cohorte-check checks — exits 1 when any check is bad
-cohorte metrics --days=30  # cost + runtime per command, from Claude Code's transcripts
-```
-
-`doctor`'s exit code makes it a CI step as-is. Add `--porcelain` for one record per line with
-`U+001F` between fields (a spec title with a space in it never misaligns a column), or `--json`
-for the native document — versioned, described in [JSON outputs](docs/reference/json.md). Both read
-through `lib/`, so every consumer answers from one implementation and the repo never gets two verdicts.
-[Francois](https://github.com/antoine-gmnz/francois) reads cohorte natively through `--json` and `cohorte watch`.
-
-## Releasing (maintainers)
-
-Bump `"version"` in `package.json` and add its `## X.Y.Z — YYYY-MM-DD` section to `CHANGELOG.md`, then
-merge to `main`. [`publish.yml`](.github/workflows/publish.yml) starts only **after CI succeeded** on
-that commit, re-runs the suites, and waits for a maintainer's approval (the `npm-publish` environment)
-before publishing with provenance, tagging `vX.Y.Z` and creating the GitHub release. A pre-release
-version (`3.1.0-rc.1`) is published under the `next` dist-tag, never `latest`.
-
-**Running the tests.** `npm test` builds the flow engine, then runs every suite through
-[`scripts/test-all.mjs`](scripts/test-all.mjs): each script in its own process with a throwaway `HOME`,
-all of them even when one fails, and a summary at the end. The suite never reads or writes your real
-Claude Code or cohorte folders, whatever your shell sets (`CLAUDE_CONFIG_DIR` included): a preloaded
-guard records any file access under `~/.claude*`, `~/.cohorte` or the starting `CLAUDE_CONFIG_DIR`, and
-the run fails if there is one. `node scripts/test-all.mjs --only gate,cli-flow` runs a subset; `--list` names them.
-From a git checkout, the flow verbs refuse to run an `engine/dist` build older than its sources:
-`npm run build:engine` refreshes it.
-
-## The commands
-
-| Command              | Role                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------- |
-| `/cohorte-setup`     | Detect stack → interview → generate the profile + agents. Run once per project.       |
-| `/cohorte-spec`              | Freeze the feature spec + contract into `specs/<id>.md` (UI features also get a standalone design brief at `specs/design/<id>.md`). A bug gets a ~60-line patch spec (`kind: patch`) whose regression test replaces the contract. Also applies review returns. |
-| `/cohorte-build <id>`        | Readiness gate on the frozen spec, then the lead authors the contract and dispatches one implementer per surface in parallel. |
-| `/cohorte-review <id>`       | Read-only review agents (one per touched surface, parallel) audit the diff vs the spec; out-of-scope findings go to the refactor backlog. `--pr <num>` reviews an **incoming** GitHub PR in a throwaway worktree and offers to post the report as a comment. |
-| `/cohorte-fix <id>`          | Apply a review report: remediation into the spec, re-dispatch only the surfaces with findings. |
-| `/cohorte-fleet plan\|status\|sync` | Fly several features in parallel: overlap matrix + merge order, one worktree per feature, live status, post-merge rebase sweep. Coordination only — never headless execution. |
-| `/cohorte-verify <id>`       | Start the app, run smoke/e2e (and migrations down-then-up on a dev DB), tick the runtime DoD items with evidence. Ship blocks on a FAIL. |
-| `/cohorte-ship <id>`         | Release agent commits, pushes, opens the PR; watches CI; proposes worktree teardown.  |
-| `/cohorte-audit [path]`      | Prioritized refactor backlog for existing code.                                       |
-| `/cohorte-learn [last n]`    | Mine the learning journal and the accumulated review findings for patterns; ratified ones become §Conventions rules and the surface agents are re-rendered — the next build never produces the finding. |
-| `/cohorte-ticket [request]`      | The product owner (company flow): a business conversation that ends in ticket proposals. |
-| `/cohorte-plan <ticket>`     | The lead (company flow): frames a validated ticket with the developer, writes the spec, posts the plan for CP1. |
-| `/cohorte-journal <id>`        | Write the feature's journal entries — findings, red checks, corrections, contested decisions — for the retro to count. |
-| `/cohorte-product`       | Write `PRODUCT.md` — what the product does, in business language — for the product owner. |
-| `/cohorte-update`   | Refresh the machine install, re-wire this repo (`cohorte sync`) and reconcile its generated files. |
-| `/cohorte-check`            | Diagnose the installation (core, agents↔surfaces, hooks, gate, retrieval, worktrees). |
-
-### Or let it run — the company flow
-
-The flow verbs (`cohorte take`, `cohorte autopilot`, …) run the same pipeline the way a company runs work, with no command and no `/clear` to
-type: a **product owner** agent talks with the business and drafts tickets (**CP0**: the requester
-validates), a developer takes one and frames it with a **lead** agent (**CP1**: they approve the plan),
-an **autopilot** runs build → review → fix → verify — each stage a fresh session on its own model, a
-**decider** answering mid-run questions only from what is already settled — and stops only on a signal
-(**CP2**) or when it is ready to ship (**CP3**). The PR opens, you merge (or let it), and the feature
-is done. Every feature leaves a journal that
-`/cohorte-learn` turns into ratified rules. Tickets live in your Obsidian vault.
-[The company flow →](https://plica-app.github.io/cohorte/guide/company-flow)
-
-### Run the loop cheaply — `/clear` between stages
-
-Every command reloads all the state it needs **from disk** — the frozen spec, the contract, the diff, the
-Remediation checkboxes, the freshness stamp, and the last `/cohorte-review` report (staged to a gitignored
-`specs/reports/<id>.md`). Nothing essential lives in the conversation. So the loop is **`/clear`-safe at
-every boundary**:
+## CLI
 
 ```
-/cohorte-spec → /clear → /cohorte-build → /clear → /cohorte-review → /clear → /cohorte-fix → /clear → /cohorte-review → /cohorte-ship
+cohorte install | update            install or refresh Cohorte on this machine
+cohorte sync [project]              wire one repo (run by /cohorte-setup and /cohorte-update)
+cohorte uninstall [--purge] | --project [project]
+cohorte doctor [project] [--porcelain|--json]     the /cohorte-check checks; exits 1 on a bad one (CI)
+cohorte specs  [project] [--porcelain|--json]     the spec board
+cohorte metrics [project] [--days=N] [--since=ISO] [--runs] [--json]
+cohorte version
+
+cohorte ticket list|show <id>|create --title T …|move <id> <status>|pull [--epic KEY]|push <id>
+cohorte run <epic|ticket…> [--parallel N]          the orchestrator; --status | --pause | --cancel | --resume
+cohorte take <ticket> [--no-lead]                  worktree + feature record, the lead frames it → CP1
+cohorte lead <ticket> --note TEXT                  reply to the lead
+cohorte checkpoint <ticket> <action> [--note TEXT] CP1/CP2/CP3: approve | correct | continue | reframe | abandon
+cohorte autopilot <ticket>                         build → review → fix → verify; --follow | --status | --pause | --cancel | --resume
+cohorte merge <ticket>                             merge the PR → journal → done
+cohorte adopt <spec-id>                            a spec from a plain session joins the flow
+cohorte take-over <ticket>                         clear a stuck lease
+cohorte watch [--all] [--interval MS] [--once] --json   one NDJSON line per change
 ```
 
-`/clear`-ing between stages sheds the accumulated main-thread context, which is the single biggest token
-lever: long sessions (>150k) are expensive even when cached. Each command tells you when its handoff is
-safe to clear. If you'd rather stay in one session, `/compact` mid-task does the lighter version. (Claude
-can't fire `/clear` itself — it's a client-side command; the pipeline just makes it always safe to type.)
-
-
-### Run features in parallel — one session per feature
-
-With `isolation.enabled`, every feature already gets its own worktree, ports, and database
-(`scripts/new-feature.sh <id>` — slots tracked in `.worktrees/slots.tsv`). That isolation is exactly
-what makes **parallel features** safe, and it's the real throughput multiplier when you're rate-limited:
-while feature A's `/cohorte-build` runs its agents (minutes of wall-clock you'd otherwise spend waiting), a
-second Claude Code session can `/cohorte-spec` or `/cohorte-review` feature B.
-
-The pattern:
-
-```
-session 1 (main checkout):   /cohorte-spec feat-a → /cohorte-build feat-a  (agents run…)
-session 2 (main checkout):   /cohorte-spec feat-b → /cohorte-build feat-b  (agents run…)
-session 1:                   /cohorte-review feat-a → /cohorte-ship feat-a
-session 2:                   /cohorte-review feat-b → …
-```
-
-Rules that make it safe:
-
-- **One feature per session.** All lead-side state is keyed by feature id on disk
-  (`specs/<id>.md`, `<contract.path>/<id>.*`, `specs/reports/<id>*`), so sessions never share state —
-  but a single session interleaving two features accumulates both in its context, paying for both.
-- **Disjoint surfaces per feature are guaranteed** (each worktree is a full checkout), and each
-  feature's DB/ports come from its slot — two features' dev servers collide on neither.
-- **The contract package is the one shared tree.** Two features editing
-  `<contract.path>/<their-own-id>.<ext>` never conflict (one file per feature); merge order only
-  matters if a later feature *imports* an earlier one's contract — ship the dependency first.
-- `/cohorte-ship` one at a time: it commits from the feature's branch and the freshness gate keeps a stale
-  verdict from shipping; after each merge, rebase the other live worktrees (`git rebase main`) so
-  their eventual reviews diff against reality.
-- `/cohorte-check` check 6 shows the live slot table (feature ↔ worktree ↔ ports) when you lose track.
-
-### Workflows — deterministic multi-agent runs
-
-Two **workflow scripts** ship for the Claude Code Workflow runtime — the same fan-out the
-commands orchestrate, but driven by a deterministic script instead of the lead reasoning it out
-turn by turn. They are installed in `~/.claude/workflows/`. `cohorte-audit.js` is the **only**
-implementation of `/cohorte-audit` (the command launches it); `cohorte-review.js` is an opt-in variant of
-`/cohorte-review`:
-
-| Script                  | What it runs                                                                              |
-| ----------------------- | ----------------------------------------------------------------------------------------- |
-| `cohorte-review.js`     | Preflight gate (aborts while red — zero agents), one reviewer per touched surface, adversarial cross-check of CRITICAL/security findings, merged verdict only. |
-| `cohorte-audit.js`      | One auditor per domain (every surface + shared) concurrently, prioritized `specs/refactor-backlog.md`. |
-
-The essentials:
-
-- **The conversational commands stay the default path** — and the fallback when workflows are
-  disabled or the client is too old. A workflow runs only when you explicitly ask for it
-  ("run the review workflow").
-- **Prerequisite: Claude Code ≥ 2.1.154** with workflows enabled. `/cohorte-check` (check 8) tells you
-  which path your session will take and why.
-- **No input mid-run — questions at the edges.** A workflow runs to completion without asking
-  anything: whatever would have been a mid-run question lands in the result at the end. The
-  destructive-command gate still fires inside workflow subagents; in unattended runs its confirms
-  become denies.
-- Phase 0 of every script is the `cohorte-profile-reader` agent (haiku) — one Read of
-  `.claude/profile.json` (`PIPELINE.md` as the fallback) hands the script the profile as JSON, since workflow scripts have no filesystem access. Mechanical
-  phases run on haiku; judgment phases use the same pinned agents as the commands.
-
-Details: `profile/schema/workflows.md`.
+Every flow verb takes `--project PATH`, `--json` (versioned, `schemas/`) and `--no-interactive`. A person's
+decisions (CP0, CP3 ship, merge, abandon, take-over) need a `yes` typed at a terminal — an agent cannot make
+them. `cohorte --help` and `cohorte ticket --help` give the details.
 
 ## Privacy
 
-Cohorte sends nothing, anywhere. There is no telemetry, no usage pings, no collector — the
-opt-in stats that shipped through 2.2.0 were removed in 2.3.0, sender included. Everything the
-pipeline records (`pipeline-metrics.jsonl`, `specs/reports/`) stays in your repo. The network calls
-are the ones you can see — `git`, `gh`, whatever MCP providers you wired — plus one read-only lookup
-of the latest published version on `registry.npmjs.org` by `cohorte install/update/sync/doctor`
+Cohorte sends nothing anywhere: no telemetry. The only network calls are the ones you can see (`git`, `gh`,
+the MCP servers you wired, `claude`) plus a read-only version lookup on `registry.npmjs.org`
 (`COHORTE_NO_VERSION_CHECK=1` turns it off).
+
+## Development
+
+`cd engine && npm ci && cd .. && npm run build:engine`, then `npm test` (every suite, hermetic, through
+`scripts/test-all.mjs`). Layout: `bin/` the CLI, `lib/` install/sync/doctor, `engine/` the flow engine,
+`core/` the commands, agents, gate and templates installed on the machine, `profile/` the profile template
+and rulebook, `schemas/` the JSON contract.
 
 ## License
 
-[AGPL-3.0](LICENSE). Free to use, including commercially — but if you modify it and distribute it
-or offer it as a network service, you must publish your modifications under the same license.
-
-## Profile reference
-
-See `profile/schema/profile-block.md` for every field in `PIPELINE.md` and how the pipeline uses it. The
-rest of the pipeline's rulebook sits next to it, one file per topic, indexed by `profile/SCHEMA.md`.
-
-## Layout of this repo
-
-```
-package.json            # npm package (cohorte) — semver source of truth; `npm test` runs every suite (scripts/test-all.mjs)
-bin/cli.js              # the CLI: install / update / sync / uninstall / doctor / specs / metrics / version
-bin/report.js           # the three renderings of `specs` / `doctor` (human, porcelain, json)
-lib/install.js          # the machine install: manifest, ownership rules, uninstall
-lib/project.js          # `cohorte sync`: wires one repo (copied into the core with its one sibling, yaml.js)
-lib/render.js           # renders core/commands + core/agents for Claude Code (one preamble of path tokens)
-lib/doctor.js           # the JS port of /cohorte-check, + versions.js / yaml.js. No dependencies.
-install.sh, install.ps1 # thin wrappers around bin/cli.js for installs without a global npm
-core/
-  agents/               # implementer.template.md (rendered per surface) + cohorte-review / -release / -profile-reader
-  commands/             # the 26 /cohorte-* commands
-  hooks/gate.py         # the gate (copied into each project as .claude/hooks/cohorte-gate.py)
-  hooks/gate/           # its source modules — gate.py is built from them (scripts/build-gate.mjs)
-  templates/            # handoff / brainstorm-return / design-brief / review-feedback / pr-body / spec + step files
-  workflows/            # Workflow-runtime scripts: audit / refactor (run by their commands), review (opt-in variant), loop
-profile/
-  PIPELINE.template.md  # the profile skeleton /cohorte-setup fills
-  SCHEMA.md             # index of schema/ — one line per topic file
-  schema/               # the rulebook, one file per topic (profile-block, spec-status, kanban, …)
-  cohorte.config.template.yaml   # seeds ~/.claude/cohorte.config.yaml (kanban)
-scripts/                # shipped preflight/kanban scripts, worktree-isolation templates, metrics, the test suites
-```
+[AGPL-3.0](LICENSE).

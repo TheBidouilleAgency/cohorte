@@ -18,12 +18,6 @@
 - Optional: `gh` (GitHub CLI) — `/cohorte-ship` uses it to open PRs and watch CI; without it you get a
   compare URL + drafted PR body instead.
 
-::: info Codex, Cursor, Gemini CLI, OpenCode
-3.0.0 dropped them. The last multi-runtime release is `@plica/cohorte@2.10.2`; its source is on the
-[`archive/multi-runtime`](https://github.com/plica-app/cohorte/tree/archive/multi-runtime)
-branch.
-:::
-
 ## Install once per machine
 
 ```sh
@@ -58,7 +52,7 @@ irm https://raw.githubusercontent.com/plica-app/cohorte/main/install.ps1 | iex
 ~/.claude/agents/cohorte-review.md     the three fixed agents
                  cohorte-release.md
                  cohorte-profile-reader.md
-~/.claude/workflows/cohorte-*.js       review · audit · refactor · loop
+~/.claude/workflows/cohorte-*.js       review · audit
 ~/.claude/cohorte/                     the generic core: pipeline/ (SCHEMA.md + schema/, templates,
                                        implementer.template.md, scripts/, VERSION, CHANGELOG.md),
                                        templates/, hooks/gate.py, lib/{project,yaml}.js, manifest.json
@@ -133,10 +127,20 @@ health, design paths, isolation, the kanban board link, workflows availability, 
 Every failure comes with its exact fix. The [two-minute check](/reference/installers#the-two-minute-check)
 walks through a fresh install.
 
-## Your first feature
+## Your first ticket
+
+A product owner (or you) writes it:
 
 ```
-/cohorte-ticket          ← pressure-test the idea with the persona panel
+/cohorte-ticket              ← plain-language conversation → epics and tickets, validated by the requester (CP0)
+```
+
+Then hand it to the orchestrator from a terminal — `cohorte run <epic|ticket…>` (or `cohorte take <id>`
+and `cohorte autopilot <id>` for one) — see [The company flow](/guide/company-flow). Or drive it
+yourself, step by step:
+
+```
+/cohorte-plan <ticket>       ← the lead frames it with you; you approve the plan (CP1)
 /clear
 /cohorte-spec                ← freeze specs/<id>.md — the single source of truth
 /clear
@@ -144,14 +148,15 @@ walks through a fresh install.
 /clear
 /cohorte-review <id>         ← one reviewer per touched surface → SHIP / REVISE / BLOCK
 /clear                          (REVISE/BLOCK → /cohorte-fix <id>, then re-review)
+/cohorte-verify <id>         ← run the app: migrations, smoke/e2e, screenshots
+/clear
 /cohorte-ship <id>           ← commit, push, PR (the one human-confirmed step)
 ```
 
 Every handoff lands on disk, which is why the `/clear` between phases is always safe — and
 always worth it (the lead's history is re-sent at input price on every turn). See
-[The feature cycle](/guide/feature-cycle). With workflows enabled, the middle of that loop can also
-run unattended: ask to *"run the loop workflow for `<id>`"* after the first `/cohorte-build` —
-see [Workflows](/guide/workflows).
+[The feature cycle](/guide/feature-cycle). To run the middle of that loop unattended, use
+`cohorte autopilot <id>` (build → review → fix → verify, stopping at CP3).
 
 ## Keeping it current
 

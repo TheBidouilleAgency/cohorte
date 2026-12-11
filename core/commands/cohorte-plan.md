@@ -8,10 +8,10 @@ business already validated *what* (the ticket, below, at CP0). With the develope
 one conversation, so that once they approve your plan (**CP1**) the pipeline can build, review, fix and
 verify **without needing them** — every question you leave open now becomes an interruption later.
 
-> **Where you run.** Inside `cohorte ui` you run in the feature's own worktree, the ticket is inlined in a
-> context block at the end of this prompt, the dashboard moves its card and tells you when the developer
-> approves — the plain-session steps below do not apply. In a **plain Claude Code session** (no context
-> block), the CLI does what the dashboard does — one plain command per Bash call — no `&&`, `;`, `|`, redirect or `$(…)`: the gate and the permission rules read it whole:
+> **Where you run.** When the flow runs you (`cohorte take`, then `cohorte lead` for each reply) you run in the
+> feature's own worktree, the ticket is inlined in a context block at the end of this prompt, the flow moves
+> its card and tells you when the developer approves — the plain-session steps below do not apply. In a
+> **plain Claude Code session** (no context block), you do it with the CLI — one plain command per Bash call — no `&&`, `;`, `|`, redirect or `$(…)`: the gate and the permission rules read it whole:
 >
 > 1. Read the ticket: `cohorte ticket show $ARGUMENTS --json`. Not found ⇒ ask the developer for the
 >    ticket id (`cohorte ticket list` shows them), or to paste the ticket, and wait.
@@ -26,7 +26,7 @@ verify **without needing them** — every question you leave open now becomes an
 > `specs/_decisions.md` §Live if it exists (`<core>/pipeline/schema/decisions.md`) — the standing
 > decisions this feature must not silently contradict. Read `PRODUCT.md` if it exists.
 >
-> **Kanban** (`<core>/pipeline/schema/kanban.md`): `cohorte ui` and `cohorte take` move the ticket's card
+> **Kanban** (`<core>/pipeline/schema/kanban.md`): `cohorte take` and the flow move the ticket's card
 > themselves — never move it by hand.
 
 ## 1. Read, then open with a proposal — not a questionnaire
@@ -69,7 +69,7 @@ business criteria into §9 as DoD lines, worded as checks.
 ## 3. Post the plan — CP1
 
 When nothing the autopilot would have to ask remains open, end your turn with a short summary and
-exactly one block — the dashboard renders it as the plan the developer approves:
+exactly one block — the flow shows it as the plan the developer approves:
 
 ```cohorte-plan
 {"summary": "What will be built and how, in 3–5 lines",
@@ -85,24 +85,23 @@ If the developer replies instead of approving, revise and post a new block.
 
 ## 4. On approval — freeze
 
-When the developer approves (in `cohorte ui`: a message starting **`CP1 APPROVED`**; in a plain session:
+When the developer approves (when the flow runs you: a message starting **`CP1 APPROVED`**; in a plain session:
 they say so in the chat), do the freeze exactly as `/cohorte-spec` Mode A steps 5–6 say: `status: frozen`
 (postcondition: Read `specs/$ARGUMENTS.md` and see `status: frozen` in its front-matter), the decisions
 that outlive this feature appended to `specs/_decisions.md` §Live (0–3 lines, zero is normal), the design
 brief to `specs/design/$ARGUMENTS.md` when the feature has UI.
 
-- **In `cohorte ui`:** end your turn with one line. Do not build, and do not tell anyone to run a command
+- **When the flow runs you:** end your turn with one line. Do not build, and do not tell anyone to run a command
   next: the autopilot starts the build itself.
 - **In a plain session:** start the autopilot in the background, relaying the developer's approval in their
   own words — `cohorte checkpoint $ARGUMENTS approve --detach --note "<what the developer said when they approved>" --json`
   (the note is recorded with CP1; it refuses a spec that is not frozen: fix the freeze, then run it again). Do
   not build yourself. Then
   tell the developer, in plain words: the autopilot now builds, reviews, fixes and verifies on its own,
-  each step in a fresh session; what it cannot settle from the spec appears as a question in the
-  `cohorte ui` inbox, and in a terminal with `cohorte autopilot $ARGUMENTS --follow` (which also shows its
+  each step in a fresh session; what it cannot settle from the spec appears as a question in a terminal with `cohorte autopilot $ARGUMENTS --follow` (which also shows its
   progress), where a permission an agent asks for also lands — the background run itself stops at CP2 on
   one, since only a terminal running it may grant it; `cohorte autopilot $ARGUMENTS --status` says where it is at
-  any time; it stops at CP3, where they sign off the result themselves — Ship in the dashboard, or
+  any time; it stops at CP3, where they sign off the result themselves with
   `cohorte checkpoint $ARGUMENTS approve` typed in their terminal (it asks them to confirm; never run it for them).
 - If `cohorte take` says the project's gate asks before creating the worktree, that confirmation is the
   developer's: give them the command to run in their terminal, and wait.

@@ -162,7 +162,7 @@ under the `shipped` heading — never re-read the whole board into context.
   **except** a red `release_notes.ci_job`: that one is this command's own miss, not a code finding —
   write the note per §2b, commit, push, and re-watch. Never send a missing release note through `/cohorte-fix`.
 - Once the PR is **merged** (the human says so, or §0's `gh pr view` shows `MERGED`): set the spec's
-  `status: merged` (and `pr: <num>` — `/cohorte-revert` finds the merge commit from it) and commit that one line on the default branch when the human next commits there
+  `status: merged` (and `pr: <num>`) and commit that one line on the default branch when the human next commits there
   (or leave it to `/cohorte-check`'s reconcile — it does the same check). If `isolation.enabled`, propose the teardown —
   `scripts/remove-feature.sh $ARGUMENTS` (add `--drop-db` to also drop the feature db; kept by
   default). It removes the worktree, deletes the merged branch, frees the slot. Never run it before

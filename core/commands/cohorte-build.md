@@ -197,7 +197,7 @@ tree. For each surface in `surfaces`:
 > surface (§1.6 `RESERVATIONS` — the spec is silent here: implement the stated assumption and flag what
 > you assumed in your handoff): <that surface's `gaps` entries verbatim, or `none`>."
 >
-> **Model routing.** When your own prompt carries a `Model routing:` line (the `cohorte ui` autopilot
+> **Model routing.** When your own prompt carries a `Model routing:` line (the flow's autopilot
 > adds one), pass that model as the Agent tool's `model` parameter on every implementer dispatch — the
 > dispatch text above stays byte-identical. No such line ⇒ omit the parameter (the agent's own
 > `model:` applies).

@@ -82,13 +82,13 @@ always safe** — each command's closing line tells you when. Corollaries the co
 themselves: never paste a diff into a dispatch (agents compute their own, scoped), never echo a
 staged report into chat, redirect bulky output to a file and grep it.
 
-**The same rule is why there is no in-session autonomous driver.** A slash command cannot `/clear`
+**The same rule is why the autopilot runs outside your session.** A slash command cannot `/clear`
 itself, so an automated `/cohorte-review ⇄ /cohorte-fix` loop running *inside* your session would pile
 the diff plus N review reports plus N contracts into a history re-sent at input price on every turn
 — it would cost more than the automation saves. That is why every phase writes its result to a file
 (`specs/reports/<id>.verdict.json` — a handful of numbers) rather than to the conversation: anything
-driving the cycle from outside reads those, and your session stays small. A built-in driver shipped
-until 2.2.0 and was retired; the file contract it used is still written on every run.
+driving the cycle from outside reads those — `cohorte autopilot` starts a fresh `claude -p` session per
+stage — and your session stays small.
 
 ## Model routing — pay for judgment, not mechanics
 
@@ -118,7 +118,7 @@ suits very large or mixed code+docs repos; `none` falls back to grep. Wiring is 
 - `<state>/pipeline-metrics.jsonl` records **wall-clock seconds** per phase batch — what's
   *slow*. It's the evidence required before splitting a bottleneck surface into specialized
   sub-surfaces (see `profile/schema/specialization.md`).
-- The **workflow runs** (loop, review) also stamp an approximate **`tokens`** figure per batch,
+- The **workflow runs** (review, audit) also stamp an approximate **`tokens`** figure per batch,
   read from the runtime's own counter — `cohorte metrics` reports it per feature and per phase
   (`~Nk tok`). Conversational runs can't count tokens and stamp nothing; absent ≠ free.
 - **`/cost`** (built-in) reports per-subagent and per-command share of usage — the *exact*

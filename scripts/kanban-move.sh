@@ -74,7 +74,7 @@ CONFIG="${COHORTE_CONFIG:-${CLAUDE_CONFIG_DIR:-$HOME/.claude}/cohorte.config.yam
 # taken as a literal heading, which keeps hand-written columns working.
 #
 # Two board layouts exist (schema/kanban.md "Layouts"): the `pipeline` one (one column
-# per command: Spec, Ready to build, Building…) and the `company` one cohorte ui creates
+# per command: Spec, Ready to build, Building…) and the `company` one of the company flow
 # (Discussion, To validate · business, Backlog, Framing, In progress…). Every stage key
 # has a candidate per layout, and the move takes the FIRST candidate the board actually
 # has — so `/cohorte-build` moves a card to "Building" on a pipeline board and to
@@ -246,7 +246,7 @@ fi
 
 # This script runs unprompted (the allowlisted <core>/pipeline/scripts/) and rewrites its board in
 # place, so the board is never a file of the machine-wide install — the core every project runs,
-# cohorte ui's state, the global cohorte-* commands/agents/workflows — whatever path or config
+# the flow's state, the global cohorte-* commands/agents/workflows — whatever path or config
 # named it, through a symlink too. A board is a Markdown note.
 case "$board" in *.md|*.MD|*.markdown) ;; *) echo "error: the board must be a Markdown file (.md): $board" >&2; exit 2 ;; esac
 board_real=$(realpath "$board" 2>/dev/null) || board_real=""

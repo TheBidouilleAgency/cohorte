@@ -76,6 +76,10 @@ project ships. No compatibility with 4.x: projects are set up again. Plan: `docs
   asked only what waits on them, grouped; `--status [--json]` (`cohorte.run/1`), `cohorte watch` (`run` events) and
   `--pause|--cancel|--resume` cover the whole run; a ticket at CP2/CP3 reads `checkpoint` on the board, and each
   status change goes to a remote tracker when the project has one.
+- **A clean repository (COH-28).** The README and the docs describe the two uses and the current commands and
+  verbs (one reference entry per command, `cohorte run` included); pages, design notes, templates and prose about
+  what is gone (`cohorte ui`, the dashboard, removed and renamed commands) are removed, with a few unused exports
+  and types; `cohorte --help` lists `cohorte run` and `ticket pull|push`.
 - **No migration code.** Nothing reads or converts a 1.x–4.x install any more (machine-wide 2.x core, vendored
   cores, 2.x gate registrations and agent names, `.cohorte/gate-config.json`, `--runtime`/`--global`, the
   `telemetry:` scrub, local→vault ticket migration). Set a project up again with `/cohorte-setup`.

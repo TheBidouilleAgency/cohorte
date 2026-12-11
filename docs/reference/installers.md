@@ -1,6 +1,6 @@
 # Installers & updates
 
-One install mode since 3.0.0. The machine gets the commands and the generic core; everything that
+One install mode. The machine gets the commands and the generic core; everything that
 describes a project lives in that project and is committed with it.
 
 | Route | Needs | Notes |
@@ -130,7 +130,7 @@ those are `/cohorte-setup`'s and `/cohorte-update`'s job.
 ### The pointer — `.claude/pipeline.json`
 
 ```json
-{ "pipeline": "cohorte", "core_version": "3.0.0", "install": "npm i -g @plica/cohorte && cohorte install" }
+{ "pipeline": "cohorte", "core_version": "1.0.0", "install": "npm i -g @plica/cohorte && cohorte install" }
 ```
 
 It tells a teammate which core to install, and lets `cohorte doctor` detect version drift.
@@ -190,7 +190,7 @@ registered keeps running it (it is committed in the repo, not under `~/.claude`)
 After installing, in a project you have run `/cohorte-setup` in:
 
 ```sh
-cohorte version            # 3.x
+cohorte version            # 1.x
 cohorte doctor             # exits 1 when any check is bad
 ```
 
@@ -248,7 +248,7 @@ package.json (semver source of truth)
 
 Bump `"version"` in `package.json` and add its `## X.Y.Z — YYYY-MM-DD` section to `CHANGELOG.md`,
 then merge to `main`. `publish.yml` starts only **after CI succeeded** on that commit and publishes
-nothing for a version already on the registry. A pre-release version (`3.1.0-rc.1`) is published
+nothing for a version already on the registry. A pre-release version (`1.1.0-rc.1`) is published
 under the `next` dist-tag, never `latest`. `install.sh` / `install.ps1` pick up the new `vX.Y.Z`
 tag automatically.
 

@@ -144,17 +144,10 @@ export interface ProjectSettings {
 }
 
 export type InboxKind = 'cp0' | 'cp1' | 'cp2' | 'cp3' | 'question' | 'permission' | 'pr' | 'lost';
-/** `ref` is the ticket id (cp0, cp4), the feature id (cp1–cp3, pr) or the run id (question, permission); `feature` names the feature when there is one. */
+/** `ref` is the ticket id (cp0), the feature id (cp1–cp3, pr) or the run id (question, permission); `feature` names the feature when there is one. */
 export interface InboxItem { projectId: string; projectName: string; kind: InboxKind; ref: string; feature: string | null; title: string; detail: string; at: string }
 export interface LearningResponse {
   decisions: { total: number; byDecider: number; contested: number; confirmed: number };
   preferences: number; stages: { stage: string; model: string; runs: number; ok: number; costUsd: number }[];
 }
 
-/** The git identity a commit in a repository would carry (lib/identity.js). `missing`: git would invent `<os user>@<hostname>`. */
-export interface GitIdentity {
-  name: string; email: string; nameOrigin: string; emailOrigin: string; effective: string;
-  status: 'ok' | 'missing' | 'suspicious'; reason: string;
-}
-/** The signed-in GitHub account, as a commit identity: its no-reply address links commits to the account. */
-export interface GitHubIdentity { login: string; name: string; email: string }

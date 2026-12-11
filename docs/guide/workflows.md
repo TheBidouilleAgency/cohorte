@@ -1,9 +1,6 @@
 # Workflows — deterministic multi-agent runs
 
-**Claude Code only** — the other runtimes have no workflow engine, so these scripts are not
-installed there and the conversational commands (the default everywhere) are the only path.
-
-Since 1.3.0, the heavyweight phases also ship as **workflow scripts** for the Claude Code
+The heavyweight phases also ship as **workflow scripts** for the Claude Code
 Workflow runtime: the same fan-out the commands orchestrate, but driven by a deterministic
 JavaScript script instead of the lead reasoning it out turn by turn. Loops, caps, "shared first",
 bounded retries are *code* — free and exact — and the lead stops paying for orchestration turns.
@@ -55,7 +52,7 @@ and are appended to `specs/refactor-backlog.md` under their surface's domain hea
 
 ## `cohorte-audit.js` — codebase audit
 
-`/cohorte-audit [target]` runs it — it is the only audit since 4.3.0 (the command is a launcher and stops when
+`/cohorte-audit [target]` runs it — it is the only audit (the command is a launcher and stops when
 the session has no Workflow runtime). Mechanical gates staged
 to `specs/reports/audit-gates.txt` by one haiku agent → **one auditor per domain** (every surface
 plus `shared`) concurrently — the runtime caps parallelism (~16), extra domains queue → merged,

@@ -17,10 +17,10 @@ model — their value is the conversation.
 | `/cohorte-fleet plan\|status\|sync` | sonnet | Several features in parallel: overlap matrix, merge order, one worktree each, post-merge rebase sweep. |
 | `/cohorte-verify <id>` | sonnet | Run the app: migrations (+ down-then-up), dev server + ready probe, smoke/e2e, screenshots; ticks only evidenced `· runtime` DoD items; `verify.json`. |
 | `/cohorte-ship <id>` | sonnet | `ship-check.sh` (verdict, freshness, readiness, preflight, runtime, DoD), human confirm, release agent, CI watch, `merged` reconcile, teardown. |
-| `/cohorte-audit [target]` | sonnet | Mechanical gates + convention/TDD audit → prioritized backlog. |
+| `/cohorte-audit [target]` | sonnet | Mechanical gates + convention/TDD audit → prioritized backlog; proposes its top items as tickets. |
 | `/cohorte-journal <id> [merged\|abandoned]` | sonnet | Write the feature's journal entries (findings, red checks, corrections, contested decisions) as counted motifs. |
 | `/cohorte-product` | sonnet | Write `PRODUCT.md`: what the product does, in business language, from the code. |
-| `/cohorte-learn [last <n> \| all]` | inherit | Turn the journal and repeated review findings into ratified §Conventions rules (with stable ids), re-render the agents. |
+| `/cohorte-learn [last <n> \| all]` | inherit | Count the journal's motifs, turn repeating ones into ratified §Conventions rules (stable ids), flag ineffective rules, re-render the agents. |
 | `/cohorte-update` | sonnet | `cohorte update`, `cohorte sync` this repo, reconcile its generated files. |
 | `/cohorte-check` | sonnet | Diagnose the whole installation; exact fix per failure. |
 
@@ -48,11 +48,11 @@ adopts the spec it froze.
   counting, in `.claude/journal/<date>-<id>.md` of the main checkout, reusing existing motifs.
 ## The flow verbs (`cohorte …`)
 
-The company flow from the terminal — its files (`~/.claude/cohorte-ui/`, the project's
-tracker), same transitions as its buttons. Every verb takes `--project <path>` (default: the repo of the
+The company flow from the terminal — on the flow's state (`~/.claude/cohorte-ui/`, the project's
+tracker), the same state the Claude Code commands drive. Every verb takes `--project <path>` (default: the repo of the
 current folder; a feature worktree counts as its repo), `--json` (the result on stdout, progress on
 stderr) and `--no-interactive` (never ask, even at a terminal). A person's decisions — `ticket move`, `ticket
-create` to the backlog, CP3 `approve`, `abandon`, `accept`, `merge`, `take-over` — need a terminal (stdin a TTY)
+create` to the backlog, CP3 `approve`, `abandon`, `merge`, `take-over` — need a terminal (stdin a TTY)
 and a typed `yes`; CP1 `approve`, CP2 `continue`/`correct` and `lead` may come from a pipe with `--note "<the
 developer's words>"`. An agent of a cohorte run (`COHORTE_RUN_ID` set) may only read.
 
@@ -60,9 +60,11 @@ developer's words>"`. An agent of a cohorte run (`COHORTE_RUN_ID` set) may only 
 | --- | --- |
 | `cohorte ticket list [--status S]` | the tickets with their feature's phase, and the specs a plain session wrote that the flow does not follow yet |
 | `cohorte ticket show <id>` | a ticket and its feature (phase, checkpoint, stages, driver) |
-| `cohorte ticket create --title T [--body-file F \| --need …] [--type] [--criteria C]… [--value] [--out-of-scope X]… [--priority] [--size] [--parent] [--requester] [--status validate]` | to the backlog (a tech ticket), or `--status validate` for the requester's CP0 |
+| `cohorte ticket create --title T [--body-file F \| --need …] [--type epic\|feature\|bug\|tech] [--criteria C]… [--value] [--out-of-scope X]… [--priority] [--size] [--parent ID] [--depends-on ID]… [--requester] [--status validate]` | to the backlog (a tech ticket), or `--status validate` for the requester's CP0 |
 | `cohorte ticket move <id> <status>` | `validate` → `backlog`/`rejected` is CP0; any other move edits the note and the card |
-| `cohorte take <id> [--skip-docker-check] [--no-lead]` | worktree + feature record (id = ticket id), then the lead frames it → CP1. `--no-lead`: the calling session is the lead |
+| `cohorte ticket pull [--epic KEY]` | the team's tracker into the local store (an epic and its tickets; keys kept) — see [Tickets](tickets.md) |
+| `cohorte ticket push <id>` | one ticket to the team's tracker (its key is kept) |
+| `cohorte take <id> [--no-lead]` | worktree + feature record (id = ticket id), then the lead frames it → CP1. `--no-lead`: the calling session is the lead |
 | `cohorte lead <id> --note TEXT` | reply to the lead, print its next turn |
 | `cohorte checkpoint <id> <action> [--note TEXT]` | CP1 `approve` `correct` `abandon` · CP2 `continue` `correct` `reframe` `abandon` · CP3 `approve` `correct` `abandon`; then follows what it started |
 | `cohorte autopilot <id>` | build → review → fix → verify in the terminal: a line per stage, the decider's decisions, CP2/CP3 and handed-over questions asked here |
@@ -98,8 +100,8 @@ trace, a thread) is triaged first: **bug**, **feature**, both (split), or **neit
 challenges the idea with a short panel (user · sceptic · simplifier · every role), never talks about
 code, reads `PRODUCT.md` (`/cohorte-product`) to know what exists, and proposes **epics** and tickets in
 the canonical format ([tickets](tickets.md)) as `cohorte-ticket` blocks: need, value, business criteria,
-out of scope, `parent` epic, `dependsOn`. In `cohorte ui` the dashboard files them; in a plain session it
-files the confirmed ones with `cohorte ticket create --status validate`.
+out of scope, `parent` epic, `dependsOn`. It files the ones the person confirms with
+`cohorte ticket create --status validate`; the requester validates them (CP0) — never the agent.
 
 ## `/cohorte-spec [paste]`
 
@@ -178,12 +180,11 @@ collapses fully-fixed rounds to one line, metrics, routes to `/cohorte-review`.
 
 ## `/cohorte-fleet plan|status|sync`
 
-The flight controller for parallel features — coordination only, never headless execution (each
-feature's build/review/loop runs in its own worktree's supervised session; the retired 2.2.0
-driver is why). `plan <id> <id> …`: frozen-spec check, *feature × surface* overlap matrix from
+The flight controller for parallel features you drive by hand — coordination only (each feature's
+build/review/fix runs in its own worktree's session; `cohorte run` is the one that executes). `plan <id> <id> …`: frozen-spec check, *feature × surface* overlap matrix from
 §5/§6 (contract dependencies ⇒ merge order, same-tree writes ⇒ serialize or drop), worktree
 provisioning via `new-feature.sh`, flight plan to `specs/reports/fleet.json`, one launch line
-per feature. `status`: one row per feature — spec status, loop round/outcome, blocking,
+per feature. `status`: one row per feature — spec status, review round/outcome, blocking,
 ahead/behind main, the single next action. `sync`: post-merge rebase of every surviving
 worktree (conflicts reported verbatim, left to their owner), with the reminder that a rebase
 invalidates `reviewed_digest` — re-review before ship. Requires `isolation.enabled`.
@@ -220,30 +221,51 @@ confirmation. Then: spec → `status: shipped` *before* dispatch, the **release 
 release commit, not a follow-up), `cohorte-release` agent (re-runs `ship-check.sh` and stops on a failure,
 conventional commits, plain push, PR via `gh` or
 compare URL + drafted body), kanban → Shipped with the PR number,
-CI watch, and — after the confirmed merge — the worktree teardown proposal.
+CI watch, and — after the confirmed merge — `/cohorte-journal <id> merged`, the `PRODUCT.md` and profile
+updates queued in `.claude/product-updates.md`, and the worktree teardown proposal.
 
 ## `/cohorte-audit [target]`
 
-Since 4.3.0 a launcher: it runs the `cohorte-audit` workflow (`core/workflows/audit.js`, see
+A launcher: it runs the `cohorte-audit` workflow (`core/workflows/audit.js`, see
 [Workflows](../guide/workflows.md)) and stops when the session has no Workflow runtime. The workflow runs the mechanical gates (quiet variants) scoped to the target, redirected to
 `specs/reports/audit-gates.txt`, dispatches `cohorte-review` in **audit mode**, one auditor per domain (no spec;
 conventions + TDD coverage + over-engineering + design usage as the rulebook), and merges the prioritized
 `specs/refactor-backlog.md` grouped by domain. Backlog items tagged `complexity` are the
 over-engineering cuts, ranked biggest first inside their domain — the cheapest wins in the file
-(deleting code needs no new tests), but never ahead of a security, correctness or `tdd` item.
+(deleting code needs no new tests), but never ahead of a security, correctness or `tdd` item. It ends by
+proposing the backlog's top items as `tech` or `bug` tickets, filed (`cohorte ticket create`) only once you
+confirm each.
 
 ## `/cohorte-learn [last <n> | all]`
 
-Mines the residue every review leaves on disk — `verdict.json`s, the specs' persistent
-`## Remediation` history, the `deferred:` backlog — for **patterns**: the same finding kind ×
-surface across ≥ 2 features, a hotspot module, a recurring fix family. Each pattern becomes ONE
-drafted, rule-shaped `PIPELINE.md` §Conventions line with its evidence attached; the human
-ratifies (none is a fine answer), and adopted rules are appended **and the affected surface
-agents re-rendered** — the conventions slice is baked at render time, so a rule without a
-re-render is one reviewers enforce and implementers never saw. One decisions-journal line per
-adopted rule. Patterns the rulebook already covers are reported as *enforcement gaps*, not
-re-proposed. The loop this closes: findings → rules → the next build never produces the finding
-— cheaper than any number of review rounds catching it.
+The retro. Counts the journal's motifs with `journal-count.sh` over the local journal
+(`.claude/journal/`) and the committed history (`specs/_journal/`, so the count spans the team), plus the
+residue every review leaves (`verdict.json`s, `## Remediation` history, the `deferred:` backlog). A motif
+across two features, or one blocking entry, is a candidate: each becomes one drafted, rule-shaped
+`PIPELINE.md` §Conventions line with its evidence. You ratify them **one by one** (none is a fine answer);
+adopted rules get a stable id and land in the right surface stanza, **and the affected agents are
+re-rendered** (the conventions are baked at render time). Rejected proposals are recorded so they are not
+proposed again; a convention violated despite existing is flagged **ineffective** — reword it, turn it into
+a check, or retire it.
+
+## `/cohorte-journal <id> [merged | abandoned]`
+
+Run by the flow's learn stage and by `/cohorte-ship` once the merge is confirmed — rarely by hand. Writes
+each finding, red check, correction and contested decision of the feature as a journal entry with a stable
+motif (existing motifs reused), at most once per feature.
+
+## `/cohorte-product`
+
+Writes `PRODUCT.md` — what the product does, in business language, discovered from the code — so
+`/cohorte-ticket` knows what exists. After each merge `/cohorte-ship` queues the update in
+`.claude/product-updates.md`; `/cohorte-product` proposes those, nothing is rewritten unconfirmed.
+
+## `/cohorte-plan <ticket>`
+
+The lead, in a plain session: reads the ticket (`cohorte ticket show`), takes it (`cohorte take <id>
+--no-lead`), frames the approach and the decisions the developer must own, writes `specs/<id>.md` as a
+draft, posts the CP1 plan, and on approval freezes the spec and starts the autopilot with
+`cohorte checkpoint <id> approve --detach`.
 
 ## `/cohorte-update [path]`
 
@@ -253,7 +275,7 @@ pointer. §3 prints old → new and the CHANGELOG delta.
 §3.5 **reconciles** this repo's generated files: profile top-up (new fields at defaults, one batched
 question set for genuine decisions), agent re-render into `.claude/agents` (refreshes baked
 conventions), additive permissions/gate-config patch, capability wiring + health checks, config
-seed, kanban sync. §4 follow-ups: session restart, `/cohorte-update` in each other repo,
+seed, kanban sync; step 0 proposes the profile drift queued in `.claude/product-updates.md`. §4 follow-ups: session restart, `/cohorte-update` in each other repo,
 commit.
 
 ## `/cohorte-check`
@@ -264,7 +286,19 @@ scripts present & executable), **2** profile ↔ agents (orphans, tool lists,
 **model pins** on agents and commands), **3** hooks & gate (config drift, the committed
 `cohorte-gate.py` registered once for `Bash|Task|Agent` and `Write|Edit|MultiEdit|NotebookEdit`, `python3`
 present), **4** retrieval health, **5** design paths, **6** isolation (rendered scripts, slot table,
-stale slots / zombie worktrees), **7** the kanban board link, **8** workflows (CLI ≥ 2.1.154, the four
+stale slots / zombie worktrees), **7** the kanban board link, **8** workflows (CLI ≥ 2.1.154, the two
 `cohorte-*.js` scripts, `cohorte-profile-reader`, runtime in-session, preflight wiring — with the
 one-line path summary), **9** specs & metrics hygiene (including `shipped` specs whose PR has merged
 or closed).
+
+## Machine and project verbs
+
+| Verb | Does |
+| --- | --- |
+| `cohorte install` / `cohorte update` | install or refresh Cohorte on this machine (idempotent) — see [Installers](installers.md) |
+| `cohorte sync [project]` | wire one repo: the gate, the pointer, `profile.json`, `.gitignore` (run by `/cohorte-setup` and `/cohorte-update`) |
+| `cohorte uninstall [--purge]` / `--project [project]` | remove what install wrote / what sync wrote in one repo |
+| `cohorte doctor [project] [--porcelain\|--json]` | the `/cohorte-check` file-level checks, no agent; exits 1 on a bad check |
+| `cohorte specs [project] [--porcelain\|--json]` | the spec board: id · status · branch · title |
+| `cohorte metrics [project] [--days=N] [--since=ISO] [--runs] [--json]` | cost and runtime per command, from Claude Code's transcripts |
+| `cohorte version` | the installed version |

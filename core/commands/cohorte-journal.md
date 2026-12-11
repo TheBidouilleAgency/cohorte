@@ -30,7 +30,7 @@ Read only these, with offset-limited Reads or greps, never into your context who
 - `specs/reports/$ARGUMENTS.md` and `.verdict.json` — the last review (findings, deferred items);
 - `specs/reports/$ARGUMENTS.verify.json` — failing runtime checks, if any;
 - `specs/reports/$ARGUMENTS.notes.md` — the implementers' assumptions, questions and **learnings**;
-- `specs/reports/$ARGUMENTS.decisions.md` — written by `cohorte ui`: decisions taken mid-run (by the
+- `specs/reports/$ARGUMENTS.decisions.md` — written by the flow: decisions taken mid-run (by the
   decider or the developer), the ones the developer **contested**, and the **corrections** they asked
   for at a checkpoint. A contested decision and a correction are the strongest signals there are: the
   pipeline did something its owner did not want.

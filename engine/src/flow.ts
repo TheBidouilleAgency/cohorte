@@ -219,12 +219,6 @@ export class Flow {
     for (const r of this.runs.runs.values()) if (r.projectId === projectId && r.meta.featureId === id && r.status === 'running' && r.child) return true;
     return !!(this.jobs.find(projectId, 'worktree-create', id) || this.jobs.find(projectId, 'merge', id));
   }
-  /** This process has hook work, or a run of the project, in flight — the founding steps, which have no feature. */
-  activeProject(projectId: string): boolean {
-    if (this.inflight > 0) return true;
-    for (const r of this.runs.runs.values()) if (r.projectId === projectId && r.status === 'running' && r.child) return true;
-    return false;
-  }
   /** This process has a run or a job of the feature in flight, or hook work that may start one. */
   active(projectId: string, id: string): boolean { return this.inflight > 0 || this.mine(projectId, id); }
   /** Drops this process's lease once it has nothing of the feature in flight. */

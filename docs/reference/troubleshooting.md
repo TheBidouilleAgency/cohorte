@@ -38,9 +38,7 @@ the only thing that sees it; the fix is `cohorte update`.
 
 **Cards move for some stages and not others.**
 Run `kanban-move.sh --check` (or `/cohorte-check` check 7, Kanban): it prints the resolved board,
-or the exact link that is missing. Before 2.0.2 the stages only *described* the move, so a phase
-session — each one starts after a `/clear`, with no memory of the config — could conclude "no board
-is configured" without opening it, and report success either way. Update the core; every stage now
+or the exact link that is missing. Every stage
 calls the resolver and reports what it printed.
 
 **The board went quiet right after renaming the project.**
@@ -101,7 +99,7 @@ The `preflight.ok` stamp got committed. It names the tree it verified, so the co
 it moves HEAD past that tree — the copy in git can never match its own commit, and it rides into
 every clone and new worktree as a green nobody earned. Untrack it:
 `git rm --cached .claude/preflight.ok` (`cohorte sync` already lists it in `.gitignore`;
-`cohorte doctor` "Local artifacts" flags a tracked stamp as bad). Since 2.0.0 the stamp also
+`cohorte doctor` "Local artifacts" flags a tracked stamp as bad). The stamp
 carries a content digest instead of keying on HEAD, so committing already-verified code no longer
 invalidates it.
 

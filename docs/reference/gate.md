@@ -246,7 +246,7 @@ as it belongs to this project. Targets outside every project checkout are not ju
 
 **Inert when:**
 
-- `.claude/profile.json` is absent (a project that has never run `cohorte sync` since 3.1)
+- `.claude/profile.json` is absent (a project that has never run `cohorte sync`)
 - it is unreadable, which also prints a warning on stderr
 - `ownership.enforce: false` is set in the profile
 - the agent's surface has no usable `path`

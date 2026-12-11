@@ -58,4 +58,3 @@ export class MarkdownProvider implements TicketProvider {
   async push(t: Ticket): Promise<{ key: string | null }> { return { key: t.id }; }
 }
 
-export const PROVIDERS = ['markdown', 'jira'] as const;
