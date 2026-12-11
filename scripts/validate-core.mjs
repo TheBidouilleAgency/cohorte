@@ -254,7 +254,7 @@ for (const path of [...allDocs, ...readdirSync(join(root, "core/workflows")).map
   for (const f of readdirSync(join(root, "core/commands")).filter((x) => x.endsWith(".md"))) {
     for (const m of read(`core/commands/${f}`).matchAll(/`(cohorte (\S+)[^`]*)`/g)) {
       const [, cmd, verb] = m;
-      if (!verbs.includes(verb) && !["install", "update", "sync", "uninstall", "doctor", "specs", "metrics", "ui", "version"].includes(verb)) continue;
+      if (!verbs.includes(verb) && !["install", "update", "sync", "uninstall", "doctor", "specs", "metrics", "version"].includes(verb)) continue;
       if (/&&|\|\||(^|\s)\|(\s|$)|;|\$\(|(^|\s)(2>&1|>{1,2}|2>)(\s|$)/.test(cmd)) fail(`core/commands/${f}`, `\`${cmd}\` is not one plain command (no &&, pipe, ;, redirect or $(…))`);
     }
   }

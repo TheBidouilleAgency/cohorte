@@ -115,7 +115,7 @@ def evaluate(payload):
             p = expand_home(p)
             if ctx.in_core(os.path.abspath(p)):
                 decision = ("deny", "`%s` of `%s` refused: it is inside the machine-wide cohorte "
-                            "install (the core every project runs, cohorte ui's state, the global "
+                            "install (the core every project runs, the flow's state, the global "
                             "cohorte-* commands, agents and workflows) — agents never write there "
                             "(self-protection); `cohorte update`, run by the human, is how it "
                             "changes" % (tool, fp))

@@ -22,7 +22,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const ui = join(root, "ui");
+const engine = join(root, "engine");
 const guard = join(root, "scripts", "test-guard.cjs");
 
 const WIN = process.platform === "win32";
@@ -38,9 +38,7 @@ const SUITE = [
   ["metrics", ["scripts/test-metrics.mjs"]],
   ["e2e", ["scripts/test-e2e.mjs"]],
   ["verify", ["scripts/test-verify.mjs"], null, WIN && "POSIX dev-server lifecycle"],
-  ["ui", ["scripts/test-ui.mjs"]],
-  ["ui-unit", [join(ui, "node_modules", "vitest", "vitest.mjs"), "run"], ui],
-  ["flow", ["scripts/test-flow.mjs"]],
+  ["engine-unit", [join(engine, "node_modules", "vitest", "vitest.mjs"), "run"], engine],
   ["cli-flow", ["scripts/test-cli-flow.mjs"]],
   ["json", ["scripts/test-json.mjs"]],
 ];
@@ -103,7 +101,7 @@ writeFileSync(tripwire, "");
 const SCRUB = /^(CLAUDE_CONFIG_DIR|CLAUDE_PROJECT_DIR|CLAUDECODE|CLAUDE_CODE_.*|COHORTE_RUN_ID|COHORTE_RUN_PROJECT|COHORTE_CONFIG|COHORTE_CLAUDE_BIN|COHORTE_KANBAN_.*)$/;
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !SCRUB.test(k)));
 // CLAUDE_CONFIG_DIR is not left unset: it points at a bait folder, protected like the real ones. A script that
-// does not isolate it itself (the defect test-ui.mjs had until 4.3.0) reads the bait and fails — as it would have
+// does not isolate it itself (a defect an earlier suite had) reads the bait and fails — as it would have
 // read the developer's real config on a machine where the variable is set.
 const bait = join(sandbox, "claude-config-bait");
 protect.add(bait);

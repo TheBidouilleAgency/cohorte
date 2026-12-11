@@ -3,8 +3,8 @@
 The [feature cycle](/guide/feature-cycle) is a developer typing commands: `/cohorte-spec`, `/clear`,
 `/cohorte-build`, `/clear`, `/cohorte-review`… The company flow is the same pipeline run the way a
 company runs work: **the business asks, the developers build, the code host merges, the business
-checks**. It lives in `cohorte ui`, and nobody types a command or a `/clear` — or, on the same state,
-in a terminal and in Claude Code sessions ([From the terminal](#from-the-terminal)).
+checks**. It runs from the terminal and from Claude Code sessions ([From the terminal](#from-the-terminal)), with
+no `/clear` to type.
 
 ```
 BUSINESS        │ DEVELOPER (with the lead)                                   │ BUSINESS
@@ -19,7 +19,7 @@ talk to the PO  │ take ─► frame ─► [CP1 Plan] ─► build→review→
                 │                                                             │    not quite → follow-up
 ```
 
-Every agent run is a fresh `claude -p` session that `cohorte ui` starts and feeds from disk — the
+Every agent run is a fresh `claude -p` session that the flow starts and feeds from disk — the
 spec, the reports, the feature's record. Context is shed by the system at every stage, which is what
 `/clear` did by hand.
 
@@ -77,7 +77,7 @@ confirmations and contests the next time — the more features go through, the f
 
 | Level | Written by | Read by |
 | --- | --- | --- |
-| Your preferences | cohorte ui, from every answer, confirmation and contest | the decider, on every question |
+| Your preferences | the flow, from every answer, confirmation and contest | the decider, on every question |
 | The journal (`.claude/journal/`, main checkout, gitignored) | `/cohorte-learn`, when a feature merges or is abandoned: findings, red checks, your corrections, contested decisions, implementer traps — as counted **motifs** | `/cohorte-retro` |
 | Conventions (`PIPELINE.md` §Conventions) | `/cohorte-retro`, one rule at a time, **ratified by you**, with a stable id (`SH-004`, `BACKEND-002`) | every implementer (baked) and reviewer (cited by id) |
 | Model routing | the feature record: every stage, its model, whether it finished, its cost | you, in Settings → What it learned; a failed stage retries one model up automatically |
@@ -155,7 +155,7 @@ The reads — `ticket list`, `ticket show`, `autopilot <id> --status`, `watch` �
 registration), so any tool may poll them; every `--json` output is versioned (see
 [JSON outputs](../reference/json.md)).
 
-| In `cohorte ui` | From a terminal | From a Claude Code session |
+| Step | From a terminal | From a Claude Code session |
 | --- | --- | --- |
 | Talk to the PO, CP0 drafts | — (the chat is Claude Code itself) | `/cohorte-po` files what the requester confirms with `cohorte ticket create --status validate` |
 | CP0 Validate / Reject | `cohorte ticket move <id> backlog` / `rejected` (you type `yes`) | `/cohorte-po` tells the requester the command — never runs it |

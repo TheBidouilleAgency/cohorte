@@ -201,14 +201,14 @@ that commit, re-runs the suites, and waits for a maintainer's approval (the `npm
 before publishing with provenance, tagging `vX.Y.Z` and creating the GitHub release. A pre-release
 version (`3.1.0-rc.1`) is published under the `next` dist-tag, never `latest`.
 
-**Running the tests.** `npm test` builds the dashboard, then runs every suite through
+**Running the tests.** `npm test` builds the flow engine, then runs every suite through
 [`scripts/test-all.mjs`](scripts/test-all.mjs): each script in its own process with a throwaway `HOME`,
 all of them even when one fails, and a summary at the end. The suite never reads or writes your real
 Claude Code or cohorte folders, whatever your shell sets (`CLAUDE_CONFIG_DIR` included): a preloaded
 guard records any file access under `~/.claude*`, `~/.cohorte` or the starting `CLAUDE_CONFIG_DIR`, and
-the run fails if there is one. `node scripts/test-all.mjs --only gate,ui` runs a subset; `--list` names them.
-From a git checkout, `cohorte ui` and the flow verbs refuse to run a `ui/dist-*` build older than its
-sources: `npm run build:ui` refreshes it.
+the run fails if there is one. `node scripts/test-all.mjs --only gate,cli-flow` runs a subset; `--list` names them.
+From a git checkout, the flow verbs refuse to run an `engine/dist` build older than its sources:
+`npm run build:engine` refreshes it.
 
 ## The commands
 
@@ -241,9 +241,9 @@ sources: `npm run build:ui` refreshes it.
 | `/cohorte-update-pipeline`   | Refresh the machine install, re-wire this repo (`cohorte sync`) and reconcile its generated files. |
 | `/cohorte-doctor`            | Diagnose the installation (core, agents↔surfaces, hooks, gate, retrieval, worktrees). |
 
-### Or let it run — the company flow in `cohorte ui`
+### Or let it run — the company flow
 
-`cohorte ui` runs the same pipeline the way a company runs work, with no command and no `/clear` to
+The flow verbs (`cohorte take`, `cohorte autopilot`, …) run the same pipeline the way a company runs work, with no command and no `/clear` to
 type: a **product owner** agent talks with the business and drafts tickets (**CP0**: the requester
 validates), a developer takes one and frames it with a **lead** agent (**CP1**: they approve the plan),
 an **autopilot** runs build → review → fix → verify — each stage a fresh session on its own model, a
