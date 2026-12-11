@@ -27,6 +27,9 @@ project ships. No compatibility with 4.x: projects are set up again. Plan: `docs
   versions (`x.y.z-dev.N`) are never published; the gate recognises `npx @plica/cohorte …` like `npx cohorte …`.
 - **State writes fail loudly.** A feature record or a decision-log line that cannot be written stops the transition
   with an error instead of being lost silently; a run file or a preference that cannot be saved is said on stderr.
+- **A killed driver is seen at once.** When the process driving a feature dies mid-run (SIGKILL, a crash),
+  `autopilot --status`, `ticket show` and `watch` say so right away (`rest.waiting: "lost"`, a `lost` item in what
+  waits on you, `lost: true` on the feature); `cohorte autopilot <id>` resumes it from CP2.
 - **No migration code.** Nothing reads or converts a 1.x–4.x install any more (machine-wide 2.x core, vendored
   cores, 2.x gate registrations and agent names, `.cohorte/gate-config.json`, `--runtime`/`--global`, the
   `telemetry:` scrub, local→vault ticket migration). Set a project up again with `/cohorte-setup`.

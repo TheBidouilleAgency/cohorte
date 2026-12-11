@@ -52,7 +52,7 @@ starting — but no read does.
 | `cohorte autopilot <id> --pause\|--cancel --json`, and `--resume` when it withdraws a pause | `cohorte.autopilot-control/1` |
 | any flow verb that fails, under `--json` | `cohorte.error/1` |
 
-`cohorte.flow-step/1` says where the flow rests: `rest.waiting` (`cp1`, `cp2`, `cp3`, `lead`, `pr`,
+`cohorte.flow-step/1` says where the flow rests: `rest.waiting` (`cp1`, `cp2`, `cp3`, `lead`, `pr`, `lost` — the process driving it died,
 `nothing`, a phase…), `rest.code` (the exit code), `rest.reason`, and `next` — the command to type next, or null.
 `rest.answerAt: "terminal"` (also on the feature's `checkpoint`) marks a CP2 opened for a question or permission
 that only a terminal running the feature may answer (a security, irreversible, cost or ship question, a

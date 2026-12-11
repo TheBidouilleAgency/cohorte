@@ -465,6 +465,28 @@ try {
     check("watch: feature phases in order", evs.filter((x) => x.type === "feature" && mine(x)).map((x) => x.feature.phase).join(",").includes("cp1"), evs.filter((x) => x.type === "feature" && mine(x)).map((x) => x.feature.phase).join(","));
   }
 
+  console.log("a driver killed mid-run (SIGKILL) is seen at once");
+  {
+    const K = "fourth-export";
+    await post(`${P}/settings`, { autonomy: "prudent" }); // the build waits on its question: the drive stays in flight
+    term(["ticket", "create", "--title", "Fourth export", "--type", "feature"], "yes\n");
+    check("take → CP1", cli(["take", K, "--json"]).code === 2);
+    const d = cli(["checkpoint", K, "approve", "--detach", "--note", "go", "--json"]);
+    const pid = d.json?.detached?.pid;
+    check("CP1 approve --detach", d.code === 0 && pid, d.err);
+    await until("the build waits on its question", async () => (await call("/api/inbox")).json.items.find((i) => i.kind === "question" && i.feature === K), 30000);
+    try { process.kill(pid, "SIGKILL"); } catch { /* gone */ }
+    const st = await until("status says the driver is lost", async () => { const r = cli(["autopilot", K, "--status", "--json"]); return r.json?.rest?.waiting === "lost" ? r : null; }, 10000);
+    check("autopilot --status: rest.waiting lost, with the command that resumes it", st && /died/.test(st.json.rest.reason) && st.code === 0, JSON.stringify(st?.json?.rest));
+    check("…the inbox lists it as lost", (await call("/api/inbox")).json.items.some((i) => i.kind === "lost" && i.ref === K));
+    const w = spawnSync(process.execPath, [cliPath, "watch", "--once", "--json", "--project", proj], { env, encoding: "utf8" });
+    const hello = w.stdout.split("\n").filter(Boolean).map((l) => JSON.parse(l)).find((x) => x.type === "hello");
+    check("…and watch reports the feature lost, no live driver", hello?.features.some((f) => f.id === K && f.lost === true && !f.driver), JSON.stringify(hello?.features?.find((f) => f.id === K)));
+    const re = cli(["autopilot", K, "--json"]);
+    check("cohorte autopilot recovers it to CP2", [2, 3].includes(re.code) && re.json?.feature?.phase === "cp2", `${re.code} ${JSON.stringify(re.json?.rest)}`);
+    await post(`${P}/settings`, { autonomy: "balanced" });
+  }
+
   console.log("json contract");
   for (const n of ["ticket", "ticket-list", "ticket-show", "flow-step", "autopilot-status", "autopilot-control", "detached", "take-over", "watch-event", "error"])
     check(`a ${n} output was produced and checked against schemas/${n}.json`, seenSchemas.has(n), [...seenSchemas].join(","));

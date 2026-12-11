@@ -139,7 +139,7 @@ export interface ProjectSettings {
   mergeMethod: 'squash' | 'merge' | 'rebase'; autopilot: boolean; requester: string;
 }
 
-export type InboxKind = 'cp0' | 'cp1' | 'cp2' | 'cp3' | 'question' | 'permission' | 'pr';
+export type InboxKind = 'cp0' | 'cp1' | 'cp2' | 'cp3' | 'question' | 'permission' | 'pr' | 'lost';
 /** `ref` is the ticket id (cp0, cp4), the feature id (cp1–cp3, pr) or the run id (question, permission); `feature` names the feature when there is one. */
 export interface InboxItem { projectId: string; projectName: string; kind: InboxKind; ref: string; feature: string | null; title: string; detail: string; at: string }
 export interface LearningResponse {
