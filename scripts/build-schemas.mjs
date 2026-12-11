@@ -18,7 +18,7 @@ import { join } from "node:path";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const { MAJOR, id } = createRequire(import.meta.url)("../lib/schemas.js");
-const BASE = "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/";
+const BASE = "https://github.com/plica-app/cohorte/blob/main/schemas/";
 
 const str = { type: "string" };
 const strOrNull = { type: ["string", "null"] };

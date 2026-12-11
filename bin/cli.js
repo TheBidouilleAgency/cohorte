@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // cohorte — CLI for the multi-agent dev pipeline for Claude Code.
 //
-//   npm i -g cohorte          # the CLI, and the `cohorte` binary on PATH
+//   npm i -g @plica/cohorte          # the CLI, and the `cohorte` binary on PATH
 //   cohorte install           # once per machine: commands, agents, workflows, core → ~/.claude
 //   cohorte sync [project]    # wire one repo: gate hook, pointer, .gitignore (init/update run it)
 //   cohorte update            # refresh the machine-wide install (same as install, idempotent)
@@ -172,7 +172,7 @@ async function staleVersionNotice() {
     if (!latest || v.cmpSemver(VERSION, latest) >= 0) return;
     const viaNpx = /[\\/]_npx[\\/]/.test(pkgRoot);
     console.log(`\n! You ran cohorte ${VERSION}, but ${latest} is published.\n  `
-      + (viaNpx ? 'Re-run as  npx cohorte@latest <same command>.' : 'Upgrade with  npm i -g cohorte@latest  and re-run the same command.'));
+      + (viaNpx ? 'Re-run as  npx @plica/cohorte@latest <same command>.' : 'Upgrade with  npm i -g @plica/cohorte@latest  and re-run the same command.'));
   } catch { /* never fatal */ }
 }
 

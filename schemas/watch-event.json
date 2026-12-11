@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/watch-event.json",
+  "$id": "https://github.com/plica-app/cohorte/blob/main/schemas/watch-event.json",
   "title": "cohorte watch --json — one NDJSON line per change (the first line, type hello, is the whole state)",
   "type": "object",
   "properties": {

@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/TheBidouilleAgency/cohorte/main/assets/cohorte-banner.png" alt="Cohorte — portable multi-agent pipeline for Claude Code" width="720">
+<img src="https://raw.githubusercontent.com/plica-app/cohorte/main/assets/cohorte-banner.png" alt="Cohorte — portable multi-agent pipeline for Claude Code" width="720">
 
 [![npm version](https://img.shields.io/npm/v/cohorte?logo=npm&color=cb3837)](https://www.npmjs.com/package/cohorte)
 [![npm downloads](https://img.shields.io/npm/dm/cohorte?logo=npm)](https://www.npmjs.com/package/cohorte)
-[![Publish to npm](https://github.com/TheBidouilleAgency/cohorte/actions/workflows/publish.yml/badge.svg)](https://github.com/TheBidouilleAgency/cohorte/actions/workflows/publish.yml)
+[![Publish to npm](https://github.com/plica-app/cohorte/actions/workflows/publish.yml/badge.svg)](https://github.com/plica-app/cohorte/actions/workflows/publish.yml)
 [![node >=18](https://img.shields.io/node/v/cohorte?logo=node.js&logoColor=white)](https://nodejs.org)
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-[![docs](https://img.shields.io/badge/docs-thebidouilleagency.github.io%2Fcohorte-6f42c1)](https://thebidouilleagency.github.io/cohorte/)
+[![docs](https://img.shields.io/badge/docs-thebidouilleagency.github.io%2Fcohorte-6f42c1)](https://plica-app.github.io/cohorte/)
 
-**[📖 Full documentation](https://thebidouilleagency.github.io/cohorte/)** — guides (feature cycle, workflows, token economy, parallel features) + complete reference (commands, agents, profile, gate, scripts).
+**[📖 Full documentation](https://plica-app.github.io/cohorte/)** — guides (feature cycle, workflows, token economy, parallel features) + complete reference (commands, agents, profile, gate, scripts).
 
 </div>
 
@@ -25,7 +25,7 @@ stack — and everything it generates is committed with the project.
   ```
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/TheBidouilleAgency/cohorte/main/assets/demo-cli.gif" alt="cohorte doctor reporting a green pipeline, the spec board, and the gate denying a chained destructive command" width="760">
+  <img src="https://raw.githubusercontent.com/plica-app/cohorte/main/assets/demo-cli.gif" alt="cohorte doctor reporting a green pipeline, the spec board, and the gate denying a chained destructive command" width="760">
   <br>
   <sub><code>cohorte doctor</code> · the spec board · the gate refusing a hard-denied command chained behind a benign one.<br>
   Recorded from the real CLI by <code>scripts/demo/record-cli.sh</code> — no output is hand-edited.</sub>
@@ -53,7 +53,7 @@ agent makes badly under context pressure into files, hooks and ownership boundar
 cheap and don't degrade with conversation length. Which is why it's markdown, shell and one Python
 hook: **your app code never imports anything from Cohorte.**
 
-[**The long version — including the four cases where you shouldn't use it →**](https://thebidouilleagency.github.io/cohorte/guide/why-cohorte)
+[**The long version — including the four cases where you shouldn't use it →**](https://plica-app.github.io/cohorte/guide/why-cohorte)
 
 ## How it works — one install, everything else in the repo
 
@@ -64,7 +64,7 @@ hook: **your app code never imports anything from Cohorte.**
 | **You** | kanban board links + shared Obsidian vault path | `~/.claude/cohorte.config.yaml` |
 
 Everything project-specific travels with `git clone` — **including the gate**: a teammate who clones
-is protected before they even install Cohorte, and only needs `npm i -g cohorte && cohorte install`
+is protected before they even install Cohorte, and only needs `npm i -g @plica/cohorte && cohorte install`
 to get the commands. Nothing project-specific is ever written under `~/.claude`, so two projects
 with a `frontend` surface never overwrite each other's agent.
 
@@ -77,8 +77,8 @@ The core never hardcodes stack facts. Two mechanisms keep it generic:
    are rendered per **surface** by `/cohorte-setup` from `implementer.template.md`.
 
 > **Claude Code only.** 3.0.0 dropped Codex, Cursor, Gemini CLI and OpenCode. The last multi-runtime
-> release is `cohorte@2.10.2`; its source is on the
-> [`archive/multi-runtime`](https://github.com/TheBidouilleAgency/cohorte/tree/archive/multi-runtime) branch.
+> release is `@plica/cohorte@2.10.2`; its source is on the
+> [`archive/multi-runtime`](https://github.com/plica-app/cohorte/tree/archive/multi-runtime) branch.
 
 ## Prerequisites
 
@@ -98,7 +98,7 @@ The core never hardcodes stack facts. Two mechanisms keep it generic:
 ## Install
 
 ```sh
-npm i -g cohorte
+npm i -g @plica/cohorte
 cohorte install
 ```
 
@@ -110,9 +110,9 @@ file of its own you edited before refreshing it, and refuses to run — changing
 > **Restart Claude Code** (or start a new session) after installing or updating: commands and agents
 > are scanned at session start.
 
-Without a global npm install: `npx cohorte@latest install`, or
-`curl -fsSL https://raw.githubusercontent.com/TheBidouilleAgency/cohorte/main/install.sh | sh`
-(Windows: `irm https://raw.githubusercontent.com/TheBidouilleAgency/cohorte/main/install.ps1 | iex`).
+Without a global npm install: `npx @plica/cohorte@latest install`, or
+`curl -fsSL https://raw.githubusercontent.com/plica-app/cohorte/main/install.sh | sh`
+(Windows: `irm https://raw.githubusercontent.com/plica-app/cohorte/main/install.ps1 | iex`).
 Both scripts still need Node and install the **latest release**, not the tip of `main`.
 
 Then, in Claude Code, inside each project, once:
@@ -144,7 +144,7 @@ Sanity-check `PIPELINE.md`, commit what init lists, and run `/cohorte-brainstorm
 ## Update
 
 ```sh
-npm i -g cohorte@latest && cohorte update
+npm i -g @plica/cohorte@latest && cohorte update
 ```
 
 `cohorte update` is the same idempotent operation as `install`: it refreshes the machine install and
@@ -229,7 +229,7 @@ an **autopilot** runs build → review → fix → verify — each stage a fresh
 (**CP2**) or when it is ready to ship (**CP3**). The PR opens, you merge (or let it), and the feature
 is done. Every feature leaves a journal that
 `/cohorte-learn` turns into ratified rules. Tickets live in your Obsidian vault.
-[The company flow →](https://thebidouilleagency.github.io/cohorte/guide/company-flow)
+[The company flow →](https://plica-app.github.io/cohorte/guide/company-flow)
 
 ### Run the loop cheaply — `/clear` between stages
 

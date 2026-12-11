@@ -41,7 +41,7 @@ PROTECTED_BASENAMES = {"gate-config.json", "preflight.ok", "ship.ok", "settings.
 
 def cohorte_cli_args(inv, strict=False):
     """The arguments after the `cohorte` CLI when this invocation runs it — by name (`cohorte`, `/usr/local/bin/
-    cohorte`), through a package runner (`npx -y cohorte@4`, `pnpm dlx cohorte`, `npm exec cohorte --`, `bunx`) or
+    cohorte`), through a package runner (`npx -y @plica/cohorte@1`, `npx cohorte@4`, `pnpm dlx cohorte`, `npm exec cohorte --`, `bunx`) or
     as `node …/bin/cli.js` — else None. `strict`: a `node …/bin/cli.js` counts only when its path says cohorte
     (`node_modules/cohorte/bin/cli.js`) or its package.json is cohorte's: other projects have a bin/cli.js too."""
     name = inv.name
@@ -63,7 +63,7 @@ def cohorte_cli_args(inv, strict=False):
     if name in RUNNERS or (name in DLX and vals[:1] in (["dlx"], ["exec"], ["x"])) or \
             (name == "npm" and vals[:1] in (["exec"], ["x"])):
         for k, v in enumerate(vals):
-            if re.match(r"^cohorte(@\S*)?$", v):
+            if re.match(r"^(@plica/)?cohorte(@\S*)?$", v):
                 rest = vals[k + 1:]
                 return rest[1:] if rest[:1] == ["--"] else rest
     return None
@@ -74,7 +74,8 @@ def _package_is_cohorte(script):
     try:
         pj = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(expand_home(script)))), "package.json")
         with open(pj, "r", encoding="utf-8") as fh:
-            return '"name": "cohorte"' in fh.read(4096).replace('"name":"cohorte"', '"name": "cohorte"')
+            head = re.sub(r'"name"\s*:\s*"', '"name": "', fh.read(4096))
+            return '"name": "@plica/cohorte"' in head or '"name": "cohorte"' in head
     except Exception:
         return False
 

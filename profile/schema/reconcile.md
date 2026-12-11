@@ -34,7 +34,7 @@ files automatically. It works because every generated artifact is a **determinis
 5. **Global config seed.** If `<config>` is absent, seed it from the template
    (`profile/cohorte.config.template.yaml`) so the kanban + shared-vault config has a home. Never
    clobber an existing filled file; report what was seeded.
-5b. **CI doctor pin.** If `.github/workflows/*.yml` runs `npx -y cohorte@<x> doctor`, bump `<x>` (both
+5b. **CI doctor pin.** If `.github/workflows/*.yml` runs `npx -y @plica/cohorte@<x> doctor`, bump `<x>` (both
    occurrences) to the installed core version.
 6. **Kanban sync.** Run the §Kanban reconcile (`<core>/pipeline/schema/kanban.md`): link/create the project's board if configured, verify
    its columns, and backfill/sync cards from `specs/*.md`.

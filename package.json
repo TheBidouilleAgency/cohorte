@@ -1,7 +1,7 @@
 {
-  "name": "cohorte",
-  "version": "4.3.0",
-  "description": "Multi-agent development pipeline for Claude Code \u2014 install it once, run /cohorte-setup in a repo, and it adapts to that project's stack.",
+  "name": "@plica/cohorte",
+  "version": "1.0.0-dev.0",
+  "description": "Ticket-to-merge pipeline for Claude Code \u2014 a PO writes tickets in plain language, an orchestrator or a developer takes them to a merged PR, and the agents improve as the project ships.",
   "bin": {
     "cohorte": "bin/cli.js"
   },
@@ -39,9 +39,9 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/TheBidouilleAgency/cohorte.git"
+    "url": "git+https://github.com/plica-app/cohorte.git"
   },
-  "homepage": "https://github.com/TheBidouilleAgency/cohorte#readme",
+  "homepage": "https://github.com/plica-app/cohorte#readme",
   "author": "Enzo Viry",
   "license": "AGPL-3.0-only",
   "keywords": [
@@ -53,5 +53,8 @@
     "multi-agent",
     "tdd",
     "code-review"
-  ]
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
 }

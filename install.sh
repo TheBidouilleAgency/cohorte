@@ -3,17 +3,17 @@
 # install.sh — install cohorte (the multi-agent dev pipeline for Claude Code) on this machine.
 # POSIX sh (works with dash/bash/zsh). A thin wrapper around bin/cli.js: Node >= 20 is required.
 #
-#   curl -fsSL https://raw.githubusercontent.com/TheBidouilleAgency/cohorte/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/plica-app/cohorte/main/install.sh | sh
 #   sh install.sh             # from a checkout: installs that working tree
 #   sh install.sh --update    # same thing — install is idempotent
 #
-# The documented route is `npm i -g cohorte && cohorte install`. Piped through curl, this script
+# The documented route is `npm i -g @plica/cohorte && cohorte install`. Piped through curl, this script
 # installs the LATEST RELEASE tag (never the tip of main), so both routes ship the same code.
 # Then, in each project, run /cohorte-setup once.
 
 set -eu
 
-REPO_URL="${PIPELINE_REPO:-https://github.com/TheBidouilleAgency/cohorte}"
+REPO_URL="${PIPELINE_REPO:-https://github.com/plica-app/cohorte}"
 
 verb="install"
 while [ $# -gt 0 ]; do
@@ -28,7 +28,7 @@ while [ $# -gt 0 ]; do
 done
 
 command -v node >/dev/null 2>&1 || {
-  echo "error: cohorte needs Node >= 20 (https://nodejs.org), then: npm i -g cohorte && cohorte install" >&2
+  echo "error: cohorte needs Node >= 20 (https://nodejs.org), then: npm i -g @plica/cohorte && cohorte install" >&2
   exit 1
 }
 node_major=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
@@ -48,7 +48,7 @@ esac
 if [ -n "$self_dir" ] && [ -f "$self_dir/bin/cli.js" ] && [ -d "$self_dir/core" ]; then
   src="$self_dir"
 else
-  command -v git >/dev/null 2>&1 || { echo "error: git is required (or use: npm i -g cohorte && cohorte install)" >&2; exit 1; }
+  command -v git >/dev/null 2>&1 || { echo "error: git is required (or use: npm i -g @plica/cohorte && cohorte install)" >&2; exit 1; }
   # Highest vX.Y.Z tag without a pre-release suffix.
   tag=$(git ls-remote --tags --refs "$REPO_URL" 'v*' 2>/dev/null \
     | sed 's#.*refs/tags/v##' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' \

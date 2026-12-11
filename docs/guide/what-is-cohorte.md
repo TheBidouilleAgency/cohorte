@@ -2,7 +2,7 @@
 
 **Cohorte** is a portable, stack-agnostic **multi-agent development pipeline** for
 [Claude Code](https://code.claude.com). You install a generic core once per machine
-(`npm i -g cohorte && cohorte install`), run `/cohorte-setup` inside a project, and the
+(`npm i -g @plica/cohorte && cohorte install`), run `/cohorte-setup` inside a project, and the
 pipeline adapts itself to that project: its stack, its surfaces, its commands, its conventions,
 its guardrails — and everything it generates is committed with the project.
 
@@ -13,8 +13,8 @@ specialized agents**, and every handoff between stages lives **on disk**, not in
 The doctrine is one set of source prompts; the installer renders them for Claude Code by resolving
 a handful of path tokens (`<core>`, `<state>`, `<agents>`…) in one preamble. Claude Code is the
 only target since 3.0.0 — the last multi-runtime release (Codex, Cursor, Gemini CLI, OpenCode) is
-`cohorte@2.10.2`, archived on the
-[`archive/multi-runtime`](https://github.com/TheBidouilleAgency/cohorte/tree/archive/multi-runtime) branch.
+`@plica/cohorte@2.10.2`, archived on the
+[`archive/multi-runtime`](https://github.com/plica-app/cohorte/tree/archive/multi-runtime) branch.
 
 ## The layers
 

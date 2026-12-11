@@ -63,6 +63,8 @@ jobs:
           NAME=$(node -p "require('./package.json').name")
           LOCAL=$(node -p "require('./package.json').version")
           echo "local=$LOCAL" >> "$GITHUB_OUTPUT"
+          # A development version (x.y.z-dev.N) is never published: main carries one between releases.
+          case "$LOCAL" in *-dev*) echo "changed=false" >> "$GITHUB_OUTPUT"; echo "Version $LOCAL is a development version — not published."; exit 0 ;; esac
           # A pre-release (x.y.z-rc.1) must never become `latest`.
           case "$LOCAL" in *-*) echo "tag=next" >> "$GITHUB_OUTPUT" ;; *) echo "tag=latest" >> "$GITHUB_OUTPUT" ;; esac
           # Existence check, NOT a compare against the `latest` dist-tag: after a rollback of
@@ -147,14 +149,14 @@ jobs:
           fi
 
       # Install the published package exactly as a user would: from an EMPTY directory (inside this
-      # checkout, whose package.json is also named `cohorte`, npx treats the local project as the
+      # checkout, whose package.json is also named `@plica/cohorte`, npx treats the local project as the
       # package and fails with "cohorte: not found"), in a throwaway home, once the CDN serves the
       # tarball.
       - name: Smoke-test the published package
         env:
           VERSION: ${{ needs.check.outputs.version }}
         run: |
-          url="https://registry.npmjs.org/cohorte/-/cohorte-${VERSION}.tgz"
+          url="https://registry.npmjs.org/@plica/cohorte/-/cohorte-${VERSION}.tgz"
           for i in $(seq 1 40); do
             [ "$(curl -s -o /dev/null -w '%{http_code}' -L "$url")" = 200 ] && break
             sleep 15
@@ -163,9 +165,9 @@ jobs:
           cd "$scratch"
           for i in $(seq 1 10); do
             if HOME="$scratch" CLAUDE_CONFIG_DIR="$scratch/.claude" COHORTE_NO_VERSION_CHECK=1 \
-                npx -y "cohorte@${VERSION}" install </dev/null; then break; fi
+                npx -y "@plica/cohorte@${VERSION}" install </dev/null; then break; fi
             sleep 30
           done
           test "$(cat "$scratch/.claude/cohorte/pipeline/VERSION")" = "$VERSION"
           test -f "$scratch/.claude/commands/cohorte-build.md"
-          echo "cohorte@${VERSION} installs from the registry."
+          echo "@plica/cohorte@${VERSION} installs from the registry."

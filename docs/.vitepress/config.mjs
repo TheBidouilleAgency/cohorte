@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitepress'
 
-// Deployed to GitHub Pages at https://thebidouilleagency.github.io/cohorte/
+// Deployed to GitHub Pages at https://plica-app.github.io/cohorte/
 // by .github/workflows/docs.yml — `base` must match the repo name.
 export default defineConfig({
   // Design notes are for contributors, read on GitHub — not pages of the site.
@@ -20,7 +20,7 @@ export default defineConfig({
       { text: 'Reference', link: '/reference/commands' },
       {
         text: 'Changelog',
-        link: 'https://github.com/TheBidouilleAgency/cohorte/blob/main/CHANGELOG.md',
+        link: 'https://github.com/plica-app/cohorte/blob/main/CHANGELOG.md',
       },
     ],
 
@@ -70,7 +70,7 @@ export default defineConfig({
       ],
     },
 
-    socialLinks: [{ icon: 'github', link: 'https://github.com/TheBidouilleAgency/cohorte' }],
+    socialLinks: [{ icon: 'github', link: 'https://github.com/plica-app/cohorte' }],
 
     search: { provider: 'local' },
 
@@ -87,7 +87,7 @@ export default defineConfig({
     },
 
     editLink: {
-      pattern: 'https://github.com/TheBidouilleAgency/cohorte/edit/main/docs/:path',
+      pattern: 'https://github.com/plica-app/cohorte/edit/main/docs/:path',
       text: 'Edit this page on GitHub',
     },
   },

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/take-over.json",
+  "$id": "https://github.com/plica-app/cohorte/blob/main/schemas/take-over.json",
   "title": "cohorte take-over <id> --json — the lease cleared",
   "type": "object",
   "properties": {

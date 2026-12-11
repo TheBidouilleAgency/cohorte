@@ -8,7 +8,7 @@ Every `cohorte … --json` output is one JSON document whose first key names its
 
 This is what another tool — an editor panel, a desktop app, a dashboard, a CI script — reads. It does not need
 cohorte's code: the JSON Schema of each output ships in the package (`schemas/<name>.json`, also
-[on GitHub](https://github.com/TheBidouilleAgency/cohorte/tree/main/schemas)).
+[on GitHub](https://github.com/plica-app/cohorte/tree/main/schemas)).
 
 ## The stability rule
 

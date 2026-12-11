@@ -1,11 +1,11 @@
 # install.ps1 - install cohorte (the multi-agent dev pipeline for Claude Code) on this machine (Windows).
 # Works on Windows PowerShell 5.1 and PowerShell 7+. A thin wrapper around bin\cli.js: Node >= 20 is required.
 #
-#   irm https://raw.githubusercontent.com/TheBidouilleAgency/cohorte/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/plica-app/cohorte/main/install.ps1 | iex
 #   .\install.ps1            # from a checkout: installs that working tree
 #   .\install.ps1 -Update    # same thing - install is idempotent
 #
-# The documented route is `npm i -g cohorte; cohorte install`. Piped, this script installs the
+# The documented route is `npm i -g @plica/cohorte; cohorte install`. Piped, this script installs the
 # LATEST RELEASE tag (never the tip of main). Then, in each project, run /cohorte-setup once.
 
 # Keep this file pure ASCII: Windows PowerShell 5.1 reads a BOM-less script in the ANSI code
@@ -19,11 +19,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoUrl = $env:PIPELINE_REPO
-if (-not $repoUrl) { $repoUrl = 'https://github.com/TheBidouilleAgency/cohorte' }
+if (-not $repoUrl) { $repoUrl = 'https://github.com/plica-app/cohorte' }
 
 $node = Get-Command node -ErrorAction SilentlyContinue
 if (-not $node) {
-    Write-Error 'cohorte needs Node >= 20 (https://nodejs.org), then: npm i -g cohorte; cohorte install'
+    Write-Error 'cohorte needs Node >= 20 (https://nodejs.org), then: npm i -g @plica/cohorte; cohorte install'
     if ($PSCommandPath) { exit 1 }
     return
 }
@@ -43,7 +43,7 @@ try {
         $src = $PSScriptRoot
     } else {
         if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-            throw 'git is required (or use: npm i -g cohorte; cohorte install).'
+            throw 'git is required (or use: npm i -g @plica/cohorte; cohorte install).'
         }
         $prevEAP = $ErrorActionPreference
         $ErrorActionPreference = 'Continue'

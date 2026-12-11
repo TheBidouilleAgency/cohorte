@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/autopilot-control.json",
+  "$id": "https://github.com/plica-app/cohorte/blob/main/schemas/autopilot-control.json",
   "title": "cohorte autopilot <id> --pause|--cancel|--resume --json — the request filed, applied, or withdrawn",
   "type": "object",
   "properties": {

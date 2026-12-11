@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/specs.json",
+  "$id": "https://github.com/plica-app/cohorte/blob/main/schemas/specs.json",
   "title": "cohorte specs --json — the spec board",
   "type": "object",
   "properties": {
