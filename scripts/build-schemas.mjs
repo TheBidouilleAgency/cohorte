@@ -35,10 +35,10 @@ const PHASES = ["provisioning", "framing", "cp1", "freezing", "autopilot", "cp2"
 const RUN_STATUS = ["running", "done", "failed", "stopped"];
 
 const ticketProps = {
-  id: str, title: str, type: { enum: ["feature", "bug", "tech"] }, status: { enum: TICKET_STATUS },
+  id: str, title: str, type: { enum: ["epic", "feature", "bug", "tech"] }, status: { enum: TICKET_STATUS },
   requester: str, priority: { enum: ["high", "medium", "low"] }, size: { enum: ["S", "M", "L", "?"] },
   created: str, updated: str, parent: strOrNull, pr: strOrNull,
-  need: str, value: str, criteria: arr(str), outOfScope: arr(str),
+  need: str, value: str, criteria: arr(str), outOfScope: arr(str), dependsOn: arr(str),
 };
 const DEFS = {
   ticket: obj(ticketProps, ["id", "title", "type", "status", "created", "updated"]),

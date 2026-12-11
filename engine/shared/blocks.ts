@@ -30,7 +30,7 @@ export function stripBlocks(text: string): string {
 const str = (v: unknown, max = 4000): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const list = (v: unknown, max = 40): string[] => (Array.isArray(v) ? v.map((x) => str(x, 1000)).filter(Boolean).slice(0, max) : []);
 const oneOf = <T extends string>(v: unknown, all: readonly T[], dflt: T): T => (typeof v === 'string' && (all as readonly string[]).includes(v) ? (v as T) : dflt);
-export const TYPES: readonly TicketType[] = ['feature', 'bug', 'tech'];
+export const TYPES: readonly TicketType[] = ['epic', 'feature', 'bug', 'tech'];
 export const PRIORITIES: readonly Priority[] = ['high', 'medium', 'low'];
 export const SIZES: readonly Size[] = ['S', 'M', 'L', '?'];
 
@@ -48,6 +48,7 @@ export function toProposal(v: unknown): TicketProposal | null {
     ref: slug(str(o.ref, 60) || title, 60), title, type: oneOf(o.type, TYPES, 'feature'),
     need: str(o.need), value: str(o.value), criteria: list(o.criteria), outOfScope: list(o.outOfScope ?? o.out_of_scope),
     priority: oneOf(o.priority, PRIORITIES, 'medium'), size: oneOf(o.size, SIZES, '?'), parent: str(o.parent, 100) || null,
+    dependsOn: list(o.dependsOn ?? o.depends_on),
   };
 }
 

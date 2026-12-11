@@ -63,6 +63,7 @@ export default defineConfig({
             { text: 'Gate & permissions', link: '/reference/gate' },
             { text: 'Shipped scripts', link: '/reference/scripts' },
             { text: 'JSON outputs (the CLI contract)', link: '/reference/json' },
+            { text: 'Tickets — the canonical format', link: '/reference/tickets' },
             { text: 'Installers & updates', link: '/reference/installers' },
             { text: 'Troubleshooting', link: '/reference/troubleshooting' },
           ],

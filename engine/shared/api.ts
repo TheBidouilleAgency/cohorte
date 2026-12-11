@@ -60,7 +60,7 @@ export interface PullInfo { number: number; state: string; url: string; title: s
 
 // ---- company flow: tickets (business) → features (lead + autopilot) → PR → done ----
 
-export type TicketType = 'feature' | 'bug' | 'tech';
+export type TicketType = 'epic' | 'feature' | 'bug' | 'tech';
 /** One per board column of the company layout (profile/schema/kanban.md), plus `rejected`. */
 export type TicketStatus = 'discussion' | 'validate' | 'backlog' | 'framing' | 'building' | 'checkpoint' | 'pr' | 'done' | 'rejected';
 export type Priority = 'high' | 'medium' | 'low';
@@ -70,11 +70,13 @@ export interface Ticket {
   created: string; updated: string; parent: string | null; pr: string | null; conversation: string | null;
   need: string; value: string; criteria: string[]; outOfScope: string[]; notes: string;
   feedback: string[];
+  /** Tickets that must be done first (shared/ticket-format.ts). */
+  dependsOn: string[];
 }
 /** A ticket as the PO agent proposes it, in a ```cohorte-ticket``` block. `ref` is stable across revisions in one conversation. */
 export interface TicketProposal {
   ref: string; title: string; type: TicketType; need: string; value: string; criteria: string[]; outOfScope: string[];
-  priority: Priority; size: Size; parent?: string | null;
+  priority: Priority; size: Size; parent?: string | null; dependsOn?: string[];
 }
 export interface TrackerInfo { kind: 'obsidian' | 'local'; dir: string; board: string | null; reason: string; projectName: string | null }
 export interface ConversationView {

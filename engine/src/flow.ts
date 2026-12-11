@@ -29,6 +29,7 @@ import { declareMission, missionStatus } from './hameau';
 import { SettingsStore } from './settings';
 import { Decider, Preferences, conventionsOf, type DeciderContext } from './decider';
 import { lastOf, proposalsOf, toPlan } from '../shared/blocks';
+import { TICKET_TYPES, ticketProblems } from '../shared/ticket-format';
 import { Tracker, isTicketId, readTracker, ticketBrief, trackerFor } from './tracker';
 import { nextStep, type Signals, type Stage } from './next';
 import { pipelineOf, reportsOf } from './pipeline';
@@ -40,7 +41,7 @@ import * as gitinfo from './gitinfo';
 import * as ops from './ops';
 import { AUTOPILOT_NOTE, FlowError, READ_ONLY, contextBlock, expandCommand, mcp, now, readText, textsOf } from './agents';
 import type {
-  AdoptableSpec, ConversationView, FeatureDetail, InboxItem, LearningResponse, ProjectSettings, Ticket, TicketProposal, TicketStatus,
+  AdoptableSpec, ConversationView, FeatureDetail, InboxItem, LearningResponse, ProjectSettings, Ticket, TicketProposal, TicketStatus, TicketType,
 } from '../shared/api';
 
 const { scanSpecs, checkTrust } = doctor;
@@ -394,8 +395,11 @@ export class Flow {
       const existing = r.tickets[prop.ref] ? tr.get(r.tickets[prop.ref]) : null;
       if (existing && !['discussion', 'validate'].includes(existing.status)) continue; // validated already: later revisions do not rewrite it
       const fields = { title: prop.title, type: prop.type, need: prop.need, value: prop.value, criteria: prop.criteria, outOfScope: prop.outOfScope,
-        priority: prop.priority, size: prop.size, parent: prop.parent || r.meta.ticketId || null };
-      const t = existing ? tr.update(existing.id, fields) : tr.create(prop, { status: 'validate', requester, conversation: r.id, parent: fields.parent });
+        priority: prop.priority, size: prop.size, parent: prop.parent || r.meta.ticketId || null, dependsOn: prop.dependsOn || [] };
+      // filed anyway (the conversation is the PO's), but what CP0 would refuse is said on the ticket itself
+      const problems = ticketProblems(fields, { strict: true });
+      Object.assign(fields, { notes: problems.length ? `To complete before validation: ${problems.join('; ')}.` : '' });
+      const t = existing ? tr.update(existing.id, fields) : tr.create(prop, { status: 'validate', requester, conversation: r.id, parent: fields.parent, notes: (fields as { notes?: string }).notes || '' });
       if (!t) continue;
       r.tickets[prop.ref] = t.id;
       if (!existing) await tr.move(t);
@@ -435,13 +439,17 @@ export class Flow {
     const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x.trim()).map((x) => x.trim()).slice(0, 30) : []);
     const title = str(body.title, 200);
     if (!title) throw new FlowError('a title is required');
-    const type = body.type === 'bug' || body.type === 'feature' ? body.type : 'tech';
+    const type = TICKET_TYPES.includes(body.type as TicketType) ? body.type as TicketType : 'tech';
     const status = body.status === 'validate' ? 'validate' : 'backlog';
+    const dependsOn = list(body.dependsOn);
+    // a proposal on its way to the requester (CP0) must be complete; a developer's own backlog ticket may be terse
+    const problems = ticketProblems({ title, type, need: str(body.need, 8000), criteria: list(body.criteria), parent: typeof body.parent === 'string' ? body.parent : null, dependsOn }, { strict: status === 'validate' });
+    if (problems.length) throw new FlowError(`the ticket is not valid: ${problems.join('; ')}`);
     const pick = <T extends string>(v: unknown, all: readonly T[], d: T): T => ((all as readonly unknown[]).includes(v) ? (v as T) : d);
     const tr = this.tracker(p);
     const parent = isTicketId(body.parent) && tr.get(body.parent) ? body.parent : null;
     const t = tr.create({ title, type, need: str(body.need, 8000), value: str(body.value, 2000), criteria: list(body.criteria), outOfScope: list(body.outOfScope),
-      priority: pick(body.priority, ['high', 'medium', 'low'] as const, 'medium'), size: pick(body.size, ['S', 'M', 'L', '?'] as const, '?'), parent } as TicketProposal,
+      priority: pick(body.priority, ['high', 'medium', 'low'] as const, 'medium'), size: pick(body.size, ['S', 'M', 'L', '?'] as const, '?'), parent, dependsOn } as TicketProposal,
     { status, requester: str(body.requester, 80) || this.settings.get(p.id).requester, parent });
     void tr.move(t);
     this.changed(p.id);
