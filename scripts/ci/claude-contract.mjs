@@ -62,7 +62,7 @@ child.stdout.on("data", (d) => {
 });
 let err = "";
 child.stderr.on("data", (d) => { err += d; });
-send({ type: "user", message: { role: "user", content: [{ type: "text", text: "Run exactly this shell command with the Bash tool: echo cohorte-contract — then reply with the single word done." }] } });
+send({ type: "user", message: { role: "user", content: [{ type: "text", text: "Create the file contract.txt containing the word ok, with the Write tool — then reply with the single word done." }] } });
 const timer = setTimeout(() => { problems.push("no result within 180 s"); child.kill(); }, 180000);
 
 child.on("close", (code) => {
@@ -71,7 +71,7 @@ child.on("close", (code) => {
   if (!seen.system) problems.push("no system message (session start)");
   if (!seen.sessionId) problems.push("no session_id on any message");
   if (!seen.toolUse) problems.push("no assistant tool_use block");
-  if (!seen.controlRequest) problems.push("the Bash permission did not come as a control_request can_use_tool over stdout");
+  if (!seen.controlRequest) problems.push("the Write permission did not come as a control_request can_use_tool over stdout");
   if (!seen.toolResult) problems.push("no user tool_result after the permission was granted");
   if (!seen.assistantText) problems.push("no assistant text block");
   if (!r) problems.push(`no result message (exit ${code}) ${err.slice(-300)}`);
