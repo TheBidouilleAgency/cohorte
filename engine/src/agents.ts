@@ -31,7 +31,13 @@ export function expandCommand(globalDir: string, name: string, args: string): st
   const file = path.join(globalDir, 'commands', `${name}.md`);
   let text: string;
   try { text = fs.readFileSync(file, 'utf8'); } catch { throw new FlowError(`/${name} is not installed — run \`cohorte install\` (or update cohorte)`, 400); }
-  const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
+  let body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
+  // The installed command defines its path tokens in a legend (`<core>` = `/…/cohorte`, lib/render.js). An unattended
+  // agent once typed `<core>/pipeline/scripts/…` literally: resolve every token here, so the prose it reads holds the
+  // real paths and nothing is left to substitute.
+  const legend = new Map<string, string>();
+  for (const m of body.matchAll(/`(<[a-z-]+>)` = `([^`]+)`/g)) if (!legend.has(m[1])) legend.set(m[1], m[2]);
+  for (const [token, value] of legend) body = body.split(token).join(value);
   return `<command-name>/${name}</command-name>\n${body.split('$ARGUMENTS').join(args)}`;
 }
 
@@ -45,6 +51,12 @@ export const AUTOPILOT_NOTE = (routing: string | null): string => [
   '  "(Recommended)" at the end of its label, and set each question\'s `header` to the decision\'s category — exactly one of',
   '  reversible · visible · behavior · contract · cost · security · irreversible. A decider answers what the plan, the spec,',
   '  the project\'s decisions and the developer\'s past answers already settle; the rest waits for the developer.',
+  '- Every Bash call is ONE plain command: no `;`, `&&`, `||`, `|`, redirect, `$(…)` or variable assignment, and every path',
+  '  written out in full. Nobody is here to approve anything else: a compound command waits on a permission and stops the',
+  '  run. Read and search files with the Read, Glob and Grep tools, never with ls, cat, head or grep in Bash; change',
+  '  them with the Edit and Write tools, never with sed, awk, echo or a redirect.',
+  '- Your working directory is already the feature\'s worktree: run git and every other command there, without `git -C`,',
+  '  `cd` or a path prefix — the allowed forms are the plain ones (`git status`, `git diff`, …).',
   '- Do the stage\'s whole job, then end your turn with the stage\'s own short report.',
   ...(routing ? [`- Model routing: dispatch every implementer subagent with \`model: "${routing}"\` (the Agent tool's model parameter).`] : []),
 ].join('\n');

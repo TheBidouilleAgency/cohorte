@@ -37,6 +37,20 @@ project ships. No compatibility with 4.x: projects are set up again. Plan: `docs
 - **One ticket format** (`docs/reference/tickets.md`): epics (`--type epic`), dependencies (`--depends-on`,
   `depends_on:` in the note), and rules checked by code — a proposal for the requester's validation must carry its
   need and acceptance criteria; an incomplete product-owner proposal is filed with what to complete.
+- **The autopilot runs unattended, proven with a real model.** `LLM_E2E_MODE=autopilot scripts/ci/llm-e2e.sh` now goes
+  ticket → CP1 → build → review → fix → verify → CP3 → ship → push with a real `claude` (≈ $0.60). What it took:
+  - **a feature branch no longer tracks the default branch** (`git worktree add --no-track`): a plain `git push`
+    from it would have gone to `main` — the gate caught it;
+  - **the pipeline scripts' allow rules matched nothing** (`Bash(<scripts>/:*)` is not a prefix of
+    `<scripts>/x.sh`): one rule per script, plus `<sync>`, and Read rules for the core and the installed commands;
+  - **a worktree inherits its main checkout's trust** — Claude Code ignored its allow rules otherwise;
+  - **`$ARGUMENTS` is the feature id alone**: free text (a reason, a correction) reached shell lines;
+  - **the engine resolves the path tokens** (`<core>`, `<state>`…) before an agent reads a command;
+  - **a verify with nothing to run writes `SKIPPED`**, and the engine never restarts a verify that left no report
+    (it looped);
+  - **agents run one plain command per call** (no chains, no `git -C`, files edited with Edit/Write) — said to
+    the autopilot's stages, the implementers and the release agent;
+  - **after CP3 the ship stage may commit and push** without asking again; the gate still checks every call.
 - **No migration code.** Nothing reads or converts a 1.x–4.x install any more (machine-wide 2.x core, vendored
   cores, 2.x gate registrations and agent names, `.cohorte/gate-config.json`, `--runtime`/`--global`, the
   `telemetry:` scrub, local→vault ticket migration). Set a project up again with `/cohorte-setup`.

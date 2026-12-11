@@ -87,7 +87,11 @@ export function nextStep(id: string, sig: Signals, mem: Memory, s: ProjectSettin
     else if (next !== 'cohorte-fix' && dirtyShip) args = `${id} the review passed with HIGH/MEDIUM findings left — fix them (specs/reports/${id}.md)`;
     return { kind: 'run', stage: 'fix', model, args, note: noProgress ? 'no progress last round — one model up' : '' };
   }
-  if (next === 'cohorte-verify' || next === 'cohorte-verify-again') return { kind: 'run', stage: 'verify', model: modelFor('verify', s), args: id, note: '' };
+  if (next === 'cohorte-verify' || next === 'cohorte-verify-again') {
+    // a verify that finished without its verify.json would be started again forever: stop the line instead
+    if (lastDone?.stage === 'verify' && next === 'cohorte-verify' && !sig.verify) return cp2('the verify run ended without writing its verify.json');
+    return { kind: 'run', stage: 'verify', model: modelFor('verify', s), args: id, note: '' };
+  }
   if (next === 'cohorte-ship') return { kind: 'checkpoint', cp: 'cp3', reason: 'review and verification are clean — ready to ship' };
   if (next === 'cohorte-spec') return cp2('the spec is not frozen');
   return cp2(sig.pipeline.next ? `unexpected next step: ${sig.pipeline.next.command}` : 'nothing left to run, but nothing shipped either');

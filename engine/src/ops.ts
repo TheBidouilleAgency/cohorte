@@ -71,5 +71,7 @@ export function createWorktree(jobs: Jobs, project: Project, feature: unknown, {
   const dir = path.join(path.dirname(root), `${path.basename(root)}-${feature}`);
   if (fs.existsSync(dir)) throw new OpError(`${dir} already exists`, 409);
   return jobs.start({ projectId: project.id, kind: 'worktree-create', tag: feature, label, cwd: root,
-    file: 'git', args: ['worktree', 'add', '-b', `${prefix}${feature}`, dir, base] });
+    // --no-track: started from origin/<default>, the new branch would otherwise track it — and a plain `git push` from
+    // the feature branch would go to the default branch (the gate rightly refused the ship's push).
+    file: 'git', args: ['worktree', 'add', '--no-track', '-b', `${prefix}${feature}`, dir, base] });
 }

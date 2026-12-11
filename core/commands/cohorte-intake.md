@@ -50,8 +50,8 @@ patch triage starts loaded instead of re-asking:
   name; a guess is fine, label it one.
 - **Severity signal** — who is blocked and how hard, in the reporter's own words.
 
-**Stage it** to `specs/reports/intake-<slug>.md` (overwrite; `mkdir -p specs/reports` first —
-the gitignored buffer dir, so the handoff survives a `/clear`). Then:
+**Stage it** to `specs/reports/intake-<slug>.md` with the Write tool (overwrite; it creates the gitignored
+buffer dir, so the handoff survives a `/clear`). Then:
 
 > **Kanban** (`<core>/pipeline/schema/kanban.md`): run
 > `<core>/pipeline/scripts/kanban-move.sh auto patch-<slug> ideas --title "[patch] <one-line title>"`.
