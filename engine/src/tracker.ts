@@ -35,7 +35,7 @@ export const isTicketId = (s: unknown): s is string => typeof s === 'string' && 
 // ---------------------------------------------------------------------------------------------------------------
 // Resolution
 
-/** Where a project's tickets live when no board is connected — and, once one is, the backup of what was migrated. */
+/** Where a project's tickets live when no board is connected. */
 export const localDir = (globalDir: string, projectId: string): string => path.join(globalDir, 'cohorte-ui', 'tickets', projectId);
 
 export function trackerOf(globalDir: string, root: string, projectId: string): TrackerInfo {
@@ -226,60 +226,10 @@ function openTracker(globalDir: string, root: string, projectId: string): Tracke
   return new Tracker(info, vault);
 }
 
-/**
- * The project's ticket store. When it is a vault that this machine's local tickets were never migrated to (a
- * board connected before the migration existed, or by hand in cohorte.config.yaml), they are migrated now —
- * once: the marker in the local store keeps a ticket deleted from the vault on purpose from coming back.
- */
-/** The project's ticket store as it is — no migration, nothing written: what a read-only engine lists. */
+/** The project's ticket store as it is — nothing written: what a read-only engine lists. */
 export function readTracker(globalDir: string, root: string, projectId: string): Tracker { return openTracker(globalDir, root, projectId); }
 
-export function trackerFor(globalDir: string, root: string, projectId: string): Tracker {
-  const tr = openTracker(globalDir, root, projectId);
-  if (tr.info.kind === 'obsidian') { try { void migrateLocal(globalDir, projectId, tr).cards; } catch { /* the vault is unwritable: list what is there */ } }
-  return tr;
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// Local store → vault. Connecting Obsidian switches the store; the tickets already on this machine follow.
-
-const MARKER = '.migrated.json';
-function markers(dir: string): Record<string, string> {
-  try { const m = JSON.parse(fs.readFileSync(path.join(dir, MARKER), 'utf8')); return m && typeof m === 'object' ? m : {}; } catch { return {}; }
-}
-
-/**
- * Copies the local tickets into the vault store and puts each card in the column of its status. Idempotent: a
- * ticket the vault already has — same id, or same title and creation date (a note renamed in the vault) — is
- * left alone, the vault's copy wins. The local notes stay where they are, as a backup. Once done for a vault
- * store, it is recorded in the local store and not done again for it (see trackerFor).
- */
-export function migrateLocal(globalDir: string, projectId: string, tr: Tracker): { count: number; cards: Promise<string[]> } {
-  const src = localDir(globalDir, projectId);
-  const none = { count: 0, cards: Promise.resolve([] as string[]) };
-  if (tr.info.kind !== 'obsidian' || path.resolve(src) === path.resolve(tr.info.dir)) return none;
-  const done = markers(src);
-  if (done[path.resolve(tr.info.dir)]) return none;
-  let names: string[] = [];
-  try { names = fs.readdirSync(src).filter((n) => n.endsWith('.md')); } catch { return none; }
-  const there = tr.list();
-  const same = new Set(there.map((t) => `${t.title}\u0000${t.created}`));
-  const moved: Ticket[] = [];
-  for (const n of names) {
-    let text = '';
-    try { text = fs.readFileSync(path.join(src, n), 'utf8'); } catch { continue; }
-    const t = parse(text, n.slice(0, -3));
-    if (!t || tr.get(t.id) || fs.existsSync(path.join(tr.info.dir, `${t.id}.md`)) || same.has(`${t.title}\u0000${t.created}`)) continue;
-    fs.mkdirSync(tr.info.dir, { recursive: true });
-    const f = path.join(tr.info.dir, `${t.id}.md`);
-    fs.writeFileSync(`${f}.${process.pid}.tmp`, text);
-    fs.renameSync(`${f}.${process.pid}.tmp`, f);
-    moved.push(t);
-  }
-  fs.writeFileSync(path.join(src, MARKER), `${JSON.stringify({ ...done, [path.resolve(tr.info.dir)]: today() }, null, 2)}\n`);
-  // board order: oldest first, numbered ids in number order
-  moved.sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id, undefined, { numeric: true }));
-  return { count: moved.length, cards: Promise.all(moved.map((t) => tr.move(t))) };
-}
+/** The project's ticket store, for a process that writes. */
+export function trackerFor(globalDir: string, root: string, projectId: string): Tracker { return openTracker(globalDir, root, projectId); }
 
 export class TrackerError extends Error {}

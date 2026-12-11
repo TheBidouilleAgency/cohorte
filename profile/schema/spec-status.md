@@ -21,22 +21,10 @@ landed is a fact on the host, so it is **reconciled**, not guessed: `/cohorte-sh
 terminal: every builder refuses them, the kanban backfill maps them to `shipped`, and a worktree
 still alive for one is a teardown candidate.
 
-**`in-progress` and `blocked` are driver states.** No conversational command writes them — the
-human-driven cycle moves `frozen` → `in-review` → `shipped` → `merged`. Their producer is the
-**loop workflow** (`cohorte-loop.js`, from `core/workflows/loop.js` — the successor of the
-2.2.0-retired conversational driver): it stamps `in-progress` at each round, `in-review` when a
-run ends at zero blocking findings, and `blocked` when a round gives up, with the reason in
-`specs/reports/<id>.loop.json` — but only once a review in that run has got past its preflight.
-Before that the spec keeps its status, and a `pipeline-misconfigured` stop (the checks never ran:
-no commands, or a pipeline script denied) changes neither the status nor the board — it is a setup
-problem for `/cohorte-doctor`, not a verdict on the code. A **resumable** stop (a dead agent, a red preflight, an
-unreviewed surface, a report that never landed) writes `reason` and **no** `outcome`, and
-re-invoking the loop resumes at that round; a **terminal** one (treading water, max rounds, a
-contract-change finding) writes both, and the next run starts fresh once a human re-entered
-through `/cohorte-fix` or `/cohorte-build` (which rewrites `readiness.json` after `loop.json`).
-External drivers may write these states too. Every reader routes on
-them either way, and a stamp on a spec with no front-matter stays a silent no-op — no driver
-dies over a status line.
+**`in-progress` and `blocked` are driver states.** No command writes them — the human-driven cycle moves
+`frozen` → `in-review` → `shipped` → `merged`. An external driver may stamp `in-progress` while a round runs
+and `blocked` when it gives up; every reader routes on them, and a stamp on a spec with no front-matter stays a
+silent no-op.
 
 **`kind` — feature (default) or `patch`.** Orthogonal to `status`, and — with `migrations`
 (below) — the only other front-matter field commands route on. `/cohorte-patch` freezes `specs/patch-<slug>.md` with `kind: patch` from

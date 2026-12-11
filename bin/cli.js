@@ -9,7 +9,7 @@
 //   cohorte ticket|take|lead|checkpoint|autopilot|merge|adopt|take-over|watch
 //                             # the company flow from a terminal (bin/flow.js)
 //
-// One mode since 3.0.0: the machine gets the commands and the generic core; everything that
+// The machine gets the commands and the generic core; everything that
 // describes a project (PIPELINE.md, surface agents, gate config, the gate hook) lives in that
 // project and is committed with it.
 
@@ -30,7 +30,7 @@ function usage(code) {
 
 Usage:
   cohorte install                 Install (or refresh) cohorte on this machine
-  cohorte update                  Same as install — idempotent, migrates a 2.x install
+  cohorte update                  Same as install — idempotent
   cohorte sync      [project]     Wire one repo (run by /cohorte-init-pipeline and /cohorte-update-pipeline)
   cohorte uninstall [--purge]     Remove what install wrote (--purge also removes your config)
   cohorte uninstall --project [project]   Remove what sync wrote in one repo
@@ -108,14 +108,6 @@ for (const a of args) {
   else if (a === 'help' || a === '--help' || a === '-h') usage(0);
   else if (a === '--purge') purge = true;
   else if (a === '--project') projectScope = true;
-  // 2.x flags. --global is what 3.x always does; --runtime=claude is the only runtime left.
-  else if (a === '--global' || a === '-g') { /* the only mode */ }
-  else if (a === '--runtime=claude' || a === '--runtimes=claude') { /* the only runtime */ }
-  else if (a.startsWith('--runtime') || a === '--all-runtimes') {
-    console.error('error: cohorte 3.x supports Claude Code only. The multi-runtime installer (Codex, Cursor,\n'
-      + '       Gemini, OpenCode) is archived: npx cohorte@2.10.2, or the archive/multi-runtime branch.');
-    process.exit(2);
-  }
   else if (a.startsWith('-')) { console.error(`error: unknown flag: ${a}`); usage(2); }
   else if (target === null) target = path.resolve(a);
   else { console.error(`error: unexpected argument: ${a}`); usage(2); }
@@ -123,8 +115,7 @@ for (const a of args) {
 if (!mode) usage(args.length ? 2 : 0);
 if ((mode === 'install' || mode === 'update') && target) {
   console.error(`error: \`cohorte ${mode}\` installs on this machine and takes no project path.\n`
-    + `       To wire a project, run \`cohorte sync ${path.relative(process.cwd(), target) || '.'}\` (or /cohorte-init-pipeline inside it).\n`
-    + '       2.x "bundled" installs (a core copied into the repo) no longer exist.');
+    + `       To wire a project, run \`cohorte sync ${path.relative(process.cwd(), target) || '.'}\` (or /cohorte-init-pipeline inside it).`);
   process.exit(2);
 }
 const project = target || process.cwd();

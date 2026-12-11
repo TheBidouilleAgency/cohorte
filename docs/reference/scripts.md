@@ -137,7 +137,7 @@ Node 20–24 and Python 3.9–3.13.
   async body wrap — plus meta literal, `cohorte-profile-reader` phase 0, no `Date.now()`).
 - `scripts/test-install.mjs` — installer and project-wiring tests (`bin/cli.js`, `lib/install.js`,
   `lib/project.js`), run through the real CLI in a scratch `CLAUDE_CONFIG_DIR` + `HOME`. Every
-  assertion is a postcondition on disk, and several pin 2.x regressions: install deleting a user's
+  assertion is a postcondition on disk, and several pin regressions that once shipped: install deleting a user's
   own `~/.claude/commands/review.md`, an unparseable `settings.json` being replaced, any hook
   ending in `gate.py` being treated as ours, no uninstall.
 - `scripts/test-gate.mjs` — **behavioural** tests for `hooks/gate.py`, driving its real

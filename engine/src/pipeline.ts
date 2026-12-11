@@ -17,9 +17,9 @@ function readJson(file: string): Json {
   try { const v = JSON.parse(fs.readFileSync(file, 'utf8')); return v && typeof v === 'object' ? v : null; } catch { return null; }
 }
 
-export function reportsOf(root: string, id: string): Record<'readiness' | 'build' | 'verdict' | 'verify' | 'loop', Json> {
+export function reportsOf(root: string, id: string): Record<'readiness' | 'build' | 'verdict' | 'verify', Json> {
   const r = (k: string): Json => readJson(path.join(root, 'specs', 'reports', `${id}.${k}.json`));
-  return { readiness: r('readiness'), build: r('build'), verdict: r('verdict'), verify: r('verify'), loop: r('loop') };
+  return { readiness: r('readiness'), build: r('build'), verdict: r('verdict'), verify: r('verify') };
 }
 
 export function pipelineOf(root: string, spec: { id: string; status?: string; kind?: string }): PipelineInfo {
@@ -50,7 +50,7 @@ export function pipelineOf(root: string, spec: { id: string; status?: string; ki
   if (abandoned || status === 'merged') next = null;
   else if (status === 'shipped') next = { command: 'cohorte-ship', args: id, why: 'reconcile the PR with the host (merged / closed)' };
   else if (status === 'draft') next = { command: 'cohorte-spec', args: id, why: 'the interview is open — freeze the contract' };
-  else if (status === 'blocked') next = { command: 'cohorte-fix', args: id, why: `a round gave up${rep.loop?.reason ? `: ${rep.loop.reason}` : ''}` };
+  else if (status === 'blocked') next = { command: 'cohorte-fix', args: id, why: 'a round gave up' };
   else if (state.build === 'blocked') next = { command: 'cohorte-build', args: id, why: notReady ? 'the spec is not ready to build' : 'a surface failed to build' };
   else if (state.build === 'current') next = { command: 'cohorte-build', args: id, why: 'the contract is frozen' };
   else if (state.review === 'current') next = { command: 'cohorte-review', args: id, why: 'built — audit it against the spec' };
@@ -66,7 +66,6 @@ export function pipelineOf(root: string, spec: { id: string; status?: string; ki
       verdict: String(verdict || ''), blocking: num(rep.verdict?.blocking), findings: num(rep.verdict?.findings), security: num(rep.verdict?.security),
       deferred: num(rep.verdict?.deferred), ts: str(rep.verdict?.ts),
     } : null,
-    loop: rep.loop ? { outcome: str(rep.loop.outcome), reason: str(rep.loop.reason) } : null,
   };
 }
 const num = (v: unknown): number | null => (typeof v === 'number' ? v : null);

@@ -66,20 +66,6 @@ function knownCommands() {
                      'cohorte-fleet', 'cohorte-retro',
                      'cohorte-init-pipeline', 'cohorte-update-pipeline']) names.add(n);
   }
-  // Retired commands. The list above is read from the shipped core, so a command that is
-  // removed stops being recognised — and every run of it already in the transcripts silently
-  // reclassifies as (chat), rewriting history and inflating the catch-all bucket. Keep the
-  // names here so past runs stay attributed to what actually ran.
-  //
-  // 2.0.0 prefixed every command with `cohorte-`, which retires all 13 bare names at once:
-  // months of transcripts say `/build`, and without these they would all reclassify to (chat)
-  // — the largest instance of exactly the bug this list exists to prevent. `drive`/`loop` are
-  // both here because the driver was `/loop` → `/drive` (1.6.0) → `/cohorte-loop` (2.0.0), and
-  // `cohorte-loop` joins them now that 2.2.0 retired the driver outright.
-  for (const n of ['cycle', 'smoke', 'drive', 'loop', 'cohorte-loop',
-                   'brainstorm', 'spec', 'build', 'review',
-                   'fix', 'ship', 'audit', 'refactor', 'align-ds', 'doctor',
-                   'init-pipeline', 'update-pipeline']) names.add(n);
   return names;
 }
 const COMMANDS = knownCommands();

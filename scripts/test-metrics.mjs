@@ -89,14 +89,6 @@ const lines = [
     + 'all, because the verdict logic there is what produced the false green we saw last week '
     + 'and I am not convinced the fix covers the case where every reviewer dies at once.'),
   assistant('m8', 2405, 'claude-opus-5', { input_tokens: 0, output_tokens: 20 }),
-  // Case 10: a RETIRED command name still attributes to itself. 2.0.0 prefixed every
-  // command, so months of existing transcripts say `/build` — and the collector reads its
-  // known names off the shipped core, where `build.md` no longer exists. Without the
-  // retired list every one of those runs silently reclassifies to (chat), rewriting spend
-  // history and inflating the catch-all. This is the largest instance of that bug class,
-  // so it gets pinned rather than trusted to a comment.
-  user(3000, '/build branding-ramp'),
-  assistant('m9', 3005, 'claude-opus-5', { input_tokens: 0, output_tokens: 90 }),
 ];
 fs.writeFileSync(path.join(projectDir, `${SESSION}.jsonl`),
   lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
@@ -119,11 +111,10 @@ if (run.status !== 0) {
 const out = JSON.parse(run.stdout);
 const build = out.commands.find((c) => c.command === '/cohorte-build');
 const chat = out.commands.find((c) => c.command === '(chat)');
-const retired = out.commands.find((c) => c.command === '/build');
 const review = out.commands.find((c) => c.command === '/cohorte-review');
 
 console.log('test-metrics');
-check('the mid-command task-notification did not split the run', out.totals.runs, 6);
+check('the mid-command task-notification did not split the run', out.totals.runs, 5);
 check('/cohorte-build is one run, not three', build.runs, 1);
 check('duplicate lines of one response are billed once', build.tokens.output, 1000 + 500 + 2000);
 check('the <synthetic> message contributed no tokens', build.tokens.output < 999999, true);
@@ -137,9 +128,6 @@ check('the continued turn counts toward the command it continued', review.tokens
 check('a non-command slash token does not invent a command', chat.tokens.output, 40 + 10 + 20);
 check('a long prompt that discusses a command is not counted as running it',
   review.runs, 1);
-check('a retired unprefixed command stays attributed to itself, not (chat)',
-  retired && retired.runs, 1);
-check('…and keeps its own spend', retired && retired.tokens.output, 90);
 
 // opus-5 $5 in / $25 out per MTok; 5m cache write 1.25x input, cache read 0.1x input.
 //   m1  100*5 + 1000*25 + 1000*6.25 + 10000*0.5 = 36750

@@ -81,4 +81,4 @@ cohorte install                 # commands, agents, workflows + core → ~/.clau
 
 Requires Node ≥ 20, Python ≥ 3.9 as `python3`, and Claude Code. See
 [Getting started](/guide/getting-started) for what gets generated and committed, and
-[Installers & updates](/reference/installers) for updates, uninstall and migrating from 2.x.
+[Installers & updates](/reference/installers) for updates and uninstall.

@@ -26,7 +26,7 @@ CORE_TAIL_RE = re.compile(r"^[/\\](cohorte(-ui)?([/\\]|$)|(commands|agents|workf
 
 def config_dirs():
     """Claude Code's user configuration folders: `$CLAUDE_CONFIG_DIR` when set, and ~/.claude
-    (the default, and where a 2.x install or a second account may still live)."""
+    (the default, and where a second account may still live)."""
     out = []
     env = os.environ.get("CLAUDE_CONFIG_DIR")
     home = os.path.join(home_dir(), ".claude")
@@ -49,13 +49,10 @@ class Ctx(object):
         merged = {"deny": [], "ask": [], "ask_on_default_branch": [], "default_branches": [],
                   "preflight": None, "ship_check": True}
         for r in self.roots:
-            for sub in (".claude", ".cohorte"):
+            for sub in (".claude",):
                 p = os.path.join(r, sub, "gate-config.json")
                 if not os.path.isfile(p):
                     continue
-                if sub == ".cohorte" and os.path.isfile(os.path.join(r, ".claude", "gate-config.json")):
-                    self.warnings.append("%s and .claude/gate-config.json both exist; their "
-                                         "rules are combined" % p)
                 self.config_found = True
                 try:
                     with open(p, "r", encoding="utf-8") as fh:
@@ -112,7 +109,7 @@ class Ctx(object):
             for rel in ((".claude", "gate-config.json"), (".claude", "preflight.ok"),
                         (".claude", "ship.ok"),
                         (".claude", "settings.json"), (".claude", "settings.local.json"),
-                        (".claude", "hooks", "cohorte-gate.py"), (".cohorte", "gate-config.json"),
+                        (".claude", "hooks", "cohorte-gate.py"),
                         # profile.json drives ownership enforcement: as protected as the config.
                         (".claude", "profile.json")):
                 add(write, os.path.join(r, *rel))

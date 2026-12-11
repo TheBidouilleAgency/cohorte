@@ -204,18 +204,6 @@ console.log("doctor.js — the /cohorte-doctor port");
   s = await state({ projectRoot: d, globalDir: g, cliVersion: "9.9.9", offline: true });
   eq("invalid settings.json is bad", by(s.checks, "hooks").status, "bad");
   writeFileSync(join(d, ".claude", "settings.json"), JSON.stringify(wired));
-  write(join(g, "settings.json"), JSON.stringify({ hooks: { PreToolUse: [
-    { matcher: "Bash|Task", hooks: [{ type: "command", command: `python3 "${join(g, "hooks", "gate.py")}"` }] }] } }));
-  s = await state({ projectRoot: d, globalDir: g, cliVersion: "9.9.9", offline: true });
-  check("a leftover 2.x machine-wide gate is flagged",
-    by(s.checks, "hooks").status === "warn" && /2\.x/.test(by(s.checks, "hooks").detail), by(s.checks, "hooks").detail);
-  rmSync(join(g, "settings.json"));
-
-  // 2.x layouts are named, with the migration as the fix.
-  writeFileSync(join(d, ".claude", "pipeline.json"), JSON.stringify({ pipeline: "cohorte", mode: "global", core_version: "2.10.2" }));
-  s = await state({ projectRoot: d, globalDir: g, cliVersion: "9.9.9", offline: true });
-  check("a 2.x pointer (mode:) is a warn naming the migration",
-    by(s.checks, "core").status === "warn" && /mode/.test(by(s.checks, "core").detail), by(s.checks, "core").detail);
   writeFileSync(join(d, ".claude", "pipeline.json"), JSON.stringify({ pipeline: "cohorte", core_version: "1.0.0" }));
   s = await state({ projectRoot: d, globalDir: g, cliVersion: "9.9.9", offline: true });
   check("a lagging pointer is a warn fixed by cohorte sync",
@@ -223,11 +211,6 @@ console.log("doctor.js — the /cohorte-doctor port");
   writeFileSync(join(d, ".claude", "pipeline.json"), JSON.stringify({ pipeline: "cohorte", core_version: "9.9.9" }));
 
   rmSync(join(d, ".claude", "agents", "backend.md"));
-  write(join(g, "agents", "backend.md"), "x");
-  s = await state({ projectRoot: d, globalDir: g, cliVersion: "9.9.9", offline: true });
-  check("a surface agent only in ~/.claude/agents (2.x global) is a warn, not ok",
-    by(s.checks, "agents").status === "warn" && /2\.x/.test(by(s.checks, "agents").detail), by(s.checks, "agents").detail);
-  rmSync(join(g, "agents", "backend.md"));
   s = await state({ projectRoot: d, globalDir: g, cliVersion: "9.9.9", offline: true });
   eq("a surface agent missing everywhere is bad", by(s.checks, "agents").status, "bad");
   write(join(d, ".claude", "agents", "backend.md"), "x");
@@ -280,11 +263,6 @@ console.log("doctor.js — the /cohorte-doctor port");
   eq("not a cohorte project ⇒ the hook check is skipped, not failed", by(s.checks, "hooks").status, "skip");
   s = await state({ projectRoot: bare, globalDir: scratch(), cliVersion: "9.9.9", offline: true });
   eq("no core ⇒ core bad", by(s.checks, "core").status, "bad");
-  const old = scratch();
-  write(join(old, "pipeline", "VERSION"), "2.10.2\n");
-  s = await state({ projectRoot: bare, globalDir: old, cliVersion: "9.9.9", offline: true });
-  check("only a 2.x core in ~/.claude ⇒ bad, fixed by cohorte update",
-    by(s.checks, "core").status === "bad" && /update/.test(by(s.checks, "core").fix || ""), by(s.checks, "core").detail);
 }
 
 {

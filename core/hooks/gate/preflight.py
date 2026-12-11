@@ -17,7 +17,6 @@ from .config import git_top_and_common
 # ── preflight phase gate ─────────────────────────────────────────────────────
 HEX_RE = re.compile(r"^[0-9a-f]{40}([0-9a-f]{24})?$")
 DIGEST_EXCLUDES = (".claude", "specs")
-LEGACY_EXCLUDES = (".claude", ".cohorte", "specs")
 
 
 def tree_digest(cwd, excludes):
@@ -65,13 +64,11 @@ class Dispatch(object):
 
     def current_digests(self, cwd, top):
         """Digests of the dispatch checkout: at its toplevel and at cwd (preflight.sh digests
-        relative to its pwd), with today's and the legacy (.cohorte-excluding) excludes."""
+        relative to its pwd)."""
         if self._digests is None:
             out = set()
             dirs = [top] + ([cwd] if cwd and cwd != top else [])
             variants = [DIGEST_EXCLUDES]
-            if any(os.path.exists(os.path.join(d, ".cohorte")) for d in dirs):
-                variants.append(LEGACY_EXCLUDES)
             try:
                 for d in dirs:
                     for ex in variants:
