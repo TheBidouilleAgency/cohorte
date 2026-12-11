@@ -24,7 +24,7 @@ with `/cohorte-update` (its reconcile re-proposes the profile, `<core>/pipeline/
 
 When `PRODUCT.md` already exists and a person is in this session, show the changed sections (before → after)
 and ask before writing (AskUserQuestion: **Write it** · **Change something** · **Not now**). Under the autopilot
-(the person asked for the map from `cohorte ui` — that request is the confirmation), write it and list the changed sections in your final message. Once written, remove the sections you folded in
+(the person asked the flow for the map — that request is the confirmation), write it and list the changed sections in your final message. Once written, remove the sections you folded in
 from `.claude/product-updates.md` (delete the file when none is left); on **Not now**, leave the queue as it is.
 
 ## Discover — bounded
