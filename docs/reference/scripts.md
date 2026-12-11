@@ -2,8 +2,8 @@
 
 Installed to `<core>/pipeline/scripts/`, i.e. `~/.claude/cohorte/pipeline/scripts/`. Two families:
 **shipped executables** used as-is by the commands, and **templates** rendered per project by
-`/cohorte-init-pipeline`. Every call site chains them with `|| true`, so a missing script is a *silent*
-no-op — `/cohorte-doctor` check 1 is what catches a half-copied core.
+`/cohorte-setup`. Every call site chains them with `|| true`, so a missing script is a *silent*
+no-op — `/cohorte-check` check 1 is what catches a half-copied core.
 
 ## `preflight.sh` — the deterministic phase gate
 
@@ -110,12 +110,12 @@ path and a literal heading still work.
 When nothing resolves it prints `kanban: <reason>` — naming the missing link — and exits **0**. A
 board that *is* configured but can't be moved is loud instead: exit 2 usage, exit 3 missing board
 file or unknown column. Callers report which line they got; none of them may infer "no board" on
-their own. `--check` does the resolution and nothing else, which is what `/cohorte-doctor` and
-`/cohorte-update-pipeline` use to tell "not configured" from "configured and broken".
+their own. `--check` does the resolution and nothing else, which is what `/cohorte-check` and
+`/cohorte-update` use to tell "not configured" from "configured and broken".
 
 ## `new-feature.sh` / `remove-feature.sh` — worktree isolation (templates)
 
-Shipped as `.template` files; `/cohorte-init-pipeline` renders them to `scripts/` in your repo,
+Shipped as `.template` files; `/cohorte-setup` renders them to `scripts/` in your repo,
 substituting the `__TOKENS__` (project slug, DB pattern, port bases, compose file, branch
 prefix, install/dev/migrate commands, per-surface env stanzas).
 
@@ -150,7 +150,7 @@ Node 20–24 and Python 3.9–3.13.
 - `scripts/test-lib.mjs` — tests for `lib/*.js`, the shipped code behind `cohorte doctor` and
   `cohorte specs`: the block-YAML parser (against the real `PIPELINE.template.md` and real-world
   profile shapes — indentless lists, `- db:wipe` staying a string, block scalars) and the JS port
-  of `/cohorte-doctor` (each check green, then each one made to fail).
+  of `/cohorte-check` (each check green, then each one made to fail).
 - `scripts/test-workflows.mjs` — **behavioural** tests for `core/workflows/*.js`: runs each script
   with stub agents and asserts the returned verdict object. Structural checks cannot see verdict
   logic, and one failure mode needs exactly this — `agent()` returns `null` when a subagent dies,

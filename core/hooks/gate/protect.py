@@ -205,7 +205,7 @@ class SelfProtection(object):
             self.deny_core(via, verb, w.raw)
         elif kind == "protected" and mode in ("write", "delete"):
             self.deny("%s would %s `%s`, which the Cohorte gate depends on (self-protection). "
-                      "Edit gate rules through PIPELINE.md and /cohorte-update-pipeline, or ask "
+                      "Edit gate rules through PIPELINE.md and /cohorte-update, or ask "
                       "the human" % (via, verb, w.raw))
         else:
             self.ask("%s may %s a file the Cohorte gate depends on (`%s`) — confirm"

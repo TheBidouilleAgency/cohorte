@@ -8,7 +8,7 @@
 // the SAME object, so a reference the flow holds across an await sees the other process's write.
 //
 // The record is also mirrored into the worktree as specs/reports/<id>.decisions.md (gitignored report buffer), so
-// /cohorte-learn — which runs in the worktree and cannot see this store — reads the decisions and corrections.
+// /cohorte-journal — which runs in the worktree and cannot see this store — reads the decisions and corrections.
 
 import fs from 'fs';
 import path from 'path';
@@ -109,10 +109,10 @@ export class FeatureStore {
     return rec;
   }
 
-  /** specs/reports/<id>.decisions.md in the worktree — what /cohorte-learn reads. */
+  /** specs/reports/<id>.decisions.md in the worktree — what /cohorte-journal reads. */
   private mirror(f: Feature): void {
     if (!f.worktree || !fs.existsSync(f.worktree)) return;
-    const lines = [`# Decisions & corrections — ${f.id}`, '', '> Written by cohorte. Read by /cohorte-learn. Do not edit.', ''];
+    const lines = [`# Decisions & corrections — ${f.id}`, '', '> Written by cohorte. Read by /cohorte-journal. Do not edit.', ''];
     if (f.decisions.length) {
       lines.push('## Decisions', '');
       for (const d of f.decisions) {

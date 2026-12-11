@@ -6,7 +6,7 @@
 #   .\install.ps1 -Update    # same thing - install is idempotent
 #
 # The documented route is `npm i -g cohorte; cohorte install`. Piped, this script installs the
-# LATEST RELEASE tag (never the tip of main). Then, in each project, run /cohorte-init-pipeline once.
+# LATEST RELEASE tag (never the tip of main). Then, in each project, run /cohorte-setup once.
 
 # Keep this file pure ASCII: Windows PowerShell 5.1 reads a BOM-less script in the ANSI code
 # page, and a single em dash inside a string breaks parsing.

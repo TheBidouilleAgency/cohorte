@@ -2,7 +2,7 @@
 // /cohorte-review command remains the default path and the fallback).
 //
 // Invoke with args = {feature: "<feature_id>"} (or the bare feature id string).
-// Requires Claude Code >= 2.1.154 with workflows enabled — /cohorte-doctor reports this.
+// Requires Claude Code >= 2.1.154 with workflows enabled — /cohorte-check reports this.
 //
 // Shape (profile/schema/workflows.md): phase 0 reads the profile through the
 // profile-reader agent (scripts have no filesystem or shell), the deterministic
@@ -210,7 +210,7 @@ const surfaces = Array.isArray(profile.surfaces) ? profile.surfaces : []
 // guard compares against `surfaces` — an empty list makes them all vacuously
 // pass. Fail loudly here instead of finishing with nothing done.
 if (!surfaces.length) {
-  return { verdict: 'ABORTED', aborted: 'profile', reason: 'profile has no surfaces — nothing would be reviewed. the `yaml pipeline-profile` block in PIPELINE.md is empty or unparseable, or the profile-reader mis-returned; run /cohorte-doctor' }
+  return { verdict: 'ABORTED', aborted: 'profile', reason: 'profile has no surfaces — nothing would be reviewed. the `yaml pipeline-profile` block in PIPELINE.md is empty or unparseable, or the profile-reader mis-returned; run /cohorte-check' }
 }
 const quiet = (q, full) => (q && !String(q).startsWith('<') ? q : full ? `${full} 2>&1 | tail -40` : '')
 // commands.security (profile/schema/preflight.md): dependency audits and a secret scan of the
@@ -243,7 +243,7 @@ const misconfigured = why => ({
   verdict: 'ABORTED', aborted: 'pipeline-misconfigured',
   reason: `cohorte setup problem, not a problem in the code: the project's checks (typecheck, lint, tests) never ran — ${why}. ` +
     'Nothing was reviewed and nothing about the code was judged.',
-  next: 'run /cohorte-doctor to see what is wrong, then /cohorte-update-pipeline to repair the install; then re-run the review',
+  next: 'run /cohorte-check to see what is wrong, then /cohorte-update to repair the install; then re-run the review',
 })
 
 // ── Phase 1 — deterministic preflight (abort while red, zero reviewers) ─────

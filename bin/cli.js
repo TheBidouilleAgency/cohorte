@@ -31,7 +31,7 @@ function usage(code) {
 Usage:
   cohorte install                 Install (or refresh) cohorte on this machine
   cohorte update                  Same as install — idempotent
-  cohorte sync      [project]     Wire one repo (run by /cohorte-init-pipeline and /cohorte-update-pipeline)
+  cohorte sync      [project]     Wire one repo (run by /cohorte-setup and /cohorte-update)
   cohorte uninstall [--purge]     Remove what install wrote (--purge also removes your config)
   cohorte uninstall --project [project]   Remove what sync wrote in one repo
   cohorte doctor    [project] [--porcelain | --json]
@@ -70,7 +70,7 @@ Where things go:
   install never deletes a file it did not write, backs up any file of ours you modified, and
   refuses to run if ~/.claude/settings.json is not valid JSON.
 
-  doctor runs the same checks as /cohorte-doctor without a coding agent; exits 1 when any check
+  doctor runs the same checks as /cohorte-check without a coding agent; exits 1 when any check
   is bad (CI-friendly).
   CLAUDE_CONFIG_DIR moves ${displayHome(path.join(os.homedir(), '.claude'))}; COHORTE_NO_VERSION_CHECK=1 skips the npm lookup.`);
   process.exit(code);
@@ -115,7 +115,7 @@ for (const a of args) {
 if (!mode) usage(args.length ? 2 : 0);
 if ((mode === 'install' || mode === 'update') && target) {
   console.error(`error: \`cohorte ${mode}\` installs on this machine and takes no project path.\n`
-    + `       To wire a project, run \`cohorte sync ${path.relative(process.cwd(), target) || '.'}\` (or /cohorte-init-pipeline inside it).`);
+    + `       To wire a project, run \`cohorte sync ${path.relative(process.cwd(), target) || '.'}\` (or /cohorte-setup inside it).`);
   process.exit(2);
 }
 const project = target || process.cwd();
@@ -193,10 +193,10 @@ async function staleVersionNotice() {
 ✓ cohorte ${VERSION} is installed for Claude Code on this machine.
 
 Next, in each project:
-  1. Open it in Claude Code and run  /cohorte-init-pipeline  (once) — it writes PIPELINE.md, renders the
+  1. Open it in Claude Code and run  /cohorte-setup  (once) — it writes PIPELINE.md, renders the
      surface agents into .claude/agents and runs  cohorte sync  to wire the gate.
   2. Commit what it lists, then  /cohorte-brainstorm  to start a feature.
-Already-wired projects: run  /cohorte-update-pipeline  inside each to pick up this version.`);
+Already-wired projects: run  /cohorte-update  inside each to pick up this version.`);
     } else if (mode === 'sync') {
       const { sync } = require('../lib/project.js');
       const r = sync(project);

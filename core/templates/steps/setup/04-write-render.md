@@ -1,4 +1,4 @@
-# /cohorte-init-pipeline · 04 Write & render
+# /cohorte-setup · 04 Write & render
 
 ### Phase 4 — Write & render (after go-ahead)
 
@@ -45,7 +45,7 @@
    Preserve any existing custom keys.
 6. **Wire the retrieval provider** (skip if `retrieval.provider: none`):
    - **serena:** if the `serena` CLI is missing, have the human install it (`uv tool install -p 3.13
-     serena-agent`) — or set the provider to `none` if they decline, and say `/cohorte-update-pipeline` can wire
+     serena-agent`) — or set the provider to `none` if they decline, and say `/cohorte-update` can wire
      it later. If the binary exists (e.g. `~/.local/bin/serena`) but `command -v serena` fails,
      recommend the PATH fix (`uv tool update-shell`, or add `~/.local/bin` to the shell profile) for
      CLI use. Then register at **project scope** (committed `.mcp.json`, portable —
@@ -96,7 +96,7 @@
     in CI instead of in someone's session — pin it to this repo's `core_version`:
     `npx -y cohorte@<core_version> install && npx -y cohorte@<core_version> doctor`
     (with `COHORTE_NO_VERSION_CHECK: 1` in its `env`; `doctor` exits 1 on any bad check). On an
-    existing workflow, offer to add just that step. `/cohorte-update-pipeline` bumps the pin.
+    existing workflow, offer to add just that step. `/cohorte-update` bumps the pin.
 11. **Kanban** (only if the human opted in at Phase 2): wire it per `<core>/pipeline/schema/kanban.md`, writing into the
     **global** `<config>` (never into this repo — the board points at a
     personal vault). Create the file from `pipeline/cohorte.config.template.yaml` if absent; set

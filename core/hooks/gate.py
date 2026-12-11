@@ -2758,7 +2758,7 @@ class SelfProtection(object):
             self.deny_core(via, verb, w.raw)
         elif kind == "protected" and mode in ("write", "delete"):
             self.deny("%s would %s `%s`, which the Cohorte gate depends on (self-protection). "
-                      "Edit gate rules through PIPELINE.md and /cohorte-update-pipeline, or ask "
+                      "Edit gate rules through PIPELINE.md and /cohorte-update, or ask "
                       "the human" % (via, verb, w.raw))
         else:
             self.ask("%s may %s a file the Cohorte gate depends on (`%s`) — confirm"
@@ -5029,7 +5029,7 @@ def unattended_hint(mode, reason):
            "instead of refusing"]
     if "gate-config.json" in reason or "is gated" in reason or "gated command" in reason:
         how.append("if this rule should not stop unattended runs, change or remove it in the "
-                   "profile's gate block (PIPELINE.md) and run /cohorte-update-pipeline, which "
+                   "profile's gate block (PIPELINE.md) and run /cohorte-update, which "
                    "regenerates .claude/gate-config.json (`deny`/`ask`/`ask_on_default_branch`; "
                    "there is no allow list)")
     if "default branch" in reason:

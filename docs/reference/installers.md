@@ -24,7 +24,7 @@ npm i -g cohorte                         # once per machine — this is what put
 
 cohorte install                          # install (or refresh) on this machine — idempotent
 cohorte update                           # the same operation
-cohorte sync      [project]              # wire one repo (run by /cohorte-init-pipeline and /cohorte-update-pipeline)
+cohorte sync      [project]              # wire one repo (run by /cohorte-setup and /cohorte-update)
 cohorte uninstall [--purge]              # remove what install wrote (--purge also removes your config)
 cohorte uninstall --project [project]    # remove what sync wrote in one repo
 cohorte doctor    [project] [--porcelain | --json]
@@ -54,7 +54,7 @@ network call (see [The version check](#the-version-check)).
     schema/      the rulebook, one file per topic (SCHEMA.md is its index)
     scripts/     preflight.sh · kanban-move.sh · new-feature.sh.template · remove-feature.sh.template
   templates/     handoff, review-feedback, spec, patch, design-brief, pr-body, brainstorm-return,
-                 decisions + steps/init-pipeline/ (the router's step files)
+                 decisions + steps/setup/ (the router's step files)
   hooks/gate.py  the gate's source — copied into each project by `cohorte sync`
   lib/project.js the self-contained `sync` (runs without the binary on PATH) + lib/yaml.js, its parser
   manifest.json  every file above, with the hash it was written with
@@ -89,7 +89,7 @@ Each one guards against a bug that once shipped:
 
 ## `cohorte sync` — wiring one project
 
-`/cohorte-init-pipeline` and `/cohorte-update-pipeline` run it; you can too. It is the same code as
+`/cohorte-setup` and `/cohorte-update` run it; you can too. It is the same code as
 `node ~/.claude/cohorte/lib/project.js sync .`, which the commands call so it works without the
 binary on `PATH`. Deterministic and idempotent (a second run prints `already in sync`):
 
@@ -124,7 +124,7 @@ Commit `.claude/settings.json`, `.claude/hooks/cohorte-gate.py`, `.claude/pipeli
 `.claude/profile.json` and `.gitignore` — a teammate who clones is protected before installing anything.
 
 `sync` never writes `PIPELINE.md`, the surface agents, `gate-config.json` or the permission rules;
-those are `/cohorte-init-pipeline`'s and `/cohorte-update-pipeline`'s job.
+those are `/cohorte-setup`'s and `/cohorte-update`'s job.
 
 ### The pointer — `.claude/pipeline.json`
 
@@ -140,7 +140,7 @@ It tells a teammate which core to install, and lets `cohorte doctor` detect vers
 npm i -g cohorte@latest && cohorte update
 ```
 
-then, in each project, **`/cohorte-update-pipeline`** — it runs `cohorte sync` and reconciles the
+then, in each project, **`/cohorte-update`** — it runs `cohorte sync` and reconciles the
 repo's generated files to the new core (new profile fields at their defaults, surface agents
 re-rendered, permissions patched additively). `cohorte update` itself never touches a project.
 
@@ -186,7 +186,7 @@ registered keeps running it (it is committed in the repo, not under `~/.claude`)
 
 ## The two-minute check
 
-After installing, in a project you have run `/cohorte-init-pipeline` in:
+After installing, in a project you have run `/cohorte-setup` in:
 
 ```sh
 cohorte version            # 3.x
@@ -198,16 +198,16 @@ What a healthy report shows, and what to do when a line is not `ok`:
 | Line | Healthy | When it is not |
 | --- | --- | --- |
 | Core & pointer | `core <version>` | not installed ⇒ `cohorte install`; pointer behind ⇒ `cohorte sync` and commit |
-| Profile (PIPELINE.md) | surfaces counted | missing ⇒ `/cohorte-init-pipeline` |
+| Profile (PIPELINE.md) | surfaces counted | missing ⇒ `/cohorte-setup` |
 | Profile cache (.claude/profile.json) | `matches PIPELINE.md` | missing, stale (PIPELINE.md edited since the last sync) or differing ⇒ `cohorte sync` and commit; not committed ⇒ `git add .claude/profile.json` |
-| Surfaces ↔ agents | every surface has its `.claude/agents/<agent>.md`, no orphans | `/cohorte-update-pipeline` re-renders |
+| Surfaces ↔ agents | every surface has its `.claude/agents/<agent>.md`, no orphans | `/cohorte-update` re-renders |
 | Gate config | `gate-config.json` mirrors the profile | missing or drifted ⇒ regenerate it from the profile's `gate` block (doctor prints the command) |
 | Gate hook | `registered once (Bash\|Task\|Agent + Write\|Edit\|MultiEdit), committed` | not committed ⇒ `git add .claude/hooks/cohorte-gate.py .claude/settings.json`; missing ⇒ `cohorte sync` |
 | Folder trust | `trusted` (or `trusted through <parent>`) | not trusted ⇒ open `claude` once in the repo (or a parent folder) and accept the trust dialog — until then `claude -p` (CI, francois) ignores the project's `permissions.allow` |
 | Local artifacts | all gitignored | a tracked `preflight.ok` ⇒ `git rm --cached .claude/preflight.ok` |
 | Workflows | scripts + `cohorte-profile-reader` installed | `cohorte update` |
 
-Then, in Claude Code, `/cohorte-doctor` runs the same checks plus the live half (the workflow
+Then, in Claude Code, `/cohorte-check` runs the same checks plus the live half (the workflow
 runtime in this session, retrieval connectivity, the kanban link). Finally, prove the gate fires:
 
 ```sh
@@ -242,7 +242,7 @@ package.json (semver source of truth)
       → npm publish --provenance (latest, or `next` for a pre-release) · tag vX.Y.Z · GitHub release
         → cohorte install stamps ~/.claude/cohorte/pipeline/VERSION
           → cohorte doctor compares VERSION ↔ pointer ↔ npm latest
-            → /cohorte-update-pipeline shows the CHANGELOG entries between old and new
+            → /cohorte-update shows the CHANGELOG entries between old and new
 ```
 
 Bump `"version"` in `package.json` and add its `## X.Y.Z — YYYY-MM-DD` section to `CHANGELOG.md`,
@@ -256,11 +256,11 @@ tag automatically.
 ```
 package.json            npm package (cohorte) — semver source of truth; `npm test` runs every suite
 bin/cli.js              the CLI: install / update / sync / uninstall / doctor / specs / metrics / version
-bin/report.js           the four renderings of `specs` / `doctor` (human, porcelain, json, panel)
+bin/report.js           the three renderings of `specs` / `doctor` (human, porcelain, json)
 lib/install.js          the machine install: manifest, ownership rules, uninstall
 lib/project.js          `cohorte sync`: wires one repo (copied into the core with its one sibling, yaml.js)
 lib/render.js           renders core/commands + core/agents for Claude Code (one preamble of path tokens)
-lib/doctor.js           the JS port of /cohorte-doctor, + versions.js / yaml.js. No dependencies.
+lib/doctor.js           the JS port of /cohorte-check, + versions.js / yaml.js. No dependencies.
 install.sh, install.ps1 thin wrappers around bin/cli.js (Node required)
 core/                   rendered (commands, agents) or copied (the rest) into ~/.claude by install
   agents/ commands/ hooks/ templates/ workflows/

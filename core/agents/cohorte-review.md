@@ -65,7 +65,7 @@ be precise and self-contained.
    feature's and not deferred either, because the scanner reports them again every round. Never
    re-run a scanner.
 4. **Conventions (`PIPELINE.md` §Conventions).** Enforce the per-surface rules the profile lists. A rule
-   that carries a stable id (`**SH-002**`, `**BE-001**` — ratified by `/cohorte-retro`) is cited by that
+   that carries a stable id (`**SH-002**`, `**BE-001**` — ratified by `/cohorte-learn`) is cited by that
    id at the start of the problem text when it is violated: `[BE-001] <problem>`. That citation is how
    the retro measures which rules work — a rule violated feature after feature is a rule to rewrite or to
    turn into a check.

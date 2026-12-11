@@ -11,7 +11,7 @@ follow is provider-agnostic: _"prefer the retrieval MCP tools over Grep/Glob + w
 | `graphify` | persistent tree-sitter knowledge graph over code + docs | as fresh as the last rescan | index step + re-index discipline |
 | `none` | agents fall back to Grep/Glob/Read | — | — |
 
-**Wiring (done by `/cohorte-init-pipeline`, or `/cohorte-update-pipeline` retroactively):**
+**Wiring (done by `/cohorte-setup`, or `/cohorte-update` retroactively):**
 
 - `serena` — requires the `serena` CLI (`uv tool install -p 3.13 serena-agent`). For day-to-day CLI
   use it should also be on PATH (`uv tool update-shell`; uv installs to `~/.local/bin`). Register at
@@ -37,7 +37,7 @@ follow is provider-agnostic: _"prefer the retrieval MCP tools over Grep/Glob + w
 - Rendered agents get the provider's MCP tools appended to their `tools:` list (e.g. `mcp__serena`
   grants the whole server); `none` ⇒ nothing appended.
 
-**Serena health check** — run after wiring in `/cohorte-init-pipeline` AND on every `/cohorte-update-pipeline`
+**Serena health check** — run after wiring in `/cohorte-setup` AND on every `/cohorte-update`
 reconcile (wiring that worked once can rot: PATH changes, tool uninstalled, entry hand-edited):
 
 1. **CLI resolves:** `command -v serena`. Fails but `~/.local/bin/serena` exists ⇒ PATH repair

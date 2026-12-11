@@ -48,7 +48,7 @@ scripts/remove-feature.sh <feature_id>          # worktree + branch + slot
 scripts/remove-feature.sh <feature_id> --drop-db   # also drop the feature DB
 ```
 
-Both scripts are rendered from templates by `/cohorte-init-pipeline` with your project's slug, DB
+Both scripts are rendered from templates by `/cohorte-setup` with your project's slug, DB
 pattern, port bases, and compose file substituted in. `/cohorte-ship` proposes the teardown once you
 confirm the merge — never before.
 
@@ -76,7 +76,7 @@ Rules that keep it safe:
   stale verdict from shipping. After each merge, the surviving worktrees need a rebase so their
   eventual reviews diff against reality — `/cohorte-fleet sync` (below) sweeps that for you, or
   `git rebase main` by hand from each worktree's own session.
-- **`/cohorte-doctor` check 6** prints the live slot table (feature · worktree · ports · db · branch
+- **`/cohorte-check` check 6** prints the live slot table (feature · worktree · ports · db · branch
   behind main by N commits) when you lose track — a worktree far behind main means its next
   review diffs against stale code.
 
@@ -85,7 +85,7 @@ Rules that keep it safe:
 `pipeline-metrics.jsonl` always belongs to the **main checkout** — never the worktree, which
 dies at teardown while metrics must accumulate across features. Every command resolves it from
 anywhere via `$(dirname "$(git rev-parse --git-common-dir)")/<state>/pipeline-metrics.jsonl`;
-`/cohorte-doctor` flags a stray copy inside a worktree.
+`/cohorte-check` flags a stray copy inside a worktree.
 
 ## `/cohorte-fleet` — the flight controller
 

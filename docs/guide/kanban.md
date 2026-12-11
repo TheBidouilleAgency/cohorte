@@ -23,10 +23,10 @@ kanban:
 ```
 
 Because the key is the profile `name`, **renaming a project unlinks its board**: the old key no
-longer matches and the lookup legitimately finds nothing. `/cohorte-update-pipeline` detects the
+longer matches and the lookup legitimately finds nothing. `/cohorte-update` detects the
 orphaned entry and offers to re-key it; `kanban-move.sh --check` tells you where you stand.
 
-Wired for you by `/cohorte-init-pipeline` (opt-in question) or `/cohorte-update-pipeline` — including creating
+Wired for you by `/cohorte-setup` (opt-in question) or `/cohorte-update` — including creating
 the board file with the right front-matter, one heading per column, and the plugin settings
 block. Don't hand-edit the config; the `# cfg:` anchors in it are what the installer prompts
 write to.
@@ -88,11 +88,11 @@ success.
 
 `kanban-move.sh --check` does the resolution alone — the quickest answer to "is this project's board
 actually wired?". Every call site chains `|| true`, so a missing script is still silent;
-`/cohorte-doctor` is what catches a half-copied core.
+`/cohorte-check` is what catches a half-copied core.
 
 ## Backfill / sync
 
-`specs/*.md` is the source of truth. The reconcile (run by `/cohorte-update-pipeline`, and at board
+`specs/*.md` is the source of truth. The reconcile (run by `/cohorte-update`, and at board
 creation) maps each spec's `status` to a column (`frozen`→ready, `in-review`→review,
 `shipped`→shipped, else spec) and **fully syncs**: missing cards are added, existing cards are
 *moved* to the right column — the board always reflects the specs, even where a human dragged

@@ -65,7 +65,7 @@ const SCHEMAS = {
       specs: arr(obj({ id: str, title: str, status: str, branch: str, file: str, tone: { enum: ["neutral", "busy", "ok", "error", "warn"] } }, ["id", "title", "status", "branch", "file"])) }),
   },
   doctor: {
-    title: "cohorte doctor --json — the /cohorte-doctor checks",
+    title: "cohorte doctor --json — the /cohorte-check checks",
     ...obj({ schema: tag("doctor"), project: str, runtimes: arr({ type: "object" }), versions: { type: "object" },
       profile: { type: ["object", "null"] }, specs: arr({ type: "object" }),
       checks: arr(obj({ id: str, label: str, status: { enum: ["ok", "warn", "bad", "skip"] }, detail: str, fix: str }, ["id", "label", "status", "detail"])),

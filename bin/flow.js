@@ -82,7 +82,7 @@ function usage() {
                                               --status validate files it for the requester's CP0 (the PO's way)
   cohorte ticket move <id> <status>           validate→backlog|rejected is CP0; anything else moves the card
   cohorte take <ticket> [--no-lead]           worktree + feature record (id = ticket id), the lead frames → CP1
-                                              --no-lead: the calling session is the lead (/cohorte-lead in Claude Code);
+                                              --no-lead: the calling session is the lead (/cohorte-plan in Claude Code);
                                               its CP1 approve then needs the spec it froze
   cohorte lead <ticket> --note TEXT           reply to the lead
   cohorte checkpoint <ticket> <action> [--note TEXT]

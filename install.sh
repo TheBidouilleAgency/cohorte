@@ -9,7 +9,7 @@
 #
 # The documented route is `npm i -g cohorte && cohorte install`. Piped through curl, this script
 # installs the LATEST RELEASE tag (never the tip of main), so both routes ship the same code.
-# Then, in each project, run /cohorte-init-pipeline once.
+# Then, in each project, run /cohorte-setup once.
 
 set -eu
 
@@ -23,7 +23,7 @@ while [ $# -gt 0 ]; do
     -h|--help)
       sed -n '2,13p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'
       exit 0 ;;
-    *) echo "error: unknown argument: $1 (3.x installs on the machine; wire a project with /cohorte-init-pipeline)" >&2; exit 2 ;;
+    *) echo "error: unknown argument: $1 (3.x installs on the machine; wire a project with /cohorte-setup)" >&2; exit 2 ;;
   esac
 done
 

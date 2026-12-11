@@ -4,7 +4,7 @@ layout: home
 hero:
   name: Cohorte
   text: Multi-agent dev pipeline for Claude Code
-  tagline: Install once per machine, run /cohorte-init-pipeline in a repo, and a stack-agnostic team of agents adapts to your project — spec-driven, TDD-first, token-frugal, committed with the code.
+  tagline: Install once per machine, run /cohorte-setup in a repo, and a stack-agnostic team of agents adapts to your project — spec-driven, TDD-first, token-frugal, committed with the code.
   image:
     src: /cohorte-avatar-512.png
     alt: Cohorte
@@ -22,7 +22,7 @@ hero:
 features:
   - icon: 🧭
     title: One profile drives everything
-    details: /cohorte-init-pipeline detects your stack, interviews the gaps, and writes PIPELINE.md — the single machine-readable profile every command, agent, and hook reads. The core stays generic; your facts live in one place.
+    details: /cohorte-setup detects your stack, interviews the gaps, and writes PIPELINE.md — the single machine-readable profile every command, agent, and hook reads. The core stays generic; your facts live in one place.
   - icon: 🤖
     title: One agent per surface, in parallel
     details: /cohorte-build authors a frozen contract, then dispatches one stateless implementer per code surface concurrently — TDD-first, each owning exactly one tree, syncing only through the contract.
@@ -76,7 +76,7 @@ so `/clear` between commands is always safe.
 npm i -g cohorte                # once per machine — puts `cohorte` on PATH
 cohorte install                 # commands, agents, workflows + core → ~/.claude (idempotent)
 # then, inside your project, in Claude Code:
-/cohorte-init-pipeline
+/cohorte-setup
 ```
 
 Requires Node ≥ 20, Python ≥ 3.9 as `python3`, and Claude Code. See

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/doctor.json",
-  "title": "cohorte doctor --json — the /cohorte-doctor checks",
+  "title": "cohorte doctor --json — the /cohorte-check checks",
   "type": "object",
   "properties": {
     "schema": {

@@ -1,6 +1,6 @@
 ## Rendering / reconciling a surface agent (shared procedure)
 
-Both `/cohorte-init-pipeline` (initial render) and `/cohorte-build` (auto-reconcile when a spec needs a new agent) use
+Both `/cohorte-setup` (initial render) and `/cohorte-build` (auto-reconcile when a spec needs a new agent) use
 this exact procedure so a surface is always defined the same way. To add surface `S`:
 
 1. **Add the `surfaces[]` entry** to `PIPELINE.md`: `key`, `path` (the disjoint tree it exclusively
@@ -21,7 +21,7 @@ this exact procedure so a surface is always defined the same way. To add surface
    **baked at render time**: `PIPELINE.md` §Conventions `### Shared` + this surface's
    `### Surface: <key>` stanza + its §Testing lines, verbatim. At runtime the agent then reads only
    the profile's machine block (the fenced `yaml pipeline-profile`) — never the prose sections. The
-   bake stays honest because §Conventions edits go through `/cohorte-update-pipeline`, whose reconcile
+   bake stays honest because §Conventions edits go through `/cohorte-update`, whose reconcile
    re-renders every agent (§Reconcile step 2, `<core>/pipeline/schema/reconcile.md`); hand-edit the prose without re-rendering and the baked
    slice goes stale — that's the trade for not re-reading the prose on every dispatch. For a `uses_design` surface, fill them **link-based** (never with a
    stored `design_project` id — that goes stale on a DS rebuild):

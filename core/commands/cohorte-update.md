@@ -1,12 +1,12 @@
 ---
 model: sonnet
-description: Refresh the machine-wide pipeline core, re-wire this repo (gate, pointer) and reconcile its generated files — /cohorte-init-pipeline stays one-time.
+description: Refresh the machine-wide pipeline core, re-wire this repo (gate, pointer) and reconcile its generated files — /cohorte-setup stays one-time.
 argument-hint: [path-to-local-checkout]
 ---
 
 You are the **pipeline updater**. Refresh the machine-wide core to the latest published version, re-wire
 this repo against it, then bring the repo's generated files up to the new core (§3.5) — additively, never
-clobbering the human's choices — so `/cohorte-init-pipeline` never needs re-running for an upgrade.
+clobbering the human's choices — so `/cohorte-setup` never needs re-running for an upgrade.
 The installer never touches `PIPELINE.md`, the surface agents, `gate-config.json` or the filled `<config>`.
 
 ## 1. Current version
@@ -61,7 +61,7 @@ actually connected) and repair whatever fails — wiring that worked at
 init can rot (PATH changes, uninstalls, hand-edits). **Then run `<sync>` once more** — §2b ran it
 before the top-up, so `<state>/profile.json` (the parsed machine block the agents read) still
 describes the old profile; this second run regenerates it. Report what was reconciled; if nothing was
-missing, say so. This is why `/cohorte-init-pipeline` never needs re-running for a core upgrade.
+missing, say so. This is why `/cohorte-setup` never needs re-running for a core upgrade.
 
 Four of the §Reconcile steps matter specifically here:
 
@@ -96,7 +96,7 @@ Four of the §Reconcile steps matter specifically here:
 - **Restart / reload the coding-agent session** so it picks up updated commands, agents, and any
   newly-registered MCP server.
 - **Other repos using the global core:** their core is already fresh, but reconcile is per-repo — run
-  `/cohorte-update-pipeline` inside each (it will skip the already-done core update and just reconcile).
+  `/cohorte-update` inside each (it will skip the already-done core update and just reconcile).
 - **Commit** the reconciled files (`PIPELINE.md`, `.claude/` — including `.claude/profile.json` —,
   `.mcp.json` if added) so teammates get them.
 - The kanban config is global and user-scoped
