@@ -12,6 +12,7 @@ re-supplies everything they need as exact file paths.
 | `cohorte-review` | sonnet | Read, Grep, Glob, `mcp__serena`, `mcp__graphify` | Read-only reviewer / auditor. |
 | `cohorte-release` | haiku | Read, Grep, Glob, Bash | Commit / push / PR ritual at `/cohorte-ship`. |
 | `cohorte-profile-reader` | haiku | Read, Grep, Glob | `.claude/profile.json` (the parsed `PIPELINE.md` machine block) → JSON (workflow phase 0). |
+| `cohorte-tracker-jira` | sonnet | the Atlassian MCP server | The Jira provider's session (`cohorte ticket pull\|push`): reads an epic into the canonical format, or creates/updates one issue and returns its key. Appended to a `claude -p` system prompt by the engine, never dispatched as a subagent. |
 
 Dispatch them by name (`subagent_type: cohorte-review`).
 

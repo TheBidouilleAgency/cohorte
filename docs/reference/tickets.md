@@ -74,7 +74,7 @@ tickets:
 | Provider | What `pull` / `push` do |
 | --- | --- |
 | `markdown` | nothing to mirror: the notes are the tracker |
-| `jira` | an agent session reads and writes Jira through the Atlassian MCP server — Cohorte holds no credential |
+| `jira` | an agent session reads and writes Jira through the Atlassian MCP server — Cohorte holds no credential (below) |
 
 ```sh
 cohorte ticket pull --epic COH-3   # the epic and its tickets into the local store
@@ -82,3 +82,32 @@ cohorte ticket push export-as-csv  # one ticket to the tracker; its key (COH-17)
 ```
 
 A ticket created or moved with `cohorte ticket` is pushed at once when the provider is remote.
+
+### Jira
+
+Each `pull` or `push` is one `claude -p` session (the `claude` on your PATH, or `COHORTE_CLAUDE_BIN`) that loads
+**your** MCP servers and follows the installed `cohorte-tracker-jira` agent sheet. It replies with one fenced block the
+engine parses: ` ```cohorte-tickets ` (pull: the issues in the canonical format, each with its `key`), ` ```cohorte-ticket-key `
+(push: `{ "key": "COH-12" }`) or ` ```cohorte-tracker-error ` (`not-connected`, `failed`) — which fails the command.
+
+| Jira | Cohorte |
+| --- | --- |
+| Epic · Story · Bug · Task | `epic` · `feature` · `bug` · `tech` |
+| description sections Need / Value / Acceptance criteria / Out of scope | `need` · `value` · `criteria` · `outOfScope` |
+| parent epic · "is blocked by" links | `parent` · `dependsOn` (local ids; a key not in the local store is dropped) |
+| To Do · In Progress · In Review · Done · Won't Do | `backlog` · `building` · `pr` · `done` · `rejected` |
+
+A pulled issue updates the local ticket with the same `key`, or creates one whose id comes from its title. While the
+flow works on a ticket (framing → pr), its local status is kept unless Jira says done or rejected.
+
+```yaml
+tickets:
+  provider: jira
+  jira:
+    project: COH                 # required
+    site: acme                   # acme.atlassian.net — told to the agent
+    mcp: [atlassian]             # optional: the MCP server name(s) to allow (default atlassian, claude_ai_Atlassian)
+    model: sonnet                # optional
+```
+
+`COHORTE_TRACKER_TIMEOUT_MS` bounds one session (default 5 minutes).

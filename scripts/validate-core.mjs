@@ -64,7 +64,7 @@ for (const f of readdirSync(join(root, "core/commands"))) {
 // collide with (and, in 2.x, overwrite) the user's own agent of that name.
 // scripts/test-install.mjs asserts each one actually reaches an install.
 const AGENT_MODEL = { "cohorte-review": "sonnet", "cohorte-release": "haiku",
-  "cohorte-profile-reader": "haiku" };
+  "cohorte-profile-reader": "haiku", "cohorte-tracker-jira": "sonnet" };
 
 for (const f of readdirSync(join(root, "core/agents"))) {
   const path = `core/agents/${f}`;

@@ -46,6 +46,7 @@ network call (see [The version check](#the-version-check)).
 ~/.claude/agents/cohorte-review.md       the fixed agents (surface agents are never written here)
                  cohorte-release.md
                  cohorte-profile-reader.md
+                 cohorte-tracker-jira.md
 ~/.claude/workflows/cohorte-review.js    the two workflow scripts
                     cohorte-audit.js
 ~/.claude/cohorte/

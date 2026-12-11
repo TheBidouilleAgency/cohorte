@@ -31,6 +31,7 @@ import { Decider, Preferences, conventionsOf, type DeciderContext } from './deci
 import { lastOf, proposalsOf, toPlan } from '../shared/blocks';
 import { TICKET_TYPES, ticketProblems } from '../shared/ticket-format';
 import { MarkdownProvider, providerConfig, type TicketProvider } from './providers';
+import { JiraProvider } from './providers/jira';
 import { Tracker, isTicketId, readTracker, ticketBrief, trackerFor } from './tracker';
 import { nextStep, type Signals, type Stage } from './next';
 import { pipelineOf, reportsOf } from './pipeline';
@@ -442,6 +443,7 @@ export class Flow {
     const p = this.project(projectId);
     const cfg = providerConfig(p.root);
     if (cfg.provider === 'markdown') return new MarkdownProvider(this.tracker(p));
+    if (cfg.provider === 'jira') return new JiraProvider(this.tracker(p), cfg.jira || {}, { globalDir: this.globalDir, cwd: p.root });
     throw new FlowError(`unknown ticket provider "${cfg.provider}" in the profile (tickets.provider) — one of markdown, jira`);
   }
 

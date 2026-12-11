@@ -35,7 +35,7 @@ export interface TicketProvider {
   push(t: Ticket): Promise<{ key: string | null }>;
 }
 
-export interface ProviderConfig { provider: string; jira?: { project?: string; site?: string } }
+export interface ProviderConfig { provider: string; jira?: { project?: string; site?: string; mcp?: string[]; model?: string } }
 
 /** The project's `tickets` block (from `.claude/profile.json`, written by sync from PIPELINE.md). */
 export function providerConfig(root: string): ProviderConfig {
