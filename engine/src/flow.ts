@@ -30,6 +30,7 @@ import { SettingsStore } from './settings';
 import { Decider, Preferences, conventionsOf, type DeciderContext } from './decider';
 import { lastOf, proposalsOf, toPlan } from '../shared/blocks';
 import { TICKET_TYPES, ticketProblems } from '../shared/ticket-format';
+import { MarkdownProvider, providerConfig, type TicketProvider } from './providers';
 import { Tracker, isTicketId, readTracker, ticketBrief, trackerFor } from './tracker';
 import { nextStep, type Signals, type Stage } from './next';
 import { pipelineOf, reportsOf } from './pipeline';
@@ -435,6 +436,14 @@ export class Flow {
    * `status: 'validate'` files it for CP0 instead — what /cohorte-ticket does in a plain session once the requester agreed
    * to it in the chat (a host's PO turns do the same from their blocks). The other fields are the PO's block's.
    */
+  /** The project's ticket provider (its profile's `tickets.provider`): the mirror of the local store on the team's tracker. */
+  provider(projectId: string): TicketProvider {
+    const p = this.project(projectId);
+    const cfg = providerConfig(p.root);
+    if (cfg.provider === 'markdown') return new MarkdownProvider(this.tracker(p));
+    throw new FlowError(`unknown ticket provider "${cfg.provider}" in the profile (tickets.provider) — one of markdown, jira`);
+  }
+
   createTicket(projectId: string, body: Record<string, unknown>): Ticket {
     const p = this.project(projectId);
     const str = (v: unknown, n: number): string => (typeof v === 'string' ? v.trim().slice(0, n) : '');

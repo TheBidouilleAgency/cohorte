@@ -53,6 +53,9 @@ project ships. No compatibility with 4.x: projects are set up again. Plan: `docs
   - **after CP3 the ship stage may commit and push** without asking again; the gate still checks every call.
 - **The decider is measured** (`scripts/ci/decider-eval.mjs`, `docs/design/decider-eval.md`): 11/12 right against
   9/12 for the plain "take the recommended option" rule, whose misses decide on the developer's behalf. It stays.
+- **Ticket providers** (`tickets.provider` in the profile, asked by `/cohorte-setup`): the flow works on the local
+  store, a provider mirrors it to the team's tracker. `cohorte ticket pull [--epic KEY]` / `cohorte ticket push <id>`;
+  a remote provider is pushed on create and move. `markdown` (Obsidian / local notes) is the default.
 - **No migration code.** Nothing reads or converts a 1.x–4.x install any more (machine-wide 2.x core, vendored
   cores, 2.x gate registrations and agent names, `.cohorte/gate-config.json`, `--runtime`/`--global`, the
   `telemetry:` scrub, local→vault ticket migration). Set a project up again with `/cohorte-setup`.

@@ -116,6 +116,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [

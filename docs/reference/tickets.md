@@ -59,3 +59,26 @@ cohorte ticket create --title "Billing" --type epic --need "Invoices for every a
 cohorte ticket create --title "Export as CSV" --type feature --parent billing --depends-on auth \
   --need "The office exports by hand" --criteria "a CSV downloads" --status validate
 ```
+
+## Providers — where the team's tickets live
+
+The flow always works on the local store (the project's Obsidian board, or local notes). A **provider** mirrors it to
+the team's tracker. `/cohorte-setup` asks which one and writes it in the profile:
+
+```yaml
+tickets:
+  provider: jira        # or markdown (the default)
+  jira: { project: COH, site: acme }
+```
+
+| Provider | What `pull` / `push` do |
+| --- | --- |
+| `markdown` | nothing to mirror: the notes are the tracker |
+| `jira` | an agent session reads and writes Jira through the Atlassian MCP server — Cohorte holds no credential |
+
+```sh
+cohorte ticket pull --epic COH-3   # the epic and its tickets into the local store
+cohorte ticket push export-as-csv  # one ticket to the tracker; its key (COH-17) is kept on the note
+```
+
+A ticket created or moved with `cohorte ticket` is pushed at once when the provider is remote.

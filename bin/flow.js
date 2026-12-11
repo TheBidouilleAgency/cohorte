@@ -81,6 +81,8 @@ function usage() {
                                               straight to the backlog;
                                               --status validate files it for the requester's CP0 (the PO's way)
   cohorte ticket move <id> <status>           validate→backlog|rejected is CP0; anything else moves the card
+  cohorte ticket pull [--epic KEY]            the team's tracker into the local store (an epic and its tickets)
+  cohorte ticket push <id>                    one ticket to the team's tracker (its key is kept)
   cohorte take <ticket> [--no-lead]           worktree + feature record (id = ticket id), the lead frames → CP1
                                               --no-lead: the calling session is the lead (/cohorte-plan in Claude Code);
                                               its CP1 approve then needs the spec it froze
@@ -176,6 +178,11 @@ const whatOf = (x) => (x.kind === 'question' ? (x.questions || []).map((q) => q.
 /** Resolves 'changed' once `cond()` holds (polled) — a prompt's cancel when the answer came from elsewhere. */
 function until(cond, ms = 250) {
   return new Promise((resolve) => { const t = setInterval(() => { if (cond()) { clearInterval(t); resolve('changed'); } }, ms); t.unref(); });
+}
+
+/** The project's ticket provider name, read straight from its profile (a read stays a read). */
+function providerKind(root) {
+  try { const t = JSON.parse(fs.readFileSync(path.join(root, '.claude', 'profile.json'), 'utf8')).tickets; return (t && typeof t.provider === 'string' && t.provider) || 'markdown'; } catch { return 'markdown'; }
 }
 
 function restOf(f, flow) {
@@ -497,7 +504,7 @@ async function run(argv, globalDir) {
       const adoptable = flow.adoptable(p.id);
       const human = [ts.length ? ts.map((t) => ticketLine(t, flow.features.get(p.id, t.id))).join('\n') : `no tickets (${tr.info.kind === 'local' ? tr.info.dir : tr.info.board})`];
       if (adoptable.length) human.push('', 'Started in a Claude Code session (no feature here yet — cohorte adopt <id>):', ...adoptable.map((a) => `  ${a.id.padEnd(30)} ${String(a.status).padEnd(8)} ${a.title}${a.worktree ? '' : '  (main checkout)'}`));
-      out.result('ticket-list', { project: p.root, tracker: tr.info, tickets: ts.map((t) => ({ ...t, feature: flow.features.get(p.id, t.id) })), adoptable }, human.join('\n'));
+      out.result('ticket-list', { project: p.root, tracker: tr.info, provider: providerKind(p.root), tickets: ts.map((t) => ({ ...t, feature: flow.features.get(p.id, t.id) })), adoptable }, human.join('\n'));
       return finish(EXIT.ok);
     }
     if (sub === 'show') {
@@ -513,7 +520,9 @@ async function run(argv, globalDir) {
       if (o.status !== 'validate') await confirm(`File "${o.title}" straight to the backlog, with no CP0`);
       const t = flow.createTicket(p.id, { title: o.title, type: o.type, need, value: o.value, criteria: o.criteria, outOfScope: o['out-of-scope'], dependsOn: o['depends-on'],
         priority: o.priority, size: o.size, parent: o.parent, requester: o.requester, status: o.status });
-      out.result('ticket', { ticket: t }, `${t.id} — ${t.title} (${t.status})\n  next: ${t.status === 'validate' ? `the requester validates it (cohorte ticket move ${t.id} backlog)` : `cohorte take ${t.id}`}`);
+      const pv = flow.provider(p.id);
+      if (pv.capabilities.remote) { const { key } = await pv.push(t); if (key) Object.assign(t, tr.update(t.id, { key })); }
+      out.result('ticket', { ticket: t }, `${t.id}${t.key && t.key !== t.id ? ` (${t.key})` : ''} — ${t.title} (${t.status})\n  next: ${t.status === 'validate' ? `the requester validates it (cohorte ticket move ${t.id} backlog)` : `cohorte take ${t.id}`}`);
       return finish(EXIT.ok);
     }
     if (sub === 'move') {
@@ -531,7 +540,25 @@ async function run(argv, globalDir) {
         next = tr.update(t.id, { status: to });
         await tr.move(next);
       }
+      const pv = flow.provider(p.id);
+      if (pv.capabilities.remote) await pv.push(next);
       out.result('ticket', { ticket: next }, `${next.id}: ${t.status} → ${next.status}`);
+      return finish(EXIT.ok);
+    }
+    if (sub === 'pull') {
+      // the team's tracker into the local store: an epic and its tickets (--epic KEY), or every open ticket
+      const pv = flow.provider(p.id);
+      const { pulled } = await pv.pull({ epic: typeof o.epic === 'string' ? o.epic : undefined });
+      out.result('ticket-list', { project: p.root, tracker: tr.info, provider: pv.kind, tickets: pulled.map((t) => ({ ...t, feature: flow.features.get(p.id, t.id) })), adoptable: [] },
+        pulled.length ? pulled.map((t) => `${t.id}${t.key && t.key !== t.id ? ` (${t.key})` : ''} · ${t.status} · ${t.type} · ${t.title}`).join('\n') : `nothing to pull (${pv.kind})`);
+      return finish(EXIT.ok);
+    }
+    if (sub === 'push') {
+      const t = mustTicket(pos[0]);
+      const pv = flow.provider(p.id);
+      const { key } = await pv.push(t);
+      const next = key && key !== t.key ? tr.update(t.id, { key }) : t;
+      out.result('ticket', { ticket: next }, `${next.id} → ${pv.kind}${key ? ` (${key})` : ''}`);
       return finish(EXIT.ok);
     }
     throw new UsageError(`unknown: cohorte ticket ${sub}`);

@@ -65,7 +65,7 @@ export function serialize(t: Ticket): string {
   const fm = [
     '---', `id: ${t.id}`, `title: ${q(t.title)}`, `type: ${t.type}`, `status: ${t.status}`, `requester: ${q(t.requester)}`,
     `priority: ${t.priority}`, `size: ${q(t.size)}`, `created: ${t.created}`, `updated: ${t.updated}`,
-    `parent: ${t.parent ? t.parent : 'null'}`, `depends_on: [${(t.dependsOn || []).join(', ')}]`, `pr: ${t.pr ? q(t.pr) : 'null'}`, `conversation: ${t.conversation ? t.conversation : 'null'}`,
+    `parent: ${t.parent ? t.parent : 'null'}`, `depends_on: [${(t.dependsOn || []).join(', ')}]`, ...(t.key ? [`key: ${q(t.key)}`] : []), `pr: ${t.pr ? q(t.pr) : 'null'}`, `conversation: ${t.conversation ? t.conversation : 'null'}`,
     'tags: [cohorte-ticket]', '---', '',
   ];
   const sec = (h: string, body: string): string[] => (body.trim() ? [`## ${h}`, '', body.trim(), ''] : []);
@@ -110,6 +110,7 @@ export function parse(text: string, fallbackId: string): Ticket | null {
     id, title: scalar(fm.title) || id, type: oneOf(scalar(fm.type), TYPES, 'feature'), status: oneOf(scalar(fm.status), STATUSES, 'backlog'),
     requester: scalar(fm.requester), priority: oneOf(scalar(fm.priority), PRIORITIES, 'medium'), size: oneOf(scalar(fm.size), SIZES, '?'),
     created: scalar(fm.created), updated: scalar(fm.updated), parent: scalar(fm.parent) || null, pr: scalar(fm.pr) || null,
+    ...(scalar(fm.key) ? { key: scalar(fm.key) } : {}),
     dependsOn: (scalar(fm.depends_on) || '').replace(/^\[|\]$/g, '').split(',').map((x) => x.trim()).filter((x) => isTicketId(x)),
     conversation: scalar(fm.conversation) || null,
     need: (sections.need || '').trim(), value: (sections.value || '').trim(),
