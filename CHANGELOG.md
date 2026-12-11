@@ -25,6 +25,8 @@ project ships. No compatibility with 4.x: projects are set up again. Plan: `docs
   feature leaves is written by `/cohorte-journal` (the former `/cohorte-learn`), run by the flow and by `/cohorte-ship`.
 - **New package `@plica/cohorte`** (`npm i -g @plica/cohorte`), repository `plica-app/cohorte`. Development
   versions (`x.y.z-dev.N`) are never published; the gate recognises `npx @plica/cohorte …` like `npx cohorte …`.
+- **State writes fail loudly.** A feature record or a decision-log line that cannot be written stops the transition
+  with an error instead of being lost silently; a run file or a preference that cannot be saved is said on stderr.
 - **No migration code.** Nothing reads or converts a 1.x–4.x install any more (machine-wide 2.x core, vendored
   cores, 2.x gate registrations and agent names, `.cohorte/gate-config.json`, `--runtime`/`--global`, the
   `telemetry:` scrub, local→vault ticket migration). Set a project up again with `/cohorte-setup`.

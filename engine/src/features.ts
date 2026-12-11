@@ -25,6 +25,11 @@ export type Feature = FeatureView & {
 
 const stamp = (file: string): string | null => { try { const st = fs.statSync(file); return `${st.mtimeMs}:${st.size}`; } catch { return null; } };
 
+/** A write of the flow's state failed: the transition did not happen, and the caller says so. */
+export class StateWriteError extends Error {
+  constructor(what: string, cause: unknown) { super(`${what}: ${String((cause as Error)?.message || cause)}`); this.name = 'StateWriteError'; }
+}
+
 export class FeatureStore {
   private cache = new Map<string, Feature>();
   /** The file's mtime:size when this process last read or wrote it. */
@@ -88,7 +93,10 @@ export class FeatureStore {
       fs.writeFileSync(tmp, JSON.stringify(f, null, 1));
       fs.renameSync(tmp, file);
       this.stamps.set(`${f.projectId}/${f.id}`, stamp(file));
-    } catch { /* a convenience record: never take the flow down */ }
+    } catch (e) {
+      // The record is the flow's state: a transition that cannot be written must not look as if it happened.
+      throw new StateWriteError(`the feature record ${file} could not be written`, e);
+    }
     this.mirror(f);
   }
 

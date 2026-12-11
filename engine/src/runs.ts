@@ -66,6 +66,8 @@ export interface Run {
   id: string; projectId: string; cwd: string; command: string; permissionMode: string; status: RunStatus; startedAt: string; endedAt: string | null;
   events: RunEvent[]; dropped: number; pending: Map<string, Pending>; result: RunResult | null; sessionId: string | null;
   child: ChildProcess | null; closeTimer: NodeJS.Timeout | null; stopping: boolean; exitCode?: number | null;
+  /** Set once when its run file could not be written (said on stderr, then not again). */
+  historyError?: string;
   /** Company-flow runs only: what the run is for, the model it runs on, the tools it may not use. */
   meta: RunMeta; model: string | null; disallowedTools: string[];
   /** Tool rules allowed without asking (`Bash(npm:*)`) — the scaffold of a new project runs its stack's package managers. */
