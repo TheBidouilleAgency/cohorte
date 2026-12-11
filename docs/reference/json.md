@@ -114,7 +114,7 @@ the flow. These are not a person's decisions: stopping is always safe, and going
 | 1 | error (`cohorte.error/1` under `--json`) |
 | 2 | a checkpoint (CP1, CP2, CP3) or the lead waits on the developer |
 | 3 | a question was parked: the run stopped and the feature is at CP2 (no terminal to ask it on) |
-| 4 | another process (`cohorte ui`, another terminal, a detached drive) is driving this feature |
+| 4 | another process (another terminal, a detached drive, a host) is driving this feature |
 | 5 | a person's decision — CP0, shipping at CP3, merging, CP4, abandoning, a ticket straight to the backlog, take-over — was asked of something that is not a person (no terminal, or an agent of a cohorte run): refused, nothing done |
 
 `specs` and `metrics` exit 0; `doctor` exits 1 when any check is `bad`.

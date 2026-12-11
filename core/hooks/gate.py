@@ -47,7 +47,7 @@ What it does, in order of authority:
    Write/Edit/MultiEdit/NotebookEdit call aimed at one of them gets "ask".
    The machine-wide install is never an agent's to write — every project runs it unprompted:
    `<config>/cohorte/` (the core: lib/, the allowlisted pipeline/scripts/, …),
-   `<config>/cohorte-ui/` (cohorte ui's runs, tickets, settings) and `<config>/commands/
+   `<config>/cohorte-ui/` (the flow's runs, tickets, settings) and `<config>/commands/
    cohorte-*.md`, `agents/cohorte-*.md`, `workflows/cohorte-*.js`, for `<config>` =
    `$CLAUDE_CONFIG_DIR` and `~/.claude`, through a symlink too. An edit tool there is denied, and
    so is every Bash write form above plus touch/mkdir, archive extraction (`tar -C`, `unzip -d`,
@@ -2248,7 +2248,7 @@ class Ctx(object):
         self.protected = write
         self.delete_protected = write | delete
         # The machine-wide install: the core every project runs (<core>/lib, the allowlisted
-        # <core>/pipeline/scripts/, the hooks it copies), cohorte ui's own state (run history,
+        # <core>/pipeline/scripts/, the hooks it copies), the flow's own state (run history,
         # tickets, settings) and the global commands/agents/workflows `cohorte install` writes.
         # Nothing an agent may write: only `cohorte install`/`update`, run by the human, does.
         dirs, globs = set(), set()
@@ -2787,7 +2787,7 @@ class SelfProtection(object):
 
     def deny_core(self, via, verb, raw):
         self.deny("%s would %s `%s`, inside the machine-wide cohorte install (the core every "
-                  "project runs, cohorte ui's state, the global cohorte-* commands, agents and "
+                  "project runs, the flow's state, the global cohorte-* commands, agents and "
                   "workflows) — agents never write there (self-protection). `cohorte update`, "
                   "run by the human, is how it changes" % (via, verb, raw))
 
@@ -5028,7 +5028,7 @@ def evaluate(payload):
             p = expand_home(p)
             if ctx.in_core(os.path.abspath(p)):
                 decision = ("deny", "`%s` of `%s` refused: it is inside the machine-wide cohorte "
-                            "install (the core every project runs, cohorte ui's state, the global "
+                            "install (the core every project runs, the flow's state, the global "
                             "cohorte-* commands, agents and workflows) — agents never write there "
                             "(self-protection); `cohorte update`, run by the human, is how it "
                             "changes" % (tool, fp))

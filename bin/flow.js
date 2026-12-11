@@ -1,39 +1,38 @@
 'use strict';
 // cohorte <ticket|take|lead|checkpoint|autopilot|merge|accept|adopt|new-project|take-over> — the company flow from a terminal.
 //
-// The same engine as `cohorte ui` (ui/dist-server/server/engine.js), on the same files: a ticket filed here is on the
-// kanban page, a CP1 approved on the page can be followed here, and the reverse. Every verb is one transition the
-// page has a button for, then it DRIVES what that transition started — runs are child processes of this one, and a
+// Built on the flow engine (engine/dist/src/engine.js), on the files every process shares (a host such as François
+// reads the same state through these verbs). Every verb is one transition, then it DRIVES what that transition started — runs are child processes of this one, and a
 // run's end is what moves the flow on — until the flow rests on a person:
 //
 //   take        worktree + feature record (id = ticket id) → the lead frames → the plan (CP1)
 //   lead        a reply to the lead (framing, or after CP1/CP2 asked to re-frame) → its next turn
-//   checkpoint  CP1 approve → spec frozen → the autopilot runs to the next checkpoint; CP2/CP3 as on the page
+//   checkpoint  CP1 approve → spec frozen → the autopilot runs to the next checkpoint; CP2/CP3 likewise
 //   autopilot   the advance loop headless: one line per stage; CP2/CP3 and handed-over questions asked here
 //   merge       gh pr merge → learn → the PO's acceptance note (CP4)
 //   accept      CP4: ok → done; not-quite → done + a follow-up PO conversation
 //   adopt       a spec written in a plain session (no feature record) joins the flow, at the phase its files say
-//   new-project vision → foundation → scaffold → pipeline set-up, with the checkpoints of the page's Founding
+//   new-project vision → foundation → scaffold → pipeline set-up, with its checkpoints
 //   take-over   clears a stuck lease (a hung or vanished driver) — a person's decision, typed at a terminal
 //
 // Reads — `ticket list|show`, `autopilot <id> --status` — build a read-only engine: nothing is recovered, migrated or
 // registered (an observer that polls them changes nothing). With --json every result, and every failure, is one JSON
 // document tagged with its versioned schema (lib/schemas.js, schemas/*.json, docs/reference/json.md).
 //
-// Mid-run questions go to the decider first, exactly as in the UI; what it hands over is asked on this terminal —
-// and is on the page's inbox at the same time (run files carry what a run parked; an answer from the page reaches
-// this process through the store). With no terminal (stdin not a TTY, or --no-interactive) the run is stopped and
-// the feature parked at CP2 — what a restart of cohorte ui does — and the verb exits 3.
+// Mid-run questions go to the decider first; what it hands over is asked on this terminal — and is visible to any
+// other process at the same time (run files carry what a run parked; an answer from elsewhere reaches this process
+// through the store). With no terminal (stdin not a TTY, or --no-interactive) the run is stopped and the feature
+// parked at CP2, and the verb exits 3.
 //
 // Who may move the flow. An agent of a run cohorte started (COHORTE_RUN_ID in its env) may read, never move. The
 // person's own decisions — CP0, shipping at CP3, CP4, merging, abandoning, a ticket straight to the backlog, taking
-// over a lease — are typed at a terminal (stdin a TTY, a `yes`) or clicked in cohorte ui; nothing else can make them.
+// over a lease — are typed at a terminal (stdin a TTY, a `yes`); nothing else can make them.
 // What a Claude Code session relays for the developer — CP1 approve, CP2 continue/correct, a reply to the lead —
 // may come from a pipe, with `--note "<their words>"`, recorded as relayed — outside a run only. A permission ask a run raises is
 // answered only on the terminal that runs it; a detached drive that gets one parks the feature at CP2.
 //
 // --detach runs the verb in a background process of its own (`--driven`: it holds the feature's lease, logs to
-// <data>/drives/<project>/<id>.log, waits for answers from the page or from `cohorte autopilot <id> --follow`, and
+// <data>/drives/<project>/<id>.log, waits for answers from `cohorte autopilot <id> --follow`, and
 // stops at the next checkpoint). Exit codes:
 //   0 nothing waits on the developer (PR open, acceptance with the business, done, detached) · 1 error
 //   2 a checkpoint or the lead waits on the developer · 3 a question was parked (CP2) · 4 another process drives it
@@ -49,7 +48,7 @@ const EXIT = { ok: 0, error: 1, waiting: 2, parked: 3, elsewhere: 4, person: 5 }
 const VERBS = ['ticket', 'take', 'lead', 'checkpoint', 'autopilot', 'merge', 'accept', 'adopt', 'new-project', 'take-over', 'watch'];
 /** The verbs that drive runs — the ones --detach can send to the background. */
 const DRIVING = ['take', 'lead', 'checkpoint', 'autopilot', 'merge', 'adopt'];
-const BOOL = new Set(['help', 'json', 'no-lead', 'no-interactive', 'skip-docker-check', 'detach', 'driven', 'follow', 'idea', 'stack', 'resume', 'pause', 'cancel', 'once', 'all']);
+const BOOL = new Set(['help', 'json', 'no-lead', 'no-interactive', 'detach', 'driven', 'follow', 'idea', 'stack', 'resume', 'pause', 'cancel', 'once', 'all']);
 /** A value when one follows (`ticket list --status backlog`), else a switch (`autopilot <id> --status`). */
 const OPTIONAL = new Set(['status']);
 const MULTI = new Set(['criteria', 'out-of-scope']);
@@ -74,14 +73,14 @@ function parse(argv) {
 }
 
 function usage() {
-  return `The company flow from a terminal — the same state as cohorte ui.
+  return `The company flow from a terminal.
 
   cohorte ticket list [--status S]            the project's tickets
   cohorte ticket show <id>                    a ticket and its feature (phase, checkpoint, stages)
   cohorte ticket create --title T [--body-file F | --need TEXT] [--type tech|bug|feature] [--criteria C]…
         [--value V] [--out-of-scope X]… [--priority high|medium|low] [--size S|M|L|?] [--parent ID]
         [--requester NAME] [--status validate]
-                                              straight to the backlog, like "New tech ticket";
+                                              straight to the backlog;
                                               --status validate files it for the requester's CP0 (the PO's way)
   cohorte ticket move <id> <status>           validate→backlog|rejected is CP0; anything else moves the card
   cohorte take <ticket> [--no-lead]           worktree + feature record (id = ticket id), the lead frames → CP1
@@ -109,7 +108,7 @@ function usage() {
                        stderr; a failure is a cohorte.error/1 document) — docs/reference/json.md
   --no-interactive     never ask, even on a terminal
   --detach             take|lead|checkpoint|autopilot|merge|adopt in the background: returns at once, prints where
-                       to follow it; its questions wait for an answer from cohorte ui or --follow
+                       to follow it; its questions wait for an answer from --follow
   cohorte take-over <ticket>                  clear a stuck lease (a hung or vanished driver) — typed at a terminal
   cohorte autopilot <ticket> --pause          stop at CP2 when the stage in flight ends (nothing is lost)
   cohorte autopilot <ticket> --cancel         stop the stage in flight now, rest at CP2
@@ -120,12 +119,12 @@ function usage() {
                                               what waits on a person — until stopped; writes nothing
 
   A person's decisions — ticket move (CP0), ticket create to the backlog, CP3 approve (ship), abandon, accept (CP4),
-  merge, take-over — are confirmed at a terminal (type yes) or made in cohorte ui; a pipe or an agent cannot.
+  merge, take-over — are confirmed at a terminal (type yes); a pipe or an agent cannot.
   CP1 approve, CP2 continue|correct and lead replies may be relayed from a pipe with --note "<the developer's words>".
   An agent of a cohorte run (COHORTE_RUN_ID set) may only read: ticket list|show, autopilot --status.
 
   Exit: 0 nothing waits on you · 2 a checkpoint or the lead waits on you · 3 a question was parked (CP2)
-        · 4 another process (cohorte ui, another terminal) is driving this feature · 5 a person's decision, refused
+        · 4 another process is driving this feature · 5 a person's decision, refused
           here (no terminal, or an agent) · 1 error`;
 }
 
@@ -133,12 +132,12 @@ function usage() {
 // The engine
 
 function loadEngine() {
-  const dist = path.join(__dirname, '..', 'ui', 'dist-server', 'server');
+  const dist = path.join(__dirname, '..', 'engine', 'dist', 'src');
   if (!fs.existsSync(path.join(dist, 'engine.js'))) {
-    throw new Error('the flow engine is not built in this checkout — run `npm run build:ui` here first (the published package ships it built)');
+    throw new Error('the flow engine is not built in this checkout — run `npm run build:engine` here first (the published package ships it built)');
   }
-  require('../lib/ui-build.js').assertFresh(path.join(__dirname, '..', 'ui'), 'dist-server'); // a checkout's stale build is refused
-  return { engine: require(path.join(dist, 'engine.js')), tracker: require(path.join(dist, 'tracker.js')), docker: require(path.join(dist, 'docker.js')), history: require(path.join(dist, 'proc.js')),
+  require('../lib/engine-build.js').assertFresh(path.join(__dirname, '..', 'engine')); // a checkout's stale build is refused
+  return { engine: require(path.join(dist, 'engine.js')), tracker: require(path.join(dist, 'tracker.js')), history: require(path.join(dist, 'proc.js')),
     runsLib: require(path.join(dist, 'runs.js')) };
 }
 
@@ -255,11 +254,11 @@ async function drive(ctx, id, { mode }) {
       return { code: EXIT.parked, waiting: 'question', reason, answerAt: 'terminal' };
     }
     if (asked.length && ctx.driven) {
-      // detached: nobody types here — the question waits on disk for the page or `--follow`
+      // detached: nobody types here — the question waits on disk for `--follow`
       for (const [r, x] of asked) {
         if (announced.has(x.requestId)) continue;
         announced.add(x.requestId);
-        out.line(`? waiting for an answer (${r.meta.stage || r.meta.role}): ${whatOf(x)} — answer it in cohorte ui (inbox), or: cohorte autopilot ${id} --follow`);
+        out.line(`? waiting for an answer (${r.meta.stage || r.meta.role}): ${whatOf(x)} — answer it with: cohorte autopilot ${id} --follow`);
       }
     } else if (asked.length) {
       const [r, x] = asked[0];
@@ -285,7 +284,7 @@ async function drive(ctx, id, { mode }) {
     if (flow.active(p.id, id)) { await sleep(80); continue; }
 
     // nothing of ours in flight: where does it rest?
-    if (flow.drivenElsewhere(f)) return { code: EXIT.elsewhere, waiting: 'elsewhere', reason: `driven by ${f.driver.by === 'ui' ? 'cohorte ui' : 'another terminal'} (pid ${f.driver.pid})` };
+    if (flow.drivenElsewhere(f)) return { code: EXIT.elsewhere, waiting: 'elsewhere', reason: `driven by another process (pid ${f.driver.pid})` };
     if (mode === 'autopilot') {
       if (f.pending && !resumed) { resumed = true; flow.resume(p.id, id); continue; } // checked against the person's decision on file
       if (f.phase === 'autopilot' && !kicked) { kicked = true; await flow.advance(flow.project(p.id), f); continue; }
@@ -331,7 +330,7 @@ function asker(reader, out, interactive, flow, p) {
       }
       return { behavior: 'allow', answers };
     },
-    /** The open checkpoint, asked here; resolves {cancelled} when it is answered elsewhere (the page) meanwhile. */
+    /** The open checkpoint, asked here; resolves {cancelled} when it is answered elsewhere meanwhile. */
     async checkpoint(f) {
       const cp = f.checkpoint;
       const actions = cp.kind === 'cp1' ? ['approve', 'correct', 'abandon'] : cp.kind === 'cp2' ? ['continue', 'correct', 'reframe', 'abandon'] : ['approve', 'correct', 'abandon'];
@@ -400,7 +399,7 @@ const NEXT = {
   pr: (id) => `merge the PR, or: cohorte merge ${id}   (then cohorte autopilot ${id} picks the merge up)`,
   acceptance: (id) => `the requester: cohorte accept ${id} ok|not-quite --note "…"`,
   framing: (id) => `once the developer approves the frozen spec: cohorte checkpoint ${id} approve --detach`,
-  elsewhere: (id) => `cohorte autopilot ${id} --follow   (or answer in cohorte ui)`,
+  elsewhere: (id) => `cohorte autopilot ${id} --follow`,
 };
 
 async function run(argv, globalDir) {
@@ -425,7 +424,7 @@ async function run(argv, globalDir) {
     result: (name, obj, human) => { if (json) console.log(JSON.stringify(schemas.tag(name, obj), null, 2)); else if (human) console.log(human); },
   };
 
-  const { engine, tracker, docker, history, runsLib } = loadEngine();
+  const { engine, tracker, history, runsLib } = loadEngine();
   const registry = require('../lib/registry.js');
   // a read (ticket list|show, autopilot --status) builds an observer's engine: it recovers, migrates and registers nothing
   const eng = engine.createEngine({ globalDir, by: 'cli', readOnly });
@@ -445,7 +444,7 @@ async function run(argv, globalDir) {
   const confirm = async (what) => {
     // a background drive has no authority at all: the terminal that detached it took the person's decision itself
     if (driven) throw new PersonError(`${what} is a person's decision — a background drive never takes one`);
-    if (!tty) throw new PersonError(`${what} is a person's decision — type it yourself in a terminal:\n  ${typed}\n  (or make it in cohorte ui)`);
+    if (!tty) throw new PersonError(`${what} is a person's decision — type it yourself in a terminal:\n  ${typed}`);
     out.prompt(`${what} — type yes to confirm: `);
     const l = await reader.next();
     if (!l || l.trim().toLowerCase() !== 'yes') throw new PersonError('not confirmed — nothing was done');
@@ -521,7 +520,7 @@ async function run(argv, globalDir) {
       if (o.status !== 'validate') await confirm(`File "${o.title}" straight to the backlog, with no CP0`);
       const t = flow.createTicket(p.id, { title: o.title, type: o.type, need, value: o.value, criteria: o.criteria, outOfScope: o['out-of-scope'],
         priority: o.priority, size: o.size, parent: o.parent, requester: o.requester, status: o.status });
-      out.result('ticket', { ticket: t }, `${t.id} — ${t.title} (${t.status})\n  next: ${t.status === 'validate' ? `the requester validates it (cohorte ui, or cohorte ticket move ${t.id} backlog)` : `cohorte take ${t.id}`}`);
+      out.result('ticket', { ticket: t }, `${t.id} — ${t.title} (${t.status})\n  next: ${t.status === 'validate' ? `the requester validates it (cohorte ticket move ${t.id} backlog)` : `cohorte take ${t.id}`}`);
       return finish(EXIT.ok);
     }
     if (sub === 'move') {
@@ -532,7 +531,7 @@ async function run(argv, globalDir) {
         ? `CP0 — ${to === 'backlog' ? 'validate' : 'reject'} "${t.title}"` : `Move "${t.title}" from ${t.status} to ${to}`);
       let next;
       if (['discussion', 'validate'].includes(t.status) && ['backlog', 'rejected'].includes(to)) {
-        next = flow.decideTicket(p.id, t.id, to === 'backlog' ? 'validate' : 'reject'); // CP0, as the page decides it
+        next = flow.decideTicket(p.id, t.id, to === 'backlog' ? 'validate' : 'reject'); // CP0
       } else {
         const f = flow.features.get(p.id, t.id);
         if (f && flow.drivenElsewhere(f)) throw new Error(`${t.id} is being driven by another process — not moved`);
@@ -594,7 +593,7 @@ async function run(argv, globalDir) {
   if (verb === 'take-over') {
     mustTicket(id);
     const h = flow.leases.holder(p.id, id);
-    await confirm(`Take over ${id}${h ? ` from ${h.by === 'ui' ? 'cohorte ui' : 'a terminal'} (pid ${h.pid}, still running — it will no longer be obeyed)` : ' (no live holder)'}`);
+    await confirm(`Take over ${id}${h ? ` from another process (pid ${h.pid}, still running — it will no longer be obeyed)` : ' (no live holder)'}`);
     const r = flow.takeOver(p.id, id);
     out.result('take-over', { feature: r.feature, was: r.was }, `${id}: lease cleared${r.was ? ` (was pid ${r.was.pid})` : ''} · ${r.feature.phase}`);
     return finish(EXIT.ok);
@@ -626,10 +625,6 @@ async function run(argv, globalDir) {
   }
   if (verb === 'take') {
     mustTicket(id);
-    if (!o['skip-docker-check'] && !flow.features.get(p.id, id)) {
-      const pre = await docker.preflight(p.root);
-      if (pre && !pre.ok) throw new Error(`${pre.reason} (--skip-docker-check to take it anyway)`);
-    }
     let gateOk = false;
     for (;;) {
       try { flow.take(p.id, id, { confirmed: gateOk, lead: !o['no-lead'] }); break; } catch (e) {
@@ -682,7 +677,7 @@ async function run(argv, globalDir) {
       for (const e of r.run.events) if (e.kind === 'text' && !e.sub) out.say('po', e.text);
     }
     out.result('acceptance', { ticket: flow.tracker(flow.project(p.id)).get(id), run: r.run ? eng.runs.view(r.run) : null },
-      `${id}: ${r.ticket.status}${r.run ? `\n  a follow-up conversation started with the PO (run ${r.run.id}) — continue it in cohorte ui` : ''}`);
+      `${id}: ${r.ticket.status}${r.run ? `\n  a follow-up conversation started with the PO (run ${r.run.id}) — continue it with /cohorte-po` : ''}`);
     return finish(EXIT.ok);
   }
   throw new UsageError(`unknown verb: ${verb}`);
@@ -718,7 +713,7 @@ async function detach({ args, id, p, eng, out, drives, history }) {
     return exited;
   }
   out.result('detached', { detached: { pid: child.pid, log }, feature: eng.flow.features.get(p.id, id), next: `cohorte autopilot ${id} --follow` },
-    `running in the background (pid ${child.pid}) — its log: ${rel(log)}\n  follow it here: cohorte autopilot ${id} --follow   (its questions are asked there, and in cohorte ui's inbox)\n  or open cohorte ui: the feature shows it as driven from a terminal`);
+    `running in the background (pid ${child.pid}) — its log: ${rel(log)}\n  follow it here: cohorte autopilot ${id} --follow   (its questions are asked there)`);
   return EXIT.ok;
 }
 
@@ -742,7 +737,7 @@ function status({ id, p, eng, out, drives, history }) {
   const qs = parked(eng, p, id).map(([r, x]) => ({ run: r.id, stage: r.meta.stage || r.meta.role, requestId: x.requestId, kind: x.kind, what: whatOf(x), questions: x.questions || null }));
   const tail = info ? (() => { try { return fs.readFileSync(info.log, 'utf8').trim().split('\n').slice(-15); } catch { return []; } })() : [];
   const lines = [ticketText(t, f)];
-  if (qs.length) lines.push('', 'Waiting for an answer:', ...qs.map((q) => `  ? (${q.stage}) ${q.what}`), `  answer: cohorte autopilot ${id} --follow, or cohorte ui's inbox`);
+  if (qs.length) lines.push('', 'Waiting for an answer:', ...qs.map((q) => `  ? (${q.stage}) ${q.what}`), `  answer: cohorte autopilot ${id} --follow`);
   if (info) lines.push('', `Detached drive: ${live ? `running (pid ${info.pid})` : 'ended'} — ${info.log}`, ...tail.map((l) => `  | ${l}`));
   // a pause or cancel filed but not applied yet (the driver applies it): what a host shows as "pausing…"
   const control = eng.flow.controlRequest(p.id, id);
@@ -871,7 +866,7 @@ async function watch({ o, eng, out, projects, json }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// New project — the page's Founding, from a terminal: the same FoundingFlow, its checkpoints asked here
+// New project — the FoundingFlow, its checkpoints asked here
 
 async function newProject({ o, pos, eng, out, reader, interactive, tty, confirm, registry, tracker, globalDir }) {
   const { flow, runs } = eng;
@@ -885,7 +880,7 @@ async function newProject({ o, pos, eng, out, reader, interactive, tty, confirm,
     const mode = o.existing ? 'existing' : o.stack ? 'stack' : o.idea ? 'idea' : null;
     if (!mode) throw new UsageError('new-project takes --idea "BRIEF", --stack or --existing PATH (or --resume)');
     const brief = typeof o.idea === 'string' ? o.idea : o.brief || (mode === 'idea' ? pos.join(' ') : '');
-    // --based-on: an existing project whose stack and conventions the lead starts from, as the page's "start from"
+    // --based-on: an existing project whose stack and conventions the lead starts from
     const basedOn = o['based-on'] ? registry.add(globalDir, repoOf(path.resolve(o['based-on']))).project.id : null;
     const r = await fd.create({ mode, name: o.name, parent: path.resolve(o.parent || process.cwd()), path: typeof o.existing === 'string' ? path.resolve(o.existing) : undefined, brief, requester: o.requester, basedOn });
     projectId = r.project.id;
@@ -955,7 +950,7 @@ async function newProject({ o, pos, eng, out, reader, interactive, tty, confirm,
   }
 }
 
-/** `github` (the signed-in gh account) or `Name <email>` — git config in that repository only, as the page sets it. */
+/** `github` (the signed-in gh account) or `Name <email>` — git config in that repository only. */
 async function setIdentity(fd, projectId, spec) {
   if (spec === 'github') return fd.setIdentity(projectId, { source: 'github' });
   const m = String(spec).match(/^(.+?)\s*<([^>]+)>$/);

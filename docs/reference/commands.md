@@ -38,7 +38,7 @@ model — their value is the conversation.
 
 ## The company flow commands
 
-`cohorte ui` runs these itself — see [The company flow](/guide/company-flow). In a plain Claude Code
+The flow verbs run these themselves — see [The company flow](/guide/company-flow). In a plain Claude Code
 session they drive the same state through the CLI verbs below: `/cohorte-po` files the tickets the
 requester confirms, `/cohorte-lead` takes the ticket and starts the autopilot on approval, `/cohorte-spec <ticket id>`
 adopts the spec it froze, `/cohorte-acceptance` gives the requester the command for their verdict, and
@@ -47,7 +47,7 @@ adopts the spec it froze, `/cohorte-acceptance` gives the requester the command 
 - **`/cohorte-po [request]`** — a business conversation. Asks about need, value, frequency, scope; never
   code. Reads `PRODUCT.md` and the existing tickets to avoid duplicates. Each ticket it proposes is a
   ` ```cohorte-ticket ` JSON block (`ref`, `title`, `type`, `need`, `value`, `criteria`, `outOfScope`,
-  `priority`, `size`, `parent`); the dashboard turns it into a draft ticket waiting for CP0. In a plain
+  `priority`, `size`, `parent`); the flow turns it into a draft ticket waiting for CP0. In a plain
   session it files the ones the requester confirms with `cohorte ticket create --status validate`.
   Otherwise read-only.
 - **`/cohorte-lead <ticket>`** — framing with the developer. Proposes an approach and asks the decisions
@@ -61,7 +61,7 @@ adopts the spec it froze, `/cohorte-acceptance` gives the requester the command 
   how to check it, what is not in this delivery. Read-only.
 - **`/cohorte-product-map`** — writes or updates `PRODUCT.md` (≤ ~200 lines, no paths or technology).
 
-Starting a project — `cohorte ui` → **New project** ([guide](/guide/company-flow#starting-a-new-project)):
+Starting a project — `cohorte new-project` ([guide](/guide/company-flow#starting-a-new-project)):
 
 - **`/cohorte-vision [idea]`** — the PO for a product that does not exist yet: who it is for, the problem,
   the first version, what waits. Posts a ` ```cohorte-vision ` block and the first version's
@@ -75,7 +75,7 @@ Starting a project — `cohorte ui` → **New project** ([guide](/guide/company-
 
 ## The flow verbs (`cohorte …`)
 
-The CLI side of the company flow — same files as `cohorte ui` (`~/.claude/cohorte-ui/`, the project's
+The company flow from the terminal — its files (`~/.claude/cohorte-ui/`, the project's
 tracker), same transitions as its buttons. Every verb takes `--project <path>` (default: the repo of the
 current folder; a feature worktree counts as its repo), `--json` (the result on stdout, progress on
 stderr) and `--no-interactive` (never ask, even at a terminal). A person's decisions — `ticket move`, `ticket
@@ -103,7 +103,7 @@ developer's words>"`. An agent of a cohorte run (`COHORTE_RUN_ID` set) may only 
 
 `--detach` (on `take`, `lead`, `checkpoint`, `autopilot`, `merge`, `adopt`) runs the verb in a background
 process that holds the feature until its next checkpoint and logs to `~/.claude/cohorte-ui/drives/`;
-its questions wait in the dashboard's inbox and in `--follow` (a permission ask parks it at CP2: it is
+its questions wait for `--follow` (a permission ask parks it at CP2: it is
 granted only where its run runs). Exit codes: `0` nothing waits on you, `2` a checkpoint or the lead waits
 on you, `3` a question was parked (the feature is at CP2), `4` another process drives the feature, `5` a
 person's decision refused here (no terminal, or an agent), `1` an error.

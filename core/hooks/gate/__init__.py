@@ -41,7 +41,7 @@ What it does, in order of authority:
    Write/Edit/MultiEdit/NotebookEdit call aimed at one of them gets "ask".
    The machine-wide install is never an agent's to write — every project runs it unprompted:
    `<config>/cohorte/` (the core: lib/, the allowlisted pipeline/scripts/, …),
-   `<config>/cohorte-ui/` (cohorte ui's runs, tickets, settings) and `<config>/commands/
+   `<config>/cohorte-ui/` (the flow's runs, tickets, settings) and `<config>/commands/
    cohorte-*.md`, `agents/cohorte-*.md`, `workflows/cohorte-*.js`, for `<config>` =
    `$CLAUDE_CONFIG_DIR` and `~/.claude`, through a symlink too. An edit tool there is denied, and
    so is every Bash write form above plus touch/mkdir, archive extraction (`tar -C`, `unzip -d`,

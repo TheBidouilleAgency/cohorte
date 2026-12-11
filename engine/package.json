@@ -1,0 +1,16 @@
+{
+  "name": "cohorte-engine",
+  "private": true,
+  "description": "Build workspace of the flow engine \u2014 only dist/ ships in the cohorte package.",
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.9"
+  }
+}

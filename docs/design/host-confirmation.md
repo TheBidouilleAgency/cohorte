@@ -17,7 +17,7 @@ in `cohorte ui`. A host would like a button.
 ## What must hold
 
 1. **An agent cannot make a person's decision**, even an agent of a run the host itself launched, even one with
-   Bash. This is the line in [the security boundary](cli-ui-parity.md#the-security-boundary): "it cannot pass for a
+   Bash. This is the line in [what an agent can and cannot forge](../reference/gate.md#the-company-flow-what-an-agent-can-and-cannot-forge): "it cannot pass for a
    person".
 2. **No file, no environment variable is an authority.** An agent with an interpreter can write any file and set
    any variable the user can.

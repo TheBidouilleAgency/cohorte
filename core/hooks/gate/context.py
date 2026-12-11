@@ -124,7 +124,7 @@ class Ctx(object):
         self.protected = write
         self.delete_protected = write | delete
         # The machine-wide install: the core every project runs (<core>/lib, the allowlisted
-        # <core>/pipeline/scripts/, the hooks it copies), cohorte ui's own state (run history,
+        # <core>/pipeline/scripts/, the hooks it copies), the flow's own state (run history,
         # tickets, settings) and the global commands/agents/workflows `cohorte install` writes.
         # Nothing an agent may write: only `cohorte install`/`update`, run by the human, does.
         dirs, globs = set(), set()

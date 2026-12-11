@@ -1,20 +1,19 @@
 #!/usr/bin/env node
 // End-to-end test of the company flow from a terminal — the CLI verbs (bin/flow.js) against the stand-ins for
-// `claude` and `gh`, WITH a cohorte ui instance running on the same state the whole time:
+// `claude` and `gh`, WITH a second engine (a host such as François, in-process here) on the same state the whole time:
 //
 //   ticket create → take (worktree + lead → CP1) → checkpoint approve (freeze → build + decider → review → fix asks
 //   a security question: no terminal ⇒ parked at CP2, exit 3) → autopilot --interactive (CP2 continue, the question
-//   answered on stdin, the UI refused meanwhile: 409) → CP3 (stdin closed ⇒ exit 2) → checkpoint approve (ship → PR)
+//   answered on stdin, the host refused meanwhile: 409) → CP3 (stdin closed ⇒ exit 2) → checkpoint approve (ship → PR)
 //   → merge → journal → acceptance note → accept ok
 //
-// After each verb the running UI is asked what it sees: a change made in the terminal is on the page.
+// After each verb the host is asked what it sees: a change made in the terminal is visible to it.
 //
-//   node scripts/test-cli-flow.mjs        (needs ui/dist-server: npm run build:ui)
+//   node scripts/test-cli-flow.mjs        (needs engine/dist: npm run build:engine)
 
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import http from "node:http";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { standIns } from "./ci/flow-standins.mjs";
@@ -23,7 +22,10 @@ import { loadSchema, schemaName, validate } from "./ci/json-schema-lite.mjs";
 const require = createRequire(import.meta.url);
 const root = fileURLToPath(new URL("..", import.meta.url));
 const registry = require(join(root, "lib/registry.js"));
-const { create } = require(join(root, "ui/dist-server/server/server.js"));
+const dist = join(root, "engine/dist/src");
+const { createEngine, watchState } = require(join(dist, "engine.js"));
+const { OpError } = require(join(dist, "ops.js"));
+const { TrackerError } = require(join(dist, "tracker.js"));
 
 if (process.platform === "win32") { console.log("cli flow: skipped on Windows (shebang stand-ins)"); process.exit(0); }
 
@@ -75,24 +77,43 @@ const term = (args, input = "", e = env) => {
   return { code: r.status, out, err: out, json };
 };
 
-const ui = create({ globalDir, version: "0.0.0-test", storePath });
-const l = await ui.listen(0);
-const call = (path, { method = "GET", body } = {}) => new Promise((resolve, reject) => {
-  const data = body === undefined ? null : JSON.stringify(body);
-  const req = http.request({ host: "127.0.0.1", port: l.port, path, method, agent: false, headers: { Authorization: `Bearer ${l.token}`, ...(data ? { "Content-Type": "application/json" } : {}) } }, (res) => {
-    let t = ""; res.on("data", (d) => { t += d; });
-    res.on("end", () => { let json = null; try { json = JSON.parse(t); } catch { /* not json */ } resolve({ status: res.statusCode, json }); });
-  });
-  req.on("error", reject);
-  if (data) req.write(data);
-  req.end();
-});
+// The host: a second engine on the same files, driven in-process. call/post keep the shape of its old HTTP routes
+// ({ status, json }) so each check reads as what a host does.
+const host = createEngine({ globalDir, by: "ui" });
+host.flow.start();
+const projectOf = (pid) => registry.get(globalDir, pid);
+const route = async (path, method, b) => {
+  const parts = path.replace(/^\/api\//, "").split("/");
+  if (parts[0] === "inbox") return { items: host.flow.inbox() };
+  const p = projectOf(parts[1]); const f = host.flow;
+  const [, , what, ref, action] = parts;
+  if (what === "tickets" && !ref) return method === "GET" ? { tracker: f.tracker(p).info, tickets: f.tracker(p).list(), adoptable: f.adoptable(p.id) } : [201, { ticket: f.createTicket(p.id, b) }];
+  if (what === "tickets" && !action) { const t = f.tracker(p).get(ref); return t ? { ticket: t } : [404, { error: "unknown ticket" }]; }
+  if (what === "tickets" && action === "decide") return { ticket: f.decideTicket(p.id, ref, b.action) };
+  if (what === "features" && !action) return f.features.get(p.id, ref) ? f.detail(p.id, ref) : [404, { error: "unknown feature" }];
+  if (what === "features" && action === "checkpoint") return { feature: f.checkpoint(p.id, ref, b) };
+  if (what === "features" && action === "lead") { f.replyLead(p.id, ref, b.text); return [202, { ok: true }]; }
+  if (what === "runs") {
+    const run = host.runs.get(ref);
+    if (!run) return [404, { error: "no such run" }];
+    if (!action) return host.runs.view(run, 0);
+    const parked = run.pending.get(String(b.requestId));
+    if (parked && !host.runs.mine(run) && parked.kind === "permission") return [409, { error: "a terminal runs this command" }];
+    return host.runs.respond(run, String(b.requestId), b.behavior, b.answers) ? { ok: true } : [404, { error: "no such pending request" }];
+  }
+  if (what === "settings") { f.settings.set(p.id, b); return { settings: f.settings.get(p.id) }; }
+  if (what === "adopt") return { feature: await f.adopt(p.id, b.id) };
+  if (what === "po") return [202, { run: host.runs.view(f.startPO(p.id, b), 0) }];
+  throw new Error(`test host: no route ${method} ${path}`);
+};
+const call = async (path, { method = "GET", body } = {}) => {
+  try { const r = await route(path, method, body); return Array.isArray(r) ? { status: r[0], json: r[1] } : { status: 200, json: r }; }
+  catch (e) { if (e instanceof OpError) return { status: e.code, json: { error: e.message } }; if (e instanceof TrackerError) return { status: 400, json: { error: e.message } }; throw e; }
+};
 const post = (path, body = {}) => call(path, { method: "POST", body });
-// the page's live channel: change notices
+// what the host hears of writes it did not make
 const notices = [];
-const stream = http.get({ host: "127.0.0.1", port: l.port, path: "/api/stream", headers: { Authorization: `Bearer ${l.token}` } }, (res) => {
-  res.on("data", (d) => { for (const m of String(d).matchAll(/^data: (.+)$/gm)) notices.push(...JSON.parse(m[1])); });
-});
+const unwatch = watchState(globalDir, (projectId) => notices.push({ type: "flow", projectId }), 500);
 
 try {
   const id = registry.add(globalDir, proj).project.id;
@@ -108,7 +129,7 @@ try {
     const c = term(["ticket", "create", "--title", "Export appointments as CSV", "--body-file", need, "--criteria", "a CSV downloads", "--type", "feature", "--json"], "yes\n");
     check("ticket create at a terminal (yes) → backlog, id from the title", c.code === 0 && c.json?.ticket.id === T && c.json.ticket.status === "backlog" && c.json.ticket.type === "feature", c.err || c.out);
     const seen = (await call(`${P}/tickets`)).json.tickets.find((t) => t.id === T);
-    check("the running UI lists it, with the body as the need", seen && /by hand every week/.test(seen.need) && seen.criteria[0] === "a CSV downloads", JSON.stringify(seen));
+    check("the host lists it, with the body as the need", seen && /by hand every week/.test(seen.need) && seen.criteria[0] === "a CSV downloads", JSON.stringify(seen));
     const ls = cli(["ticket", "list", "--json"]);
     check("ticket list --json", ls.code === 0 && ls.json.tickets.some((t) => t.id === T), ls.err);
     const sh = cli(["ticket", "show", T]);
@@ -118,8 +139,8 @@ try {
     check("ticket move from a pipe → refused (exit 5)", cli(["ticket", "move", page.id, "rejected"]).code === 5);
     check("…a `no` at the terminal does nothing", term(["ticket", "move", page.id, "rejected"], "no\n").code === 5 && (await call(`${P}/tickets/${page.id}`)).json.ticket.status === "backlog");
     const mv = term(["ticket", "move", page.id, "rejected", "--json"], "yes\n");
-    check("a ticket filed on the page is moved from the terminal", mv.code === 0 && mv.json.ticket.status === "rejected", mv.err);
-    check("…and the page sees the move", (await call(`${P}/tickets/${page.id}`)).json.ticket.status === "rejected");
+    check("a ticket filed on the host is moved from the terminal", mv.code === 0 && mv.json.ticket.status === "rejected", mv.err);
+    check("…and the host sees the move", (await call(`${P}/tickets/${page.id}`)).json.ticket.status === "rejected");
     check("a bad status is refused", cli(["ticket", "move", page.id, "nowhere"]).code === 1);
     const asAgent = { COHORTE_RUN_ID: "deadbeef", COHORTE_RUN_PROJECT: id };
     check("an agent of a cohorte run may read (ticket list)", cli(["ticket", "list", "--json"], "", asAgent).code === 0);
@@ -129,8 +150,8 @@ try {
 
   console.log("take → lead → CP1");
   {
-    check("the UI has no feature yet", (await call(`${P}/features/${T}`)).status === 404);
-    await sleep(1700); // one watch period: the page has seen the project as it was
+    check("the host has no feature yet", (await call(`${P}/features/${T}`)).status === 404);
+    await sleep(1700); // one watch period: the host has seen the project as it was
     const before = notices.length;
     const t = cli(["take", T, "--json"]);
     const f = t.json?.feature;
@@ -139,10 +160,10 @@ try {
     check("the lead's plan is on the record, and its words were printed", f && f.plan && f.plan.summary.includes("export endpoint") && /lead: Here is the plan/.test(t.err), t.err.slice(0, 400));
     check("nothing in flight: the lease is released", f && !f.driver);
     const seen = (await call(`${P}/features/${T}`)).json;
-    check("the running UI shows the feature at CP1", seen && seen.phase === "cp1" && seen.checkpoint.kind === "cp1", JSON.stringify(seen && seen.phase));
-    check("the UI can reach the lead run the CLI started", (await call(`${P}/runs/${f.leadRunId}`)).json?.meta?.role === "lead");
+    check("the host shows the feature at CP1", seen && seen.phase === "cp1" && seen.checkpoint.kind === "cp1", JSON.stringify(seen && seen.phase));
+    check("the host can reach the lead run the CLI started", (await call(`${P}/runs/${f.leadRunId}`)).json?.meta?.role === "lead");
     check("the ticket moved to framing", (await call(`${P}/tickets/${T}`)).json.ticket.status === "framing");
-    await until("the page got a change notice", async () => notices.slice(before).some((n) => n.type === "flow" && n.projectId === id));
+    await until("the host got a change notice", async () => notices.slice(before).some((n) => n.type === "flow" && n.projectId === id));
     check("taking it twice → error", cli(["take", T]).code === 1);
   }
 
@@ -159,11 +180,11 @@ try {
     check("the spec was frozen by the lead", /status: frozen/.test(readFileSync(join(f.worktree, "specs", `${T}.md`), "utf8")));
     check("the relayed approval is on the record, as relayed, in the developer's words", f?.decisions.some((d) => d.by === "remote" && d.header === "checkpoint" && d.chosen === "approve" && /Looks right, go/.test(d.rationale)), JSON.stringify(f?.decisions));
     const seen = (await call(`${P}/features/${T}`)).json;
-    check("the UI (which had it at CP1) now shows CP2", seen.phase === "cp2" && seen.decisions.some((d) => d.by === "decider"), seen.phase);
-    check("the UI's inbox shows the CP2", (await call("/api/inbox")).json.items.some((i) => i.kind === "cp2" && i.ref === T));
+    check("the host (which had it at CP1) now shows CP2", seen.phase === "cp2" && seen.decisions.some((d) => d.by === "decider"), seen.phase);
+    check("the host's inbox shows the CP2", (await call("/api/inbox")).json.items.some((i) => i.kind === "cp2" && i.ref === T));
   }
 
-  console.log("autopilot at a terminal: CP2, the question, CP3 — the UI refused meanwhile");
+  console.log("autopilot at a terminal: CP2, the question, CP3 — the host refused meanwhile");
   {
     const [cmd, cargs, copts] = termArgs(["autopilot", T, "--json", "--project", proj]);
     const child = spawn(cmd, cargs, { ...copts, stdio: ["pipe", "pipe", "pipe"] });
@@ -175,7 +196,7 @@ try {
     await until("the security question, asked here", async () => /\? \[fix\] security · Should the export require the admin role\?/.test(err));
     check("its options and the decider's reading are shown", /1\) Yes \(Recommended\)/.test(err) && /handed to you/.test(err), err.slice(-500));
     const seen = (await call(`${P}/features/${T}`)).json;
-    check("while the fix runs, the UI sees the feature leased to the terminal", seen.phase === "autopilot" && seen.driver && seen.driver.by === "cli", JSON.stringify(seen.driver));
+    check("while the fix runs, the host sees the feature leased to the terminal", seen.phase === "autopilot" && seen.driver && seen.driver.by === "cli", JSON.stringify(seen.driver));
     const ab = await post(`${P}/features/${T}/checkpoint`, { action: "abandon" });
     check("…and refuses to move it (409)", ab.status === 409 && /terminal/.test(ab.json.error), JSON.stringify(ab));
     check("…the lead too", (await post(`${P}/features/${T}/lead`, { text: "hi" })).status === 409);
@@ -189,7 +210,7 @@ try {
     check("the human answer is a decision on the record", res?.feature.decisions.some((d) => d.by === "human" && d.chosen === "Yes (Recommended)"));
     check("review then verify ran after the fix", /✓ review · done[\s\S]*✓ verify · done/.test(err.slice(err.indexOf("admin role"))), err.slice(-800));
     const ui3 = (await call(`${P}/features/${T}`)).json;
-    check("the UI shows CP3, nothing in flight", ui3.phase === "cp3" && !ui3.driver, JSON.stringify({ p: ui3.phase, d: ui3.driver }));
+    check("the host shows CP3, nothing in flight", ui3.phase === "cp3" && !ui3.driver, JSON.stringify({ p: ui3.phase, d: ui3.driver }));
     check("the ticket waits in To validate · dev", (await call(`${P}/tickets/${T}`)).json.ticket.status === "checkpoint");
   }
 
@@ -199,39 +220,39 @@ try {
     check("shipping (CP3 approve) from a pipe → refused, exit 5", no.code === 5 && /person's decision/.test(no.err), `${no.code} ${no.err}`);
     const s = term(["checkpoint", T, "approve", "--json"], "yes\n");
     check("ship → PR open: exit 0", s.code === 0 && s.json?.rest.waiting === "pr" && s.json.feature.pr?.number === 7, `${s.code} ${s.err.slice(-400)}`);
-    check("the UI shows the PR", (await call(`${P}/features/${T}`)).json.phase === "pr" && (await call(`${P}/tickets/${T}`)).json.ticket.pr === "#7");
+    check("the host shows the PR", (await call(`${P}/features/${T}`)).json.phase === "pr" && (await call(`${P}/tickets/${T}`)).json.ticket.pr === "#7");
     check("merge from a pipe → refused", cli(["merge", T]).code === 5);
     const m = term(["merge", T, "--json"], "yes\n");
     check("merge → journal → acceptance note: exit 0, waiting on the business", m.code === 0 && m.json?.rest.waiting === "acceptance", `${m.code} ${m.err.slice(-400)}`);
     check("the note is on the ticket", m.json?.ticket.status === "acceptance" && /export appointments as a CSV/.test(m.json.ticket.acceptance?.summary || ""), JSON.stringify(m.json?.ticket));
     check("the learn and acceptance stages ran", ["learn", "acceptance"].every((x) => m.json?.feature.stages.some((st) => st.stage === x && st.status === "done")));
-    check("the UI's inbox shows CP4", (await call("/api/inbox")).json.items.some((i) => i.kind === "cp4" && i.ref === T));
+    check("the host's inbox shows CP4", (await call("/api/inbox")).json.items.some((i) => i.kind === "cp4" && i.ref === T));
     check("accept takes ok or not-quite", cli(["accept", T, "maybe"]).code === 1);
     check("CP4 from a pipe (a skill, an agent) → refused", cli(["accept", T, "ok"]).code === 5);
     const a = term(["accept", T, "ok", "--note", "works", "--json"], "yes\n");
     check("accept ok → done", a.code === 0 && a.json?.ticket.status === "done" && a.json.ticket.feedback.some((x) => /accepted · works/.test(x)), a.err);
     const ui4 = (await call(`${P}/features/${T}`)).json;
-    check("the UI shows the feature done", ui4.phase === "done", ui4.phase);
+    check("the host shows the feature done", ui4.phase === "done", ui4.phase);
   }
 
-  console.log("the other way: the page's state in the terminal");
+  console.log("the other way: the host's state in the terminal");
   {
-    const t = (await post(`${P}/tickets`, { title: "Filed on the page", need: "x" })).json.ticket;
+    const t = (await post(`${P}/tickets`, { title: "Filed on the host", need: "x" })).json.ticket;
     const ls = cli(["ticket", "list", "--status", "backlog", "--json"]);
-    check("a ticket filed on the page is listed by the CLI", ls.json?.tickets.some((x) => x.id === t.id));
+    check("a ticket filed on the host is listed by the CLI", ls.json?.tickets.some((x) => x.id === t.id));
     check("help lists the flow verbs", /cohorte autopilot <ticket>/.test(spawnSync(process.execPath, [cliPath, "--help"], { env, encoding: "utf8" }).stdout));
     const v = cli(["ticket", "create", "--title", "Remind patients", "--status", "validate", "--need", "No-shows cost an hour a day", "--value", "1 h/day",
       "--criteria", "a reminder goes out the day before", "--out-of-scope", "SMS", "--priority", "high", "--size", "S", "--requester", "Marie", "--json"]);
     check("ticket create --status validate: the PO's way, CP0 still applies", v.code === 0 && v.json?.ticket.status === "validate" && v.json.ticket.value === "1 h/day"
       && v.json.ticket.outOfScope[0] === "SMS" && v.json.ticket.priority === "high" && v.json.ticket.requester === "Marie", v.err || v.out);
-    check("…the page's inbox shows the CP0", (await call("/api/inbox")).json.items.some((i) => i.kind === "cp0" && i.ref === v.json?.ticket.id));
-    check("…and the requester validates it on the page", (await post(`${P}/tickets/${v.json?.ticket.id}/decide`, { action: "validate" })).json.ticket.status === "backlog");
+    check("…the host's inbox shows the CP0", (await call("/api/inbox")).json.items.some((i) => i.kind === "cp0" && i.ref === v.json?.ticket.id));
+    check("…and the requester validates it on the host", (await post(`${P}/tickets/${v.json?.ticket.id}/decide`, { action: "validate" })).json.ticket.status === "backlog");
   }
 
-  console.log("--detach: a background drive — what the page may answer, what only a terminal may");
+  console.log("--detach: a background drive — what the host may answer, what only a terminal may");
   {
     const S = "second-export";
-    // prudent: the decider hands over the build's `visible` question too — one the page may answer
+    // prudent: the decider hands over the build's `visible` question too — one the host may answer
     await post(`${P}/settings`, { autonomy: "prudent" });
     term(["ticket", "create", "--title", "Second export", "--type", "feature"], "yes\n");
     const tk = cli(["take", S, "--json"]);
@@ -242,18 +263,18 @@ try {
     const d = cli(["checkpoint", S, "approve", "--detach", "--note", "approved, go", "--json"]);
     check("checkpoint approve --detach (CP1, relayed) returns at once, with its pid and log", d.code === 0 && d.json?.detached?.pid && existsSync(d.json.detached.log) && Date.now() - t0 < 15000, `${d.code} ${d.out} ${d.err}`);
     const log = d.json?.detached?.log;
-    const item = await until("the build's visible question is in the page's inbox", async () => (await call("/api/inbox")).json.items.find((i) => i.kind === "question" && i.feature === S), 30000);
+    const item = await until("the build's visible question is in the host's inbox", async () => (await call("/api/inbox")).json.items.find((i) => i.kind === "question" && i.feature === S), 30000);
     const run = item && (await call(`${P}/runs/${item.ref}`)).json;
     const q = run?.pending?.[0];
-    check("the page sees the parked question of a run another process drives", q && q.kind === "question" && /validation library/.test(q.questions[0].question) && !q.deciding, JSON.stringify(run?.pending));
+    check("the host sees the parked question of a run another process drives", q && q.kind === "question" && /validation library/.test(q.questions[0].question) && !q.deciding, JSON.stringify(run?.pending));
     const st = cli(["autopilot", S, "--status", "--json"]);
     check("autopilot --status: the question it waits for, the drive running", st.code === 0 && st.json?.waiting.length === 1 && st.json.drive?.running === true, st.out.slice(0, 300));
     const r = q && await post(`${P}/runs/${item.ref}/respond`, { requestId: q.requestId, behavior: "allow", answers: { [q.questions[0].question]: ["zod (Recommended)"] } });
-    check("the page answers it", r && r.status === 200, JSON.stringify(r?.json));
+    check("the host answers it", r && r.status === 200, JSON.stringify(r?.json));
     const f2 = await until("the fix's SECURITY question parks the detached drive at CP2 — never answerable from elsewhere", async () => { const f = (await call(`${P}/features/${S}`)).json; return f.phase === "cp2" && !f.driver ? f : null; }, 30000);
     check("…marked answerAt: terminal (a host must not offer continue for it)", f2 && f2.checkpoint.answerAt === "terminal" && cli(["autopilot", S, "--status", "--json"]).json?.rest?.answerAt === "terminal", JSON.stringify(f2?.checkpoint));
     check("…the question in the reason, the fix stage stopped", f2 && /admin role/.test(f2.checkpoint.reason) && /only at the terminal/.test(f2.checkpoint.reason) && f2.stages.at(-1).stage === "fix" && f2.stages.at(-1).status === "stopped", JSON.stringify(f2 && { c: f2.checkpoint, s: f2.stages.at(-1) }));
-    check("the page's answer is on the record as remote — not as the developer's own", f2 && f2.decisions.some((x) => x.by === "remote" && x.chosen === "zod (Recommended)") && !f2.decisions.some((x) => x.by === "human" && x.chosen === "zod (Recommended)"), JSON.stringify(f2?.decisions));
+    check("the host's answer is on the record as remote — not as the developer's own", f2 && f2.decisions.some((x) => x.by === "remote" && x.chosen === "zod (Recommended)") && !f2.decisions.some((x) => x.by === "human" && x.chosen === "zod (Recommended)"), JSON.stringify(f2?.decisions));
     const text = log ? readFileSync(log, "utf8") : "";
     check("its log has the stages, the wait and the stop", /▶ build/.test(text) && /\? waiting for an answer \(build\)/.test(text) && /! fix asks: .*admin role/.test(text), text.slice(-800));
     // at a terminal: CP2 continue, the security question, verify's permission — then CP3
@@ -269,14 +290,14 @@ try {
     const forged = cli(["checkpoint", S, "approve", "--driven"], "", { COHORTE_CONFIRM_TOKEN: "ab" });
     check("a forged --driven CP3 approve → refused (exit 5)", forged.code === 5 && (await call(`${P}/features/${S}`)).json.phase === "cp3", forged.err);
     check("…a forged --driven ticket straight to the backlog too", cli(["ticket", "create", "--title", "Forged", "--status", "backlog", "--driven"], "", { COHORTE_CONFIRM_TOKEN: "ab" }).code === 5);
-    // the page last saw it mid-autopilot (it missed CP3): the terminal's approval is on file, so the move is not flagged
-    const cached = ui.flow.features.get(id, S); cached.phase = "autopilot"; cached.checkpoint = null;
+    // the host last saw it mid-autopilot (it missed CP3): the terminal's approval is on file, so the move is not flagged
+    const cached = host.flow.features.get(id, S); cached.phase = "autopilot"; cached.checkpoint = null;
     const sh = term(["checkpoint", S, "approve", "--detach", "--json"], "yes\n");
     check("CP3 approve --detach at a terminal: the terminal applies it, the background ships", sh.code === 0, `${sh.code} ${sh.out.slice(-400)}`);
     const fo = cli(["autopilot", S, "--follow", "--json"]);
     check("autopilot --follow prints the drive until it ends, then where it rests", fo.code === 0 && fo.json?.rest.waiting === "pr" && /▶ ship/.test(fo.out + fo.err), `${fo.code} ${JSON.stringify(fo.json?.rest)} ${fo.err.slice(-600)}`);
     const seenS = (await call(`${P}/features/${S}`)).json;
-    check("a CP3 the page did not see, approved at a terminal, is not flagged", !seenS.integrity && ["shipping", "pr"].includes(seenS.phase), JSON.stringify({ i: seenS.integrity, p: seenS.phase }));
+    check("a CP3 the host did not see, approved at a terminal, is not flagged", !seenS.integrity && ["shipping", "pr"].includes(seenS.phase), JSON.stringify({ i: seenS.integrity, p: seenS.phase }));
     const fs2 = fo.json?.feature;
     const humanLog = readFileSync(join(globalDir, "cohorte-ui", "human", `${id}.jsonl`), "utf8");
     check("the ship approval is the developer's, on the record and in the decision log", fs2?.decisions.some((x) => x.by === "human" && /CP3/.test(x.question)) && /"feature":"second-export","kind":"cp3-approve","by":"cli"/.test(humanLog), humanLog.slice(-400));
@@ -291,18 +312,18 @@ try {
     const ls = cli(["ticket", "list", "--json"]);
     const a = ls.json?.adoptable || [];
     check("ticket list shows the specs no feature follows (the worktree's)", a.some((x) => x.id === "plain-spec" && x.worktree === wt && x.status === "frozen") && a.some((x) => x.id === "draft-one"), JSON.stringify(a));
-    check("…and so does the page", ((await call(`${P}/tickets`)).json.adoptable || []).some((x) => x.id === "plain-spec"));
+    check("…and so does the host", ((await call(`${P}/tickets`)).json.adoptable || []).some((x) => x.id === "plain-spec"));
     check("a draft is not adopted", cli(["adopt", "draft-one"]).code === 1);
     const ad = cli(["adopt", "plain-spec", "--json"]);
     check("adopt a frozen spec → CP2, continue builds it", ad.code === 2 && ad.json?.feature.phase === "cp2" && /continue runs build next/.test(ad.json.feature.checkpoint.reason) && ad.json.feature.worktree === wt, `${ad.code} ${ad.err} ${JSON.stringify(ad.json?.feature?.checkpoint)}`);
     check("…its ticket is created with the same id", ad.json?.ticket?.id === "plain-spec" && ad.json.ticket.status === "building", JSON.stringify(ad.json?.ticket));
-    check("…the page shows the feature", (await call(`${P}/features/plain-spec`)).json.phase === "cp2");
+    check("…the host shows the feature", (await call(`${P}/features/plain-spec`)).json.phase === "cp2");
     check("adopting it twice → error", cli(["adopt", "plain-spec"]).code === 1);
     // a frozen spec in the main checkout only: refused — the stages would run (and commit) on the default branch
     writeFileSync(join(proj, "specs", "main-only.md"), "---\nfeature_id: main-only\ntitle: Main only\nstatus: frozen\n---\n");
     const mo = cli(["adopt", "main-only"]);
     check("a spec only in the main checkout is not adopted (never on the default branch)", mo.code === 1 && /main checkout/.test(mo.err), mo.err);
-    // reviewed and verified in a plain session, in its worktree: the page adopts it, straight to CP3
+    // reviewed and verified in a plain session, in its worktree: the host adopts it, straight to CP3
     const pw = join(home, "app-page-spec");
     spawnSync("git", ["-C", proj, "worktree", "add", "-q", "-b", "feature/page-spec", pw]);
     const R = (n, v) => writeFileSync(join(pw, "specs", "reports", n), JSON.stringify(v));
@@ -311,19 +332,19 @@ try {
     R("page-spec.readiness.json", { verdict: "READY" }); R("page-spec.build.json", { id: "page-spec", surfaces: { api: "ok" }, dead: [] });
     R("page-spec.verdict.json", { verdict: "SHIP", blocking: 0, severity: { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 }, unreviewed: [] }); R("page-spec.verify.json", { verdict: "PASS" });
     const pa = await post(`${P}/adopt`, { id: "page-spec" });
-    check("the page's Adopt on a reviewed + verified spec → CP3", pa.status === 200 && pa.json.feature.phase === "cp3" && pa.json.feature.worktree === pw, JSON.stringify(pa.json));
+    check("the host's Adopt on a reviewed + verified spec → CP3", pa.status === 200 && pa.json.feature.phase === "cp3" && pa.json.feature.worktree === pw, JSON.stringify(pa.json));
     check("…and the CLI sees it", cli(["ticket", "show", "page-spec", "--json"]).json?.feature?.phase === "cp3");
     // a refused transition gives the lease back (replyLead used to keep it on every refusal)
     const lr = await post(`${P}/features/page-spec/lead`, { text: "hello" });
     check("a refused lead reply (not in a conversation) → 409, and the lease is released", lr.status === 409 && !existsSync(join(globalDir, "cohorte-ui", "leases", id, "page-spec.lock")), JSON.stringify(lr));
     check("…the CLI's too", cli(["lead", "page-spec", "--note", "x"]).code !== 0 && !existsSync(join(globalDir, "cohorte-ui", "leases", id, "page-spec.lock")));
-    // adopting a shipped spec over a dead (abandoned) record the page has cached is not "changed outside cohorte"
+    // adopting a shipped spec over a dead (abandoned) record the host has cached is not "changed outside cohorte"
     const rw = join(home, "app-revived");
     spawnSync("git", ["-C", proj, "worktree", "add", "-q", "-b", "feature/revived", rw]);
     writeFileSync(join(rw, "specs", "revived.md"), "---\nfeature_id: revived\ntitle: Revived\nstatus: frozen\n---\n");
     check("adopt revived → CP2", cli(["adopt", "revived"]).code === 2);
     check("…abandoned at a terminal", term(["checkpoint", "revived", "abandon", "--json"], "yes\n").json?.feature?.phase === "abandoned");
-    check("the page has it abandoned", (await call(`${P}/features/revived`)).json.phase === "abandoned");
+    check("the host has it abandoned", (await call(`${P}/features/revived`)).json.phase === "abandoned");
     writeFileSync(join(rw, "specs", "revived.md"), "---\nfeature_id: revived\ntitle: Revived\nstatus: shipped\n---\n");
     const rv = cli(["adopt", "revived", "--json"]);
     const seenR = (await call(`${P}/features/revived`)).json;
@@ -346,15 +367,15 @@ try {
 
   console.log("a record edited outside cohorte never ships");
   {
-    // page-spec sits at CP3 (adopted above); the page has it cached. An agent rewrites its JSON: shipped, pending ship.
+    // page-spec sits at CP3 (adopted above); the host has it cached. An agent rewrites its JSON: shipped, pending ship.
     const fpath = join(globalDir, "cohorte-ui", "features", id, "page-spec.json");
     const rec = JSON.parse(readFileSync(fpath, "utf8"));
     writeFileSync(fpath, JSON.stringify({ ...rec, phase: "shipping", checkpoint: null, pending: { stage: "ship", at: new Date().toISOString(), by: "cli" } }));
     const seen = (await call(`${P}/features/page-spec`)).json;
-    check("the page flags it: changed outside cohorte", seen.integrity && /changed outside cohorte/.test(seen.integrity.reason), JSON.stringify(seen.integrity));
+    check("the host flags it: changed outside cohorte", seen.integrity && /changed outside cohorte/.test(seen.integrity.reason), JSON.stringify(seen.integrity));
     const drv = cli(["autopilot", "page-spec", "--driven", "--json"]);
     check("…and a drive refuses to start the ship stage on it", drv.code !== 0 && !(cli(["ticket", "show", "page-spec", "--json"]).json?.feature?.stages || []).some((x) => x.stage === "ship"), `${drv.code} ${drv.err.slice(-300)}`);
-    // an agent of a UI run that scrubs its env still runs below a cohorte run: the CLI walks its ancestry
+    // an agent of a run that scrubs its env still runs below a cohorte run: the CLI walks its ancestry
     process.env.COHORTE_TEST_CLI = cliPath; process.env.COHORTE_TEST_PROJECT = proj;
     process.env.CLAUDE_CONFIG_DIR = globalDir;
     const po = await post(`${P}/po`, { text: "CALL_COHORTE please" });
@@ -369,9 +390,9 @@ try {
     const leaseDir = join(globalDir, "cohorte-ui", "leases", id);
     mkdirSync(leaseDir, { recursive: true });
     writeFileSync(join(leaseDir, "plain-spec.lock"), JSON.stringify({ pid: process.pid, start: 1000, by: "cli", at: "2020-01-01T00:00:00Z", token: "x" }));
-    check("a lease whose pid now names another process is stale: the page may act", (await post(`${P}/features/plain-spec/checkpoint`, { action: "reframe", text: "x" })).status !== 409);
+    check("a lease whose pid now names another process is stale: the host may act", (await post(`${P}/features/plain-spec/checkpoint`, { action: "reframe", text: "x" })).status !== 409);
     const sleeper = spawn("sleep", ["30"], { stdio: "ignore" });
-    const startOf = require(join(root, "ui/dist-server/server/proc.js")).startOf;
+    const startOf = require(join(dist, "proc.js")).startOf;
     await sleep(300);
     writeFileSync(join(leaseDir, "plain-spec.lock"), JSON.stringify({ pid: sleeper.pid, start: startOf(sleeper.pid), by: "cli", at: new Date().toISOString(), token: "y" }));
     const held = await post(`${P}/features/plain-spec/checkpoint`, { action: "continue" });
@@ -397,7 +418,6 @@ try {
     check("cohorte committed under the GitHub identity, in that repo only", spawnSync("git", ["-C", nroot, "log", "--format=%an <%ae>"], { env: e2, encoding: "utf8" }).stdout.trim().split("\n").every((x) => x === "Octo Cat <583231+octo@users.noreply.github.com>"));
     const nt = spawnSync(process.execPath, [cliPath, "ticket", "list", "--project", nroot, "--json"], { env: e2, encoding: "utf8" });
     check("the first version's tickets are in its backlog", nt.status === 0 && JSON.parse(nt.stdout).tickets.filter((x) => x.status === "backlog").length === 2, nt.stdout.slice(0, 300) + nt.stderr);
-    check("the page lists it as an ordinary project", (await call("/api/state")).json.projects.some((x) => x.root === nroot && !x.founding));
   }
   console.log("watch, pause, cancel, resume");
   {
@@ -471,8 +491,8 @@ try {
   failures++;
   console.error(e);
 } finally {
-  stream.destroy();
-  await ui.close();
+  unwatch();
+  host.flow.stop(); host.jobs.stopAll(); host.runs.stopAll(); host.runs.flush();
   try { rmSync(home, { recursive: true, force: true }); } catch { /* temp */ }
 }
 

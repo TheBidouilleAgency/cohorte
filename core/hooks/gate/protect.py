@@ -213,7 +213,7 @@ class SelfProtection(object):
 
     def deny_core(self, via, verb, raw):
         self.deny("%s would %s `%s`, inside the machine-wide cohorte install (the core every "
-                  "project runs, cohorte ui's state, the global cohorte-* commands, agents and "
+                  "project runs, the flow's state, the global cohorte-* commands, agents and "
                   "workflows) — agents never write there (self-protection). `cohorte update`, "
                   "run by the human, is how it changes" % (via, verb, raw))
 
