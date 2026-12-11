@@ -65,11 +65,11 @@ Ask ONLY what you couldn't confidently detect. Batch related questions. Cover:
   main checkout? If worktrees: DB-per-worktree? port bases? compose file?
 - **Gate** — confirm the destructive commands to hard-deny and the ones to confirm-first (seed from the
   detected DB/migration tooling + always git commit/push/merge/rebase/reset).
-- **Personas** — keep the default `/cohorte-brainstorm` panel, or customize members for this domain?
+- **Personas** — keep the default `/cohorte-ticket` panel, or customize members for this domain?
 
 Prefer sensible defaults from Phase 1 as the first (Recommended) option in each question.
 
-- **Kanban** (optional) — mirror this project's pipeline (`/cohorte-brainstorm`…`/cohorte-ship`) onto an Obsidian
+- **Kanban** (optional) — mirror this project's pipeline (`/cohorte-ticket`…`/cohorte-ship`) onto an Obsidian
   Kanban board? If the human says yes: confirm the shared vault path (`obsidian.vault_path` in
   `<config>`; ask if empty) and the board's location inside it (default
   `<ProjectName>/Tasks.md`). Phase 4 creates the board and records the link. Default: no.

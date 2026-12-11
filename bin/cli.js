@@ -195,7 +195,7 @@ async function staleVersionNotice() {
 Next, in each project:
   1. Open it in Claude Code and run  /cohorte-setup  (once) — it writes PIPELINE.md, renders the
      surface agents into .claude/agents and runs  cohorte sync  to wire the gate.
-  2. Commit what it lists, then  /cohorte-brainstorm  to start a feature.
+  2. Commit what it lists, then  /cohorte-ticket  to start a feature.
 Already-wired projects: run  /cohorte-update  inside each to pick up this version.`);
     } else if (mode === 'sync') {
       const { sync } = require('../lib/project.js');

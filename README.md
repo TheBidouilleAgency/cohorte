@@ -21,7 +21,7 @@ stack — and everything it generates is committed with the project.
   **stateless agents** that only communicate through a frozen contract:
 
   ```
-  /cohorte-brainstorm → /cohorte-spec → (design) → /cohorte-build <id> → /cohorte-review → (/cohorte-fix) → /cohorte-ship
+  /cohorte-ticket → /cohorte-spec → (design) → /cohorte-build <id> → /cohorte-review → (/cohorte-fix) → /cohorte-ship
   ```
 
 <div align="center">
@@ -137,9 +137,9 @@ design system), **interviews** you for the gaps, and **generates**:
   [Serena](https://github.com/oraios/serena) by default (`graphify` or `none` via `retrieval.provider`)
 - `scripts/new-feature.sh` + `remove-feature.sh` — parallel worktree isolation (if you enable it)
 - `specs/_template.md` (and, on first decision, `specs/_decisions.md` — the project's one-line-per-decision
-  journal, read by `/cohorte-brainstorm`, `/cohorte-spec` and `/cohorte-audit`)
+  journal, read by `/cohorte-spec` and `/cohorte-audit`)
 
-Sanity-check `PIPELINE.md`, commit what init lists, and run `/cohorte-brainstorm`.
+Sanity-check `PIPELINE.md`, commit what init lists, and run `/cohorte-ticket`.
 
 ## Update
 
@@ -200,10 +200,7 @@ From a git checkout, the flow verbs refuse to run an `engine/dist` build older t
 | Command              | Role                                                                                  |
 | -------------------- | ------------------------------------------------------------------------------------- |
 | `/cohorte-setup`     | Detect stack → interview → generate the profile + agents. Run once per project.       |
-| `/cohorte-intake [paste]`    | Triage anything that arrives (ticket, email, trace, thread) into a `/cohorte-patch` handoff or a brainstorm seed — staged to disk, carded in Ideas. |
-| `/cohorte-brainstorm`        | Interactive persona panel that pressure-tests a feature idea.                         |
-| `/cohorte-spec`              | Freeze the feature spec + contract into `specs/<id>.md` (UI features also get a standalone design brief at `specs/design/<id>.md`). Also applies review returns. |
-| `/cohorte-patch [bug]`       | Bug-fix entry: triage a bug and freeze a ~60-line patch spec (`specs/patch-<slug>.md`) whose regression test replaces the contract. Then the normal `/cohorte-build → review → ship`. |
+| `/cohorte-spec`              | Freeze the feature spec + contract into `specs/<id>.md` (UI features also get a standalone design brief at `specs/design/<id>.md`). A bug gets a ~60-line patch spec (`kind: patch`) whose regression test replaces the contract. Also applies review returns. |
 | `/cohorte-build <id>`        | Readiness gate on the frozen spec, then the lead authors the contract and dispatches one implementer per surface in parallel. |
 | `/cohorte-review <id>`       | Read-only review agents (one per touched surface, parallel) audit the diff vs the spec; out-of-scope findings go to the refactor backlog. `--pr <num>` reviews an **incoming** GitHub PR in a throwaway worktree and offers to post the report as a comment. |
 | `/cohorte-fix <id>`          | Apply a review report: remediation into the spec, re-dispatch only the surfaces with findings. |

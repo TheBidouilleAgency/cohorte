@@ -93,7 +93,7 @@ until 2.2.0 and was retired; the file contract it used is still written on every
 ## Model routing — pay for judgment, not mechanics
 
 - Mechanical **commands** pin `model: sonnet` in their frontmatter, so the lead's orchestration
-  turns never bill at the session model (often Opus). Interactive commands (`/cohorte-brainstorm`,
+  turns never bill at the session model (often Opus). Interactive commands (`/cohorte-ticket`,
   `/cohorte-spec`, `/cohorte-setup`) deliberately inherit.
 - **Surface agents** pin their profile tier: `sonnet` by default (implementers mostly apply a
   frozen contract), `haiku` for purely mechanical surfaces, `inherit` only when a surface makes

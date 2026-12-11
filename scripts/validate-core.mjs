@@ -27,8 +27,7 @@ const frontmatter = (text) => {
 const PINNED = ["cohorte-build", "cohorte-review", "cohorte-fix", "cohorte-ship",
   "cohorte-audit", "cohorte-check", "cohorte-update", "cohorte-fleet", "cohorte-verify",
   "cohorte-journal", "cohorte-product"];
-const UNPINNED = ["cohorte-brainstorm", "cohorte-spec", "cohorte-setup", "cohorte-patch",
-  "cohorte-intake", "cohorte-learn", "cohorte-ticket", "cohorte-plan"];
+const UNPINNED = ["cohorte-spec", "cohorte-setup", "cohorte-learn", "cohorte-ticket", "cohorte-plan"];
 
 // Every command must carry the `cohorte-` prefix. This replaces the old RESERVED
 // blocklist, which chased collisions one name at a time and always lagged: a command
@@ -395,7 +394,7 @@ for (const dir of ["core/commands", "core/agents", "core/templates", "core/workf
 // having opened neither the config nor PIPELINE.md, and a merged feature's card
 // stayed in "Ready to build". `kanban-move.sh auto` moved resolution into the
 // script; this keeps it there. Prose is not a call site — the literal invocation is.
-const KANBAN_STAGES = ["brainstorm", "spec", "build", "review", "fix", "ship", "patch", "intake"];
+const KANBAN_STAGES = ["spec", "build", "review", "fix", "ship"];
 for (const c of KANBAN_STAGES) {
   const path = `core/commands/${PREFIX}${c}.md`;
   const text = read(path);

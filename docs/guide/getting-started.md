@@ -93,7 +93,7 @@ One-time per project, interactive, in five steps:
    - **UI language**, **RBAC** hierarchy, **design system** (provider, kit/token paths),
      **code retrieval** provider (Serena by default), **isolation** (parallel git worktrees with
      per-feature DB + ports), **gate** patterns (destructive commands to deny / confirm), and the
-     `/cohorte-brainstorm` **personas**.
+     `/cohorte-ticket` **personas**.
    - Optional: **kanban** mirror (Obsidian board) question (default No).
 3. **Draft** — shows you the assembled `PIPELINE.md` for approval.
 4. **Write & render** — writes `PIPELINE.md`, renders one agent per surface into the project's
@@ -136,7 +136,7 @@ walks through a fresh install.
 ## Your first feature
 
 ```
-/cohorte-brainstorm          ← pressure-test the idea with the persona panel
+/cohorte-ticket          ← pressure-test the idea with the persona panel
 /clear
 /cohorte-spec                ← freeze specs/<id>.md — the single source of truth
 /clear

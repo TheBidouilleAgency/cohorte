@@ -58,7 +58,7 @@ cases where you shouldn't use it.
 ## The loop, end to end
 
 ```
-/cohorte-brainstorm   →  a persona panel pressure-tests the idea
+/cohorte-ticket   →  a persona panel pressure-tests the idea
 /cohorte-spec         →  the frozen spec + contract — the single source of truth
 /cohorte-build <id>   →  one implementer per surface, in parallel
 /cohorte-review <id>  →  one reviewer per touched surface, adversarially cross-checked

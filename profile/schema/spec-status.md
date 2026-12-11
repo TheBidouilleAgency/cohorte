@@ -27,7 +27,7 @@ and `blocked` when it gives up; every reader routes on them, and a stamp on a sp
 silent no-op.
 
 **`kind` — feature (default) or `patch`.** Orthogonal to `status`, and — with `migrations`
-(below) — the only other front-matter field commands route on. `/cohorte-patch` freezes `specs/patch-<slug>.md` with `kind: patch` from
+(below) — the only other front-matter field commands route on. `/cohorte-spec` (bug) freezes `specs/patch-<slug>.md` with `kind: patch` from
 `templates/patch.template.md`: a ~60-line bug spec whose §4 **regression test** replaces §5 CONTRACT
 as the thing the diff is checked against. It moves through the same states and the same commands —
 `/cohorte-build` → `/cohorte-review` → `/cohorte-fix`* → `/cohorte-ship` — which is the whole design:
@@ -41,7 +41,7 @@ a patch is a spec, so nothing downstream is special-cased beyond three lines.
 
 A patch may span **several surfaces** — one bug, one repro, one spec. What it may never do is add
 **new** contract surface area: two surfaces agreeing on a shape that doesn't exist yet is what §5 is
-for, so `/cohorte-patch` routes that to `/cohorte-spec` instead. Changing an *existing* contract entry
+for, so `/cohorte-spec` (bug) routes that to `/cohorte-spec` instead. Changing an *existing* contract entry
 is a legitimate delta. The patch template keeps contract on **§5** and acceptance on **§9** — the two
 numbers `review.md` and `implementer.template.md` name verbatim — and simply has no §8.
 

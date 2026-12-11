@@ -30,7 +30,7 @@ repo: { layout: monorepo, workspace_tool: turborepo }
 
 `vcs.default_branch` is the diff base for reviews and the PR base; the branch prefix drives the
 isolation scripts and `/cohorte-ship`. `patch_branch_prefix` is the same for a `kind: patch` spec
-(`/cohorte-patch`) — optional, and a profile that predates it falls back to `fix/`.
+(`/cohorte-spec` on a bug) — optional, and a profile that predates it falls back to `fix/`.
 
 ### Code retrieval
 
@@ -178,7 +178,7 @@ design:
   tokens_path: apps/web/src/index.css
 ```
 
-`rbac.enabled` turns on the role personas in `/cohorte-brainstorm`, and the authz audit in `/cohorte-review`. See [Design system](/guide/design-system) for the design
+`rbac.enabled` turns on the role personas in `/cohorte-ticket`, and the authz audit in `/cohorte-review`. See [Design system](/guide/design-system) for the design
 block.
 
 ### Isolation
@@ -217,7 +217,7 @@ See [Gate & permissions](/reference/gate) for how the project gate (`.claude/hoo
   you customize agents** — never by editing the agent files, which reconcile regenerates.
 - **Testing** — the TDD contract per surface (what a test must cover, DB isolation).
 - **Design brief note** — feeds `/cohorte-spec` §8 and the design step.
-- **Personas** — the `/cohorte-brainstorm` panel; one per RBAC role when enabled.
+- **Personas** — the `/cohorte-ticket` panel; one per RBAC role when enabled.
 
 ## Reconcile — how the profile survives core upgrades
 

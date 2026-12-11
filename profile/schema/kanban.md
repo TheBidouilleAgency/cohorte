@@ -39,7 +39,7 @@ like; the dashboard re-reads it.
 **Card format.** A card is a Kanban list item under a `## <column>` heading:
 `- [ ] <human title>  #<feature_id>`. The `#<feature_id>` tag is the join key between a card and its
 `specs/<feature_id>.md`; it is how every stage finds *its* card (Grep the board for `#<id>`). Free-text
-notes a human writes as sub-bullets under an Ideas card are seed context for `/cohorte-brainstorm`. Never touch
+notes a human writes as sub-bullets under an Ideas card are seed context for `/cohorte-ticket`. Never touch
 the trailing `%% kanban:settings … %%` block or the `kanban-plugin: board` front-matter.
 
 Once shipped, `/cohorte-ship` appends the **PR number** to the card — `- [ ] <title> #<feature_id> — PR #<num>`.
@@ -83,17 +83,16 @@ card per `#<id>`, whole line moved tag-preserved, card created in the target col
 
 **Tag before you move.** The join key is the `#<id>` tag, and an **Ideas** card a human typed by hand
 does not have one. Moving it first finds nothing, creates a second card, and strands the original in
-Ideas — so `/cohorte-brainstorm` appends the tag to the picked line before its first move.
+Ideas — so `/cohorte-spec` appends the tag to the picked line before its first move.
 
 **Stage → column**, used both by each pipeline command (to move its card live) and by backfill:
 
 | Pipeline moment                         | Column          |
 | --------------------------------------- | --------------- |
 | human drops a raw idea (manual)         | `ideas`         |
-| `/cohorte-brainstorm` picks it up               | `brainstorm`    |
 | `/cohorte-spec` opens (draft)                   | `spec`          |
 | `/cohorte-spec` freezes (`status: frozen`)      | `ready`         |
-| `/cohorte-patch` triages / freezes              | `spec` → `ready` (card titled `[patch] <title>`, tag `#patch-<slug>`) |
+| `/cohorte-spec` (bug) triages / freezes             | `spec` → `ready` (card titled `[patch] <title>`, tag `#patch-<slug>`) |
 | `/cohorte-build`                                | `building`      |
 | `/cohorte-review`                               | `review`        |
 | `/cohorte-fix`                                  | `fix`           |

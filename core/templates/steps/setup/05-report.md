@@ -4,8 +4,8 @@
 
 Print: the core version (`<core>/pipeline/VERSION`), the `<sync>` output, the files written/rendered, the surface→agent mapping, and the
 tailored workflow line, e.g.
-`/cohorte-brainstorm → /cohorte-spec → (design) → /cohorte-build <id> → test → /cohorte-review → /cohorte-ship`. Tell the human to sanity-check
-`PIPELINE.md`, commit it, and run `/cohorte-brainstorm` to start a feature. Note that this was the one-time
+`/cohorte-ticket → /cohorte-spec → (design) → /cohorte-build <id> → test → /cohorte-review → /cohorte-ship`. Tell the human to sanity-check
+`PIPELINE.md`, commit it, and run `/cohorte-ticket` to start a feature. Note that this was the one-time
 setup: from now on `/cohorte-update` both refreshes the core AND reconciles the generated files
 (`<core>/pipeline/schema/reconcile.md`), and `/cohorte-build` auto-grows surfaces — re-running `/cohorte-setup` is only for deep
 stack changes (package manager, contract mechanism, surface overhaul).

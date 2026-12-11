@@ -40,7 +40,7 @@ builds itself. Say which mode you ran in your last line.
   on `<default_branch>` run `git switch <prefix>$ARGUMENTS 2>/dev/null || git switch -c <prefix>$ARGUMENTS`
   (uncommitted work carries over). `<prefix>` = `vcs.patch_branch_prefix` (else `fix/`) for
   `kind: patch`, `vcs.feature_branch_prefix` otherwise. On some *other* branch ⇒ say which and ask.
-- **`kind: patch` in the front-matter ⇒ this is a bug fix** frozen by `/cohorte-patch`, and it is
+- **`kind: patch` in the front-matter ⇒ this is a bug fix** frozen by `/cohorte-spec` (Mode P), and it is
   built by this command like any other spec, with two differences called out where they apply: §1.6
   judges it against its regression test instead of a contract, and §2 authors no contract unless §5
   carries a delta. Everything else — surface mapping, parallel dispatch, roll call, metrics — is
@@ -95,7 +95,7 @@ One `>>` in the Bash call you're already making. Nothing added ⇒ nothing to ap
 **Zero extra agents: you already hold the spec, the profile and the reconciled surface list.** The
 whole point is that a bancal spec costs one verdict here instead of N implementers discovering it in
 parallel. Judge the frozen contract on **implementability only** — never on whether the feature is a
-good idea (that was `/cohorte-brainstorm`), never by re-reading files you don't already need:
+good idea (that was `/cohorte-ticket`), never by re-reading files you don't already need:
 
 1. **Contract completeness** (§5) — every endpoint/interface has method+path (or signature), auth,
    request fields with types + validation, the success shape, and its error cases. A missing
@@ -156,7 +156,7 @@ case: a bug fix corrects behaviour behind a shape that already exists, and re-au
 would put the contract file in the diff for nothing. Say you skipped it and why, in one line. A patch
 whose §5 **does** carry a delta is authored exactly as below, from the delta, against the existing
 file — never rewritten from scratch. (A patch needing *new* contract surface area never reaches here:
-`/cohorte-patch` §3 routes it to `/cohorte-spec`.) When you skip, still run `<core>/pipeline/scripts/phase-clock.sh start $ARGUMENTS build` on its own —
+`/cohorte-spec` Mode P routes it to Mode A.) When you skip, still run `<core>/pipeline/scripts/phase-clock.sh start $ARGUMENTS build` on its own —
 the skipped postcondition is where §4's wall-clock start comes from, and a build with no start
 writes a metrics line with no duration.
 

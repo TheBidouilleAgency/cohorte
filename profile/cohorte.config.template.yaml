@@ -17,7 +17,7 @@ obsidian:
   vault_path: ""              # cfg:vault_path
 
 # ── kanban (dev pipeline mirror) ─────────────────────────────────────────────
-# Mirrors /cohorte-brainstorm…/cohorte-ship onto an Obsidian Kanban board — one board per project. The
+# Mirrors /cohorte-ticket…/cohorte-ship onto an Obsidian Kanban board — one board per project. The
 # board path points at your PERSONAL vault, so it is machine-specific and lives here (never
 # committed in a repo's PIPELINE.md). /cohorte-setup + /cohorte-update write `boards` for you.
 # See ~/.claude/cohorte/pipeline/schema/kanban.md.
