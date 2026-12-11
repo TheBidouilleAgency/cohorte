@@ -190,9 +190,6 @@ for the native document — versioned, described in [JSON outputs](docs/referenc
 through `lib/`, so every consumer answers from one implementation and the repo never gets two verdicts.
 [Francois](https://github.com/antoine-gmnz/francois) reads cohorte natively through `--json` and `cohorte watch`.
 
-`--panel` (on `specs`, `doctor`, `metrics`) is **deprecated** and goes in 5.0: it fed the
-`francois-plugin-cohorte` extension, which is retired now that Francois reads cohorte natively.
-
 ## Releasing (maintainers)
 
 Bump `"version"` in `package.json` and add its `## X.Y.Z — YYYY-MM-DD` section to `CHANGELOG.md`, then
@@ -225,19 +222,12 @@ From a git checkout, the flow verbs refuse to run an `engine/dist` build older t
 | `/cohorte-fleet plan\|status\|sync` | Fly several features in parallel: overlap matrix + merge order, one worktree per feature, live status, post-merge rebase sweep. Coordination only — never headless execution. |
 | `/cohorte-verify <id>`       | Start the app, run smoke/e2e (and migrations down-then-up on a dev DB), tick the runtime DoD items with evidence. Ship blocks on a FAIL. |
 | `/cohorte-ship <id>`         | Release agent commits, pushes, opens the PR; watches CI; proposes worktree teardown.  |
-| `/cohorte-revert <id>`       | Revert a shipped feature through a PR (never pushed to the default branch), running its `## Rollback` down migration on a dev DB. |
 | `/cohorte-audit [path]`      | Prioritized refactor backlog for existing code.                                       |
-| `/cohorte-refactor <domain>` | Apply the backlog for one surface, TDD-first, then freeze the round as a `kind: refactor` spec that goes review → ship. |
 | `/cohorte-retro [last n]`    | Mine the learning journal and the accumulated review findings for patterns; ratified ones become §Conventions rules and the surface agents are re-rendered — the next build never produces the finding. |
 | `/cohorte-po [request]`      | The product owner (company flow): a business conversation that ends in ticket proposals. |
 | `/cohorte-lead <ticket>`     | The lead (company flow): frames a validated ticket with the developer, writes the spec, posts the plan for CP1. |
 | `/cohorte-learn <id>`        | Write the feature's journal entries — findings, red checks, corrections, contested decisions — for the retro to count. |
-| `/cohorte-acceptance <ticket>` | The acceptance note of a merged ticket, in the business's words (CP4). |
 | `/cohorte-product-map`       | Write `PRODUCT.md` — what the product does, in business language — for the product owner. |
-| `/cohorte-vision [idea]`     | New project (company flow): the PO turns an idea into a vision and the first version's tickets. |
-| `/cohorte-foundation [brief]` | New project: the lead chooses the stack with the developer — or follows one of their projects. |
-| `/cohorte-scaffold`          | New project: the walking skeleton from the approved plan — official generators, checks green, committed. |
-| `/cohorte-align-ds`          | Align the code UI kit to the design system (no-op if none configured).                |
 | `/cohorte-update-pipeline`   | Refresh the machine install, re-wire this repo (`cohorte sync`) and reconcile its generated files. |
 | `/cohorte-doctor`            | Diagnose the installation (core, agents↔surfaces, hooks, gate, retrieval, worktrees). |
 
@@ -248,8 +238,8 @@ type: a **product owner** agent talks with the business and drafts tickets (**CP
 validates), a developer takes one and frames it with a **lead** agent (**CP1**: they approve the plan),
 an **autopilot** runs build → review → fix → verify — each stage a fresh session on its own model, a
 **decider** answering mid-run questions only from what is already settled — and stops only on a signal
-(**CP2**) or when it is ready to ship (**CP3**). The PR opens, you merge (or let it), the PO writes the
-acceptance note and the requester checks it (**CP4**). Every feature leaves a journal that
+(**CP2**) or when it is ready to ship (**CP3**). The PR opens, you merge (or let it), and the feature
+is done. Every feature leaves a journal that
 `/cohorte-retro` turns into ratified rules. Tickets live in your Obsidian vault.
 [The company flow →](https://thebidouilleagency.github.io/cohorte/guide/company-flow)
 
@@ -304,18 +294,16 @@ Rules that make it safe:
 
 ### Workflows — deterministic multi-agent runs
 
-Four **workflow scripts** ship for the Claude Code Workflow runtime — the same fan-out the
+Two **workflow scripts** ship for the Claude Code Workflow runtime — the same fan-out the
 commands orchestrate, but driven by a deterministic script instead of the lead reasoning it out
-turn by turn. They are installed in `~/.claude/workflows/`. `cohorte-audit.js` and `cohorte-refactor.js` are
-the **only** implementation of `/cohorte-audit` and `/cohorte-refactor` (the commands launch them);
-`cohorte-review.js` is an opt-in variant of `/cohorte-review`; `cohorte-loop.js` exists **only** as a workflow:
+turn by turn. They are installed in `~/.claude/workflows/`. `cohorte-audit.js` is the **only**
+implementation of `/cohorte-audit` (the command launches it); `cohorte-review.js` is an opt-in variant of
+`/cohorte-review`:
 
 | Script                  | What it runs                                                                              |
 | ----------------------- | ----------------------------------------------------------------------------------------- |
 | `cohorte-review.js`     | Preflight gate (aborts while red — zero agents), one reviewer per touched surface, adversarial cross-check of CRITICAL/security findings, merged verdict only. |
 | `cohorte-audit.js`      | One auditor per domain (every surface + shared) concurrently, prioritized `specs/refactor-backlog.md`. |
-| `cohorte-refactor.js`   | `shared` first and alone, then parallel surface implementers, per-domain verify + one retry. |
-| `cohorte-loop.js`       | The loop workflow — build → review → [fix → review]* for one feature, unattended and resumable; exits on zero blocking findings, treading water, maxRounds, or anything that needs a human (contract change, unreviewed surface). No conversational fallback, on purpose. |
 
 The essentials:
 

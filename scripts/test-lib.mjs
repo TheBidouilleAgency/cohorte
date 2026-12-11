@@ -138,7 +138,7 @@ console.log("doctor.js — the /cohorte-doctor port");
     "```",
   ].join("\n"));
   write(join(g, "cohorte", "pipeline", "VERSION"), "9.9.9\n");
-  for (const w of ["cohorte-review.js", "cohorte-audit.js", "cohorte-refactor.js", "cohorte-loop.js"]) {
+  for (const w of ["cohorte-review.js", "cohorte-audit.js"]) {
     write(join(g, "workflows", w), "x");
   }
   write(join(g, "agents", "cohorte-profile-reader.md"), "x");

@@ -47,7 +47,7 @@ fix only with the human's go-ahead (or hand them the command).
    (`cohorte-review.md`, `cohorte-release.md`, `cohorte-profile-reader.md` in `<fixed-agents>/`) must
    each carry their `model:` line too (sonnet/haiku/haiku).
    **Command pins:** every mechanical command file
-   (`build`, `review`, `fix`, `ship`, `audit`, `refactor`, `doctor`, `align-ds`,
+   (`build`, `review`, `fix`, `ship`, `audit`, `doctor`,
    `update-pipeline`, `fleet` — `cohorte-<name>.md` in `~/.claude/commands/`) carries `model: sonnet` in
    its frontmatter — ⚠️ if missing (the lead's orchestration turn then bills at the session model,
    e.g. Opus/Fable). `brainstorm`, `spec`, `patch`, and `init-pipeline` are intentionally unpinned
@@ -71,7 +71,7 @@ fix only with the human's go-ahead (or hand them the command).
 4. **Retrieval** (if `retrieval.provider` ≠ `none`). Run the `<core>/pipeline/schema/retrieval.md` health
    check: CLI resolvable from PATH, `.mcp.json` entry present in PATH-proof launcher form,
    `.serena/` gitignored, server actually connects.
-5. **Design** (if `design.enabled`). `snapshot_dir` exists and is committed; `ui_kit_path` +
+5. **Design** (if `design.enabled`). `ui_kit_path` +
    `tokens_path` exist; if `provider: claude-design`, `DesignSync` responds (`list_files` on the `design_system_project`) and
    `design_system_project` is reachable. Recall: spec `design_files` are full
    `…/design/p/<projectId>?file=<file>` links that carry their own project + page; `design_project` is
@@ -92,18 +92,16 @@ fix only with the human's go-ahead (or hand them the command).
    other key whose board file exists (a **rename** orphaned the link — re-key it via
    `/cohorte-update-pipeline`), and an entry whose board file no longer exists at
    `vault_path`-relative `board` (moved or renamed in the vault).
-8. **Workflows** (`<core>/pipeline/schema/workflows.md`: `/cohorte-audit`, `/cohorte-refactor` and `/cohorte-loop` run
-   only as workflows, `/cohorte-review` has an opt-in variant; the core cycle works without them, so failures here
-   are ⚠️ at most, never ❌ — but say plainly that audit, refactor and the loop are unavailable). Report which path this machine will
+8. **Workflows** (`<core>/pipeline/schema/workflows.md`: `/cohorte-audit` runs only as a workflow, `/cohorte-review`
+   has an opt-in variant; the core cycle works without them, so failures here are ⚠️ at most, never ❌ — but say
+   plainly that the audit is unavailable). Report which path this machine will
    take and why:
    - **Claude Code version** ≥ 2.1.154 (`claude --version 2>/dev/null | head -1`) — older or no CLI
      on PATH ⇒ conversational only. This is the **workflow** floor and the only one that gates this
      check; do NOT raise it to match a newer feature's floor, or every install between the two
      versions reads as broken while its workflows run fine.
-   - **Scripts present:** `<workflows>/cohorte-review.js` + `cohorte-audit.js` + `cohorte-refactor.js` + `cohorte-loop.js` —
-     missing on a current core ⇒ half-done install, re-run install/update. (The loop workflow (`cohorte-loop.js`) is
-     **workflow-only** — no command file exists on purpose; without this runtime it refuses
-     rather than degrading to a conversational loop.)
+   - **Scripts present:** `<workflows>/cohorte-review.js` + `cohorte-audit.js` — missing on a current core ⇒
+     half-done install, re-run install/update.
    - **Phase-0 agent present:** `<fixed-agents>/cohorte-profile-reader.md` — the workflows abort without it.
    - **Workflows enabled in this session** — the `Workflow` tool is in your own toolset right now;
      absent ⇒ disabled for this session (a setting or an old client), conversational path.

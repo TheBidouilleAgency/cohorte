@@ -30,8 +30,8 @@ const obj = (properties, required = Object.keys(properties)) => ({ type: "object
 const nullable = (s) => (s.$ref ? { anyOf: [s, { type: "null" }] } : { ...s, type: [].concat(s.type, "null") });
 const ref = (n) => ({ $ref: `#/$defs/${n}` });
 
-const TICKET_STATUS = ["discussion", "validate", "backlog", "framing", "building", "checkpoint", "pr", "acceptance", "done", "rejected"];
-const PHASES = ["provisioning", "framing", "cp1", "freezing", "autopilot", "cp2", "cp3", "shipping", "pr", "merging", "closing", "acceptance", "done", "abandoned", "failed"];
+const TICKET_STATUS = ["discussion", "validate", "backlog", "framing", "building", "checkpoint", "pr", "done", "rejected"];
+const PHASES = ["provisioning", "framing", "cp1", "freezing", "autopilot", "cp2", "cp3", "shipping", "pr", "merging", "closing", "done", "abandoned", "failed"];
 const RUN_STATUS = ["running", "done", "failed", "stopped"];
 
 const ticketProps = {
@@ -131,14 +131,6 @@ const SCHEMAS = {
   "take-over": {
     title: "cohorte take-over <id> --json — the lease cleared",
     ...obj({ schema: tag("take-over"), feature: ref("feature"), was: { type: ["object", "null"] } }),
-  },
-  acceptance: {
-    title: "cohorte accept <id> ok|not-quite --json — CP4 recorded",
-    ...obj({ schema: tag("acceptance"), ticket: ref("ticket"), run: { type: ["object", "null"] } }),
-  },
-  "new-project": {
-    title: "cohorte new-project --json — the founding, done or waiting at a checkpoint",
-    ...obj({ schema: tag("new-project"), founding: obj({ phase: str, root: str }, ["phase", "root"]), waiting: str }, ["schema", "founding"]),
   },
   "ship-check": {
     title: "<core>/pipeline/scripts/ship-check.sh <id> --json — every /cohorte-ship condition, checked from the files",

@@ -37,11 +37,6 @@ Half-copied or stale core. Re-run `npm i -g cohorte@latest && cohorte update`. `
 check 1 (Core & pointer) also flags a missing `manifest.json` — the signature of a core copied by
 hand.
 
-**`/cohorte-loop` is not in the command list.**
-Expected: the loop is **workflow-only** — there is no `cohorte-loop.md`, only
-`~/.claude/workflows/cohorte-loop.js`. Ask *"run the loop workflow for `<id>`"* (Claude Code ≥
-2.1.154 with workflows enabled). See [Workflows](/guide/workflows).
-
 **Kanban cards stopped moving — with no error anywhere.**
 Every caller chains the shipped scripts with `|| true`, so a missing
 `kanban-move.sh`/`preflight.sh` is a *silent* no-op. `/cohorte-doctor` check 1 is
@@ -68,7 +63,7 @@ The pointer is written by `cohorte sync`, per repo. Warn-level, not broken — r
 `/cohorte-doctor` check 8 (Workflows) tells you which prerequisite fails: Claude Code < 2.1.154,
 workflows disabled for the session, scripts missing from `~/.claude/workflows/`, or the
 `cohorte-profile-reader` agent missing. The conversational commands are the designed fallback —
-nothing is broken (except `/cohorte-loop`, which has no conversational form on purpose).
+nothing is broken (except `/cohorte-audit`, which runs only as a workflow).
 
 ## Coming from 2.x
 

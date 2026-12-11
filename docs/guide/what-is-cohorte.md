@@ -87,8 +87,7 @@ agents at render time, byte-stable dispatch prompts for prompt-cache hits. See
 
 Every phase can run **conversationally** (the slash commands — interactive, the default) and the
 heavyweight phases also ship as **deterministic workflow scripts** for the Claude Code Workflow
-runtime: review, audit, refactor — plus `cohorte-loop.js` (build → review → fix, unattended), which
-exists *only* as a workflow. Same agents, same disk artifacts, same gate — a different
+runtime: review and audit. Same agents, same disk artifacts, same gate — a different
 orchestration engine. Workflows are opt-in and can't ask questions
 mid-run; their design moves every human decision to the edges. See
 [Workflows](/guide/workflows).

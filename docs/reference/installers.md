@@ -27,8 +27,8 @@ cohorte update                           # the same operation; also migrates a 2
 cohorte sync      [project]              # wire one repo (run by /cohorte-init-pipeline and /cohorte-update-pipeline)
 cohorte uninstall [--purge]              # remove what install wrote (--purge also removes your config)
 cohorte uninstall --project [project]    # remove what sync wrote in one repo
-cohorte doctor    [project] [--porcelain | --json | --panel]
-cohorte specs     [project] [--porcelain | --json | --panel]
+cohorte doctor    [project] [--porcelain | --json]
+cohorte specs     [project] [--porcelain | --json]
 cohorte metrics   [project] [--days=N] [--since=ISO] [--runs] [--json]
 cohorte version
 ```
@@ -47,14 +47,12 @@ network call (see [The version check](#the-version-check)).
 ## What `cohorte install` writes
 
 ```
-~/.claude/commands/cohorte-*.md          the 16 slash commands
+~/.claude/commands/cohorte-*.md          the slash commands
 ~/.claude/agents/cohorte-review.md       the fixed agents (surface agents are never written here)
                  cohorte-release.md
                  cohorte-profile-reader.md
-~/.claude/workflows/cohorte-review.js    the four workflow scripts (cohorte-loop.js is workflow-only)
+~/.claude/workflows/cohorte-review.js    the two workflow scripts
                     cohorte-audit.js
-                    cohorte-refactor.js
-                    cohorte-loop.js
 ~/.claude/cohorte/
   pipeline/      PIPELINE.template.md · SCHEMA.md · cohorte.config.template.yaml ·
                  implementer.template.md · CHANGELOG.md · VERSION
@@ -281,7 +279,6 @@ through `lib/`, so every consumer — the CLI, a Francois panel — answers from
 | --- | --- |
 | `--porcelain` | one record per line, fields separated by `U+001F` — a spec title with a space in it never misaligns a field |
 | `--json` | the native document (the full doctor state, the spec list) |
-| `--panel` | **deprecated, removed in 5.0** — the payload the retired `francois-plugin-cohorte` extension rendered (also accepted by `metrics`); prints a warning on stderr |
 
 Tools read `--json` ([JSON outputs](json.md)); Francois does so natively.
 

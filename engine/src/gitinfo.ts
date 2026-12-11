@@ -4,7 +4,7 @@
 // one that `git` itself lists for the worktree — the client never names a path git did not report.
 
 import { spawn } from 'child_process';
-import type { ChangedFile, FileDiff, GitInfo, PullInfo, RemoteInfo } from '../shared/api';
+import type { GitInfo, PullInfo } from '../shared/api';
 
 interface Out { code: number | null; out: string; err: string }
 function run(file: string, args: string[], cwd: string, timeout = 8000, max = 400_000): Promise<Out> {
@@ -79,57 +79,3 @@ export async function pullFor(root: string, branch: string): Promise<PullInfo | 
     checks: !roll.length ? null : bad ? 'failure' : pending ? 'pending' : 'success' };
 }
 export async function ghAvailable(): Promise<boolean> { return (await run('gh', ['--version'], process.cwd(), 4000)).code === 0; }
-
-// ---- diff ----
-const STATUS: Record<string, string> = { A: 'added', M: 'modified', D: 'deleted', R: 'renamed', C: 'copied', T: 'changed' };
-export async function changedFiles(wtPath: string, base: string | null): Promise<ChangedFile[]> {
-  const files = new Map<string, ChangedFile>();
-  if (base) {
-    const mb = await git(wtPath, 'merge-base', base, 'HEAD');
-    if (mb.code === 0 && mb.out.trim()) {
-      const d = await git(wtPath, 'diff', '--name-status', '-z', mb.out.trim());
-      const t = d.out.split('\0').filter(Boolean);
-      for (let i = 0; i < t.length;) {
-        const code = t[i][0];
-        if (code === 'R' || code === 'C') { files.set(t[i + 2], { path: t[i + 2], status: STATUS[code] }); i += 3; } else { files.set(t[i + 1], { path: t[i + 1], status: STATUS[code] || 'modified' }); i += 2; }
-      }
-    }
-  }
-  const un = await git(wtPath, 'ls-files', '--others', '--exclude-standard', '-z');
-  for (const f of un.out.split('\0').filter(Boolean)) files.set(f, { path: f, status: 'untracked' });
-  return [...files.values()].sort((a, b) => a.path.localeCompare(b.path)).slice(0, 500);
-}
-
-export async function fileDiff(wtPath: string, base: string | null, file: string): Promise<FileDiff | null> {
-  const list = await changedFiles(wtPath, base);
-  const entry = list.find((f) => f.path === file);
-  if (!entry) return null;
-  if (entry.status === 'untracked') {
-    const r = await run('git', ['diff', '--no-index', '--no-color', '--', '/dev/null', file], wtPath);
-    return { file, status: entry.status, diff: r.out.slice(0, 200_000), truncated: r.out.length > 200_000 };
-  }
-  let range = 'HEAD';
-  if (base) { const mb = await git(wtPath, 'merge-base', base, 'HEAD'); if (mb.code === 0 && mb.out.trim()) range = mb.out.trim(); }
-  const r = await git(wtPath, 'diff', '--no-color', '--no-ext-diff', range, '--', file);
-  return { file, status: entry.status, diff: r.out.slice(0, 200_000), truncated: r.out.length > 200_000 };
-}
-
-const ghBin = (): string => process.env.COHORTE_GH_BIN || 'gh';
-/** Where the code is hosted, and whether `gh` could create a GitHub repository from here. Read-only. */
-export async function remoteInfo(root: string): Promise<RemoteInfo> {
-  const [origin, branch, ahead, ghv] = await Promise.all([
-    git(root, 'remote', 'get-url', 'origin'), git(root, 'rev-parse', '--abbrev-ref', 'HEAD'),
-    git(root, 'rev-list', '--count', '@{u}..HEAD'), run(ghBin(), ['--version'], root, 4000),
-  ]);
-  let authed = false; let user: string | null = null;
-  if (ghv.code === 0) {
-    const who = await run(ghBin(), ['api', 'user', '--jq', '.login'], root, 10000);
-    authed = who.code === 0 && !!who.out.trim();
-    user = authed ? who.out.trim().split('\n')[0].slice(0, 100) : null;
-  }
-  return { origin: origin.code === 0 ? origin.out.trim() || null : null, branch: branch.code === 0 ? branch.out.trim() || null : null,
-    ahead: ahead.code === 0 ? Number(ahead.out.trim()) || 0 : null, gh: { installed: ghv.code === 0, authed, user } };
-}
-
-/** A bounded, shell-less process run (tool probes for the foundations context). */
-export const probe = (file: string, args: string[], cwd: string, timeout = 4000): Promise<{ code: number | null; out: string; err: string }> => run(file, args, cwd, timeout, 20_000);

@@ -32,7 +32,7 @@ will not ask)" and stop.
 ## 1. Inputs
 
 - `specs/$ARGUMENTS.md` must exist. `status: merged` or `abandoned` ⇒ stop (a merged feature is
-  undone with `/cohorte-revert`, not re-verified). Any other status is fine. Verify normally follows
+  not re-verified). Any other status is fine. Verify normally follows
   a `SHIP` verdict, but nothing forbids an earlier run.
 - From the front-matter, take `migrations` (absent means `false`) and `reviewed_base`.
   - `reviewed_base` present ⇒ pass it as `--digest-base`; `/cohorte-ship` compares that digest

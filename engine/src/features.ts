@@ -1,9 +1,9 @@
 // A feature is a ticket a developer took: its worktree, where it stands between checkpoints, every stage the
 // autopilot ran (and on which model), every decision taken on the developer's behalf, every correction they asked
-// for. Kept by cohorte ui on this machine: <globalDir>/cohorte-ui/features/<projectId>/<id>.json — the pipeline's
+// for. Kept by the flow on this machine: <globalDir>/cohorte-ui/features/<projectId>/<id>.json — the pipeline's
 // own artifacts (spec, reports, contract) stay in the worktree, where the commands read them.
 //
-// Two processes share these files — `cohorte ui` and a `cohorte take|checkpoint|autopilot` in a terminal — so the
+// Several processes share these files — the `cohorte take|checkpoint|autopilot` verbs, detached drives, a host — so the
 // cache is only a cache: a record whose file changed since this process last read or wrote it is read again, into
 // the SAME object, so a reference the flow holds across an await sees the other process's write.
 //
@@ -112,7 +112,7 @@ export class FeatureStore {
   /** specs/reports/<id>.decisions.md in the worktree — what /cohorte-learn reads. */
   private mirror(f: Feature): void {
     if (!f.worktree || !fs.existsSync(f.worktree)) return;
-    const lines = [`# Decisions & corrections — ${f.id}`, '', '> Written by cohorte ui. Read by /cohorte-learn. Do not edit.', ''];
+    const lines = [`# Decisions & corrections — ${f.id}`, '', '> Written by cohorte. Read by /cohorte-learn. Do not edit.', ''];
     if (f.decisions.length) {
       lines.push('## Decisions', '');
       for (const d of f.decisions) {

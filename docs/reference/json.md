@@ -48,10 +48,8 @@ starting — but no read does.
 | `cohorte ticket create … --json`, `cohorte ticket move <id> <status> --json` | `cohorte.ticket/1` |
 | `cohorte take`, `lead`, `checkpoint`, `autopilot`, `merge`, `adopt` `--json` — and `autopilot <id> --follow --json` | `cohorte.flow-step/1` |
 | any of the driving verbs with `--detach --json` | `cohorte.detached/1` |
-| `cohorte accept <id> ok\|not-quite --json` | `cohorte.acceptance/1` |
 | `cohorte take-over <id> --json` | `cohorte.take-over/1` |
 | `cohorte autopilot <id> --pause\|--cancel --json`, and `--resume` when it withdraws a pause | `cohorte.autopilot-control/1` |
-| `cohorte new-project … --json` | `cohorte.new-project/1` |
 | any flow verb that fails, under `--json` | `cohorte.error/1` |
 
 `cohorte.flow-step/1` says where the flow rests: `rest.waiting` (`cp1`, `cp2`, `cp3`, `lead`, `pr`, `acceptance`,
@@ -83,7 +81,7 @@ and prints one JSON line per change, flushed as it goes:
 | `checkpoint` | a checkpoint opens or closes | `feature` (its id), `state`: `opened` \| `closed`, `checkpoint` (`kind`, `reason`, `openedAt`) |
 | `stage` | a stage starts or ends | `feature`, `stage`, `runId`, `model`, `status`, `costUsd`, `previous` |
 | `ticket` | a ticket appears or changes status | `ticket` (`id`, `title`, `type`, `status`), `previous` |
-| `waiting` | something starts or stops waiting on a person (CP0–CP4, a question, a permission, a PR, a founding step) | `state`: `added` \| `resolved`, `item` (`kind`, `ref`, `feature`, `title`, `detail`, `at`) |
+| `waiting` | something starts or stops waiting on a person (CP0–CP3, a question, a permission, a PR) | `state`: `added` \| `resolved`, `item` (`kind`, `ref`, `feature`, `title`, `detail`, `at`) |
 | `error` | a project could not be read this tick (the watch goes on) | `message` |
 
 Every line has `schema`, `type`, `at` and (but `hello`) `project` (`id`, `root`). `--project PATH` watches one
@@ -115,7 +113,7 @@ the flow. These are not a person's decisions: stopping is always safe, and going
 | 2 | a checkpoint (CP1, CP2, CP3) or the lead waits on the developer |
 | 3 | a question was parked: the run stopped and the feature is at CP2 (no terminal to ask it on) |
 | 4 | another process (another terminal, a detached drive, a host) is driving this feature |
-| 5 | a person's decision — CP0, shipping at CP3, merging, CP4, abandoning, a ticket straight to the backlog, take-over — was asked of something that is not a person (no terminal, or an agent of a cohorte run): refused, nothing done |
+| 5 | a person's decision — CP0, shipping at CP3, merging, abandoning, a ticket straight to the backlog, take-over — was asked of something that is not a person (no terminal, or an agent of a cohorte run): refused, nothing done |
 
 `specs` and `metrics` exit 0; `doctor` exits 1 when any check is `bad`.
 
@@ -143,6 +141,4 @@ The schema files are the reference; in short:
 
 ## Other formats
 
-`--porcelain` (`specs`, `doctor`) is one record per line with `U+001F` between fields, for shell scripts. `--panel`
-(`specs`, `doctor`, `metrics`) is **deprecated and removed in 5.0**: it fed the retired `francois-plugin-cohorte`
-extension. It is not versioned — read `--json` instead.
+`--porcelain` (`specs`, `doctor`) is one record per line with `U+001F` between fields, for shell scripts. 

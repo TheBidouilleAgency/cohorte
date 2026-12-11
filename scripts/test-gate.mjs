@@ -315,7 +315,7 @@ console.log("gate.py — commands handed to pipeline scripts need an approval");
     ["bash ~/.claude/cohorte/pipeline/scripts/phase-clock.sh start x build", "allow"],
     ["cohorte doctor", "allow"], ["cohorte sync .", "allow"], ["cohorte ticket show x --json", "allow"],
     [`${V} --check "smoke=cohorte checkpoint x approve --note ok"`, "deny"],
-    [`${P} "cohorte accept x ok"`, "deny"],
+    [`${P} "cohorte merge x"`, "deny"],
   ], IN_RUN);
   const headless = run(bash(`${V} --check "smoke=python3 -c 'print(1)'"`, d, { permission_mode: "bypassPermissions" }),
     { projectDir: d, ...ISOLATED_USER });
@@ -657,9 +657,9 @@ console.log("gate.py — self-protection");
   const inRun = { CLAUDE_CONFIG_DIR: cfgDir, COHORTE_RUN_ID: "r1", COHORTE_RUN_PROJECT: "p1" };
   table("inside a run (COHORTE_RUN_ID)", d, [
     ["cohorte checkpoint t approve --note ok", "deny"], ["/usr/local/bin/cohorte take t --no-lead", "deny"],
-    ["node /opt/cohorte/bin/cli.js accept t ok", "deny"], ["npx cohorte@4 merge t", "deny"], ["npx -y cohorte ticket create --title x --status validate", "deny"],
+    ["node /opt/cohorte/bin/cli.js merge t", "deny"], ["npx cohorte@4 merge t", "deny"], ["npx -y cohorte ticket create --title x --status validate", "deny"],
     ["pnpm dlx cohorte ticket move t backlog", "deny"], ["bash -c \"cohorte autopilot t --detach\"", "deny"], ["cohorte autopilot t --follow", "deny"],
-    ["cohorte new-project --idea x --name y", "deny"], ["cohorte take-over t", "deny"], ["cohorte ui", "deny"],
+    ["cohorte adopt t", "deny"], ["cohorte take-over t", "deny"], ["cohorte take t", "deny"],
     ["env -u COHORTE_RUN_ID cohorte ticket list", "deny"], ["COHORTE_RUN_ID= node x.js", "deny"], ["unset COHORTE_RUN_ID", "deny"],
     ["export COHORTE_RUN_ID=", "deny"], ["env -i sh -c 'echo hi'", "deny"], ["env - PATH=/bin sh", "deny"],
     ["script -q /dev/null cohorte ticket list", "deny"], ["expect -c 'spawn cohorte'", "deny"], ["unbuffer cohorte ticket list", "deny"],
@@ -738,7 +738,7 @@ console.log("gate.py — self-protection: the machine-wide install");
     [`rm -r ${c}`, "deny"], [`rm ${c}/lib/project.js`, "deny"], ["rm -r ~/.claude", "deny"], ["rm -r ~/.claude/*", "deny"], [`find ${c} -delete`, "deny"],
     [`mv ${c}/lib/project.js /tmp/x`, "deny"], [`chmod +x ${c}/pipeline/scripts/feature-diff.sh`, "deny"],
     [`echo x > ${k}/commands/cohorte-ship.md`, "deny"], [`cp evil.md ${k}/agents/cohorte-review.md`, "deny"],
-    [`echo x > ${k}/workflows/cohorte-loop.js`, "deny"], [`echo '{}' > ${k}/cohorte-ui/runs/p/r1.json`, "deny"],
+    [`echo x > ${k}/workflows/cohorte-review.js`, "deny"], [`echo '{}' > ${k}/cohorte-ui/runs/p/r1.json`, "deny"],
     [`echo x > ${k}/cohorte-ui/tickets.json`, "deny"], [`echo '{}' > ${k}/settings.json`, "deny"],
     [`${V} run x --out ${k}/cohorte-ui/runs/p`, "deny"], [`${V} run x --out ${c}/lib`, "deny"], [`${V} stop x --out ${c}`, "deny"],
     [`bash ${V} run x --out ${k}/cohorte-ui`, "deny"],
@@ -771,7 +771,7 @@ console.log("gate.py — self-protection: the machine-wide install");
   ], { env: { HOME: home, CLAUDE_CONFIG_DIR: other } });
   const edits = [["Write", { file_path: join(C, "lib", "project.js"), content: "x" }], ["Edit", { file_path: join(C, "pipeline", "scripts", "feature-diff.sh"), old_string: "a", new_string: "b" }],
     ["MultiEdit", { file_path: join(C, "lib", "project.js"), edits: [] }], ["NotebookEdit", { notebook_path: join(C, "lib", "n.ipynb") }],
-    ["Write", { file_path: join(cfg, "commands", "cohorte-ship.md"), content: "x" }], ["Write", { file_path: join(cfg, "workflows", "cohorte-loop.js"), content: "x" }],
+    ["Write", { file_path: join(cfg, "commands", "cohorte-ship.md"), content: "x" }], ["Write", { file_path: join(cfg, "workflows", "cohorte-review.js"), content: "x" }],
     ["Write", { file_path: join(cfg, "agents", "cohorte-review.md"), content: "x" }], ["Write", { file_path: join(cfg, "cohorte-ui", "runs", "p", "r.json"), content: "{}" }],
     ["Write", { file_path: join(d, "core-link", "lib", "project.js"), content: "x" }], ["Write", { file_path: "core-link/lib/new.js", content: "x" }]];
   for (const [tool, input] of edits) {

@@ -16,4 +16,4 @@ only implementation of the audit (4.3.0: the conversational copy was removed, `<
    in one line, and that `/cohorte-doctor` shows what is missing. Never audit conversationally instead — that
    would be a second, drifting copy of the same rules.
 3. **Relay only its summary**: counts per domain and the top items (the backlog itself stays on disk). Then
-   tell the human: refactor a domain with `/cohorte-refactor <domain>`.
+   tell the human the backlog is in `specs/refactor-backlog.md`, ready to become tickets.

@@ -108,14 +108,3 @@ lines: what to revert, the data implications (a dropped column's values do not c
 exact down step. A missing `migrations:` key means `false`, for legacy specs. `verify-run.sh
 rollback-check specs/<id>.md` exits 1 when `migrations: true` and `## Rollback` holds only template
 stubs. `/cohorte-spec` runs it before freezing, and `/cohorte-ship` refuses on it.
-
-### Revert
-
-`/cohorte-revert <id>` undoes a `merged` feature as a reviewable PR, never as a push to the
-default branch:
-- It finds the merge or squash commit via `gh`, and asks the human when the PR was rebase-merged.
-- It reads `## Rollback` first, because the revert deletes the spec, which is restored into the
-  revert commit.
-- It runs the down step with `verify-run.sh run <id> --phase revert`: same gate consult, same
-  dev-only DB rule, writes `<id>.revert.json`. The step runs while the migration files still exist.
-- It opens a PR whose body carries `## Rollback` for the operator who rolls back production.

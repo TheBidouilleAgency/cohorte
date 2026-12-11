@@ -2144,7 +2144,7 @@ class Approvals(object):
 # commands/cohorte-ship.md`) — in inline code, or anywhere in a path computed at run time.
 CORE_TEXT_RE = re.compile(r"\.claude[/\\](cohorte(-ui)?([/\\]|$)|(commands|agents|workflows)[/\\]cohorte-)")
 # The static tail of a run-time path right after its variable part (`$CFG/cohorte/lib/x.js`,
-# `$D/workflows/cohorte-loop.js`): the variable may be the config folder.
+# `$D/workflows/cohorte-review.js`): the variable may be the config folder.
 CORE_TAIL_RE = re.compile(r"^[/\\](cohorte(-ui)?([/\\]|$)|(commands|agents|workflows)[/\\]cohorte-)")
 
 

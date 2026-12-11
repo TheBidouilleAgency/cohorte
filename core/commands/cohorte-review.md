@@ -77,10 +77,7 @@ left once placeholders are dropped ⇒ do not call the script: that is the exit-
 
 ## 1. Gather the inputs for stateless reviewers
 
-- Confirm `specs/$ARGUMENTS.md` exists. Front-matter **`kind: refactor`** (written by
-  `/cohorte-refactor` at the end of a round) ⇒ no contract: the reviewer checks behaviour
-  preservation, conventions and over-engineering against §6's backlog items instead of a contract
-  (its own check 1). Everything else below is unchanged.
+- Confirm `specs/$ARGUMENTS.md` exists.
 - **Every diff comes from `<core>/pipeline/scripts/feature-diff.sh`, never a bare `git diff`**
   (`<core>/pipeline/schema/feature-diff.md`): feature work is uncommitted until ship, and `git diff <ref>` drops
   every untracked file and diffs against the branch tip, not the merge-base. Non-zero exit ⇒ **stop
@@ -124,7 +121,7 @@ which sits at the END so every repeat hits the prompt-cache prefix:
 > a finding demands it. Emit the REVIEW REPORT in the capped format your agent instructions define —
 > every finding self-sufficient (`file:line` · severity · type · one-line concrete fix), no code
 > excerpts. — Variable slots: feature `$ARGUMENTS` · scope: the `<surface.key>` surface only · spec:
-> `specs/$ARGUMENTS.md` (source of truth) · contract: `<contract.path>/$ARGUMENTS.<ext>` (`none` on `kind: refactor`) · staged
+> `specs/$ARGUMENTS.md` (source of truth) · contract: `<contract.path>/$ARGUMENTS.<ext>` · staged
 > diff: `specs/reports/$ARGUMENTS.<surface.key>.diff` · changed files: <list>[ · preflight report:
 > `specs/reports/$ARGUMENTS.preflight.txt` (security section from the line `$ : cohorte-security-scans`)]."
 
@@ -199,8 +196,7 @@ Do this on **every** run, before the verdict branch below, and whatever the verd
 finding that is only routed on a `SHIP` is a deferred finding lost on every other verdict, which is
 exactly the leak this step closes. Append each merged `## Deferred` item to
 **`specs/refactor-backlog.md`**, under the `## <domain>` heading of the surface that owns its
-`file:line` (create the file and/or heading if absent — same grouping `/cohorte-audit` writes, so
-`/cohorte-refactor <domain>` picks them up with no extra plumbing):
+`file:line` (create the file and/or heading if absent — same grouping `/cohorte-audit` writes):
 
 ```
 - [ ] <SEVERITY> · <file:line> · <quality|security|rule|complexity> · <concrete fix> · deferred:$ARGUMENTS
@@ -233,7 +229,7 @@ surviving severity** — exactly one row applies:
   ONLY the surfaces with findings. The full path (`/cohorte-spec` Mode B then `/cohorte-build`) remains
   for findings that change the contract in ways that ripple into clean surfaces. The report is
   staged, so you can `/clear` first — `/cohorte-fix` reads the findings back from disk. To let the
-  fix → review rounds run on their own until nothing blocking is left, offer `/cohorte-loop $ARGUMENTS`.
+  fix → review rounds run on their own until nothing blocking is left, offer `cohorte adopt $ARGUMENTS` then `cohorte autopilot $ARGUMENTS` in a terminal.
 - **Parking MEDIUMs** — only MEDIUMs the human *explicitly* chooses to live with (never a HIGH, never
   CRITICAL/security): route each through §3.5 (the backlog, `deferred:$ARGUMENTS`), then **rewrite
   `verdict.json` to match** — subtract them from `findings` and `severity.MEDIUM`, add them to
@@ -243,8 +239,7 @@ surviving severity** — exactly one row applies:
   - **Tick the DoD**: in `specs/$ARGUMENTS.md` §`Acceptance criteria / DoD`, flip `- [ ]` → `- [x]`
     for the criteria the pipeline actually verified — spec conformance + `ui_language` copy (this
     review), tests · lint · typecheck (a green `/cohorte-build`), mobile-first as far as the code
-    shows it. On `kind: refactor`: behaviour preserved + items cleared (this review), tests · lint ·
-    typecheck green (§0's preflight — no `/cohorte-build` ran). **Leave `- [ ]` (and say which) any item no stage verified** — review never *runs* the
+    shows it. **Leave `- [ ]` (and say which) any item no stage verified** — review never *runs* the
     feature: a criterion tagged `· runtime` stays open for `/cohorte-verify` (which ticks it on a
     passing check) or for the human who exercised it by hand. Ticking is the lead's job (the reviewer is read-only).
   - **Stamp the freshness gate** so `/cohorte-ship` can refuse code edited after this verdict:

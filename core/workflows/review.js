@@ -161,7 +161,7 @@ const FINDING = {
 // A DEFERRED finding is real but out of this feature's scope (pre-existing code the
 // diff never touched). It carries its own out-of-scope reason, counts in no severity
 // row, is never cross-checked, and can never move the verdict — it is routed to
-// specs/refactor-backlog.md so /cohorte-refactor owns it. See core/agents/cohorte-review.md §Deferred.
+// specs/refactor-backlog.md, the backlog /cohorte-audit keeps. See core/agents/cohorte-review.md §Deferred.
 const DEFERRED = {
   type: 'object', required: ['severity', 'file', 'line', 'kind', 'problem', 'fix', 'outOfScope'],
   additionalProperties: false,
@@ -403,7 +403,7 @@ if (unreviewed.length) log(`Reviewer died on: ${unreviewed.join(', ')} — those
 const kept = results.flatMap(r => r.kept.map(f => ({ ...f, surface: r.key })))
 const refuted = results.flatMap(r => r.refuted.map(f => ({ ...f, surface: r.key })))
 // Deferred findings are deliberately kept OUT of `counts`, out of `verdict` and out
-// of `clean`: they belong to /cohorte-refactor, not to this feature's fix loop.
+// of `clean`: they belong to the backlog, not to this feature's fix loop.
 const deferredAll = results.flatMap(r => (r.deferred || []).map(f => ({ ...f, surface: r.key })))
 const counts = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 }
 for (const f of kept) counts[f.severity] = (counts[f.severity] || 0) + 1
@@ -532,7 +532,7 @@ return {
   counts,
   blocking: blockingFindings.length, // CRITICAL + security, each once — 0 ⟺ SHIP; what a driver reduces on
   blockingItems,                     // the sorted identity list behind verdict.json's fingerprint
-  deferred: deferredAll.length,     // parked in the backlog for /cohorte-refactor — never blocking
+  deferred: deferredAll.length,     // parked in the backlog — never blocking
   refutedByCrossCheck: refuted.length,
   reportStaged: staged_ok,
   unreviewedSurfaces: unreviewed,   // reviewers that died — these carry NO verdict

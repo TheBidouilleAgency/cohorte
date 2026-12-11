@@ -101,7 +101,7 @@ When the agents return:
 - Tell the human: re-test by hand if the failures were runtime ones, and `/cohorte-review $ARGUMENTS` for the
   re-verdict — the re-review is what *verifies* the ticked items actually hold (a regression simply
   reappears as a new finding in the next round). To let the review → fix rounds run on their own
-  until nothing blocking is left, recommend `/cohorte-loop $ARGUMENTS` instead. **Recommend a
+  until nothing blocking is left, recommend `cohorte adopt $ARGUMENTS` then `cohorte autopilot $ARGUMENTS` in a terminal instead. **Recommend a
   `/clear`** — all state (spec, checkboxes, staged report) is on disk, and the lead's history is
   re-sent at input price every turn.
 

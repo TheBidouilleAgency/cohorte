@@ -14,9 +14,7 @@ talk to the PO  │ take ─► frame ─► [CP1 Plan] ─► build→review→
 [CP0 Ticket]    │                               (CP2 course check, only       │
    │            │                                on a signal)                 │
    ▼            │                                                             │
- backlog ───────┼──►                         [CP3 Ship] ─► PR ─► merge ───────┼─► [CP4 Acceptance]
-                │                                                             │    ok → done
-                │                                                             │    not quite → follow-up
+ backlog ───────┼──►                         [CP3 Ship] ─► PR ─► merge ───────┼─► done
 ```
 
 Every agent run is a fresh `claude -p` session that the flow starts and feeds from disk — the
@@ -27,7 +25,7 @@ spec, the reports, the feature's record. Context is shed by the system at every 
 
 | Role | Talks with | Runs on (default) | Does |
 | --- | --- | --- | --- |
-| **Product owner** (`/cohorte-po`) | the business | `opus` | Discusses needs, value, UX, scope — never code. Proposes tickets. Read-only: the dashboard writes what it proposes. |
+| **Product owner** (`/cohorte-po`) | the business | `opus` | Discusses needs, value, UX, scope — never code. Proposes tickets. Read-only: the flow writes what it proposes. |
 | **Lead** (`/cohorte-lead`) | the developer | `opus` | Frames a ticket with the developer who took it: approach, contract, the decisions they must own. Writes the spec, posts the plan. |
 | **Autopilot** | nobody | per stage | Runs build → review → fix → verify, each in its own session, on its own model. Stops at a checkpoint or on a signal. |
 | **Decider** | the autopilot's agents | `haiku`, then `sonnet` | Answers a mid-run question when what is already settled answers it. Hands the rest to the developer. |
@@ -40,7 +38,6 @@ spec, the reports, the feature's record. Context is shed by the system at every 
 | **CP1 Plan** | the developer | the lead's plan: criteria, contract, work per surface, risks, assumptions | approve → the spec freezes and the autopilot starts |
 | **CP2 Course check** | the developer | why the autopilot stopped | continue, correct the code, re-frame with the lead, abandon |
 | **CP3 Ship** | the developer | the verdict, the Definition of Done, the implementers' assumptions, the diff, every decision taken on their behalf | ship (opens the PR), correct first, abandon |
-| **CP4 Acceptance** | the requester | the PO's acceptance note: what changed, how to check it | accept, or "not quite" — which opens a follow-up conversation |
 
 **CP2 opens only on a signal** — the point is that a feature with a good plan goes from CP1 to CP3
 without you: a stage failed twice, the spec is not ready, the review found a security issue (never
@@ -96,44 +93,6 @@ model to `/cohorte-build` and `/cohorte-fix`, which hand it to every implementer
 Every flow run loads **only the project's own MCP servers** (`.mcp.json`). A machine with many MCP
 servers can carry 200k+ tokens of tool schemas into every session; the agents of this flow need none of them.
 
-## Starting a new project
-
-**New project** (Home, or the sidebar) starts a project that does not exist yet — the same flow, one step
-earlier. Nothing is pushed anywhere and nothing is required but a folder name.
-
-| Step | With | What comes out | Checkpoint |
-| --- | --- | --- | --- |
-| **Vision** (`/cohorte-vision`) | the person with the idea | who it is for, the problem, the first version, what waits — and the first version's tickets | **Vision**: they validate it → `PRODUCT.md` |
-| **Foundations** (`/cohorte-foundation`) | the developer | the surfaces, the stack, each one's official generator, the data, the checks | **Foundations**: the developer approves the plan |
-| **Skeleton** (`/cohorte-scaffold`) | nobody | every surface generated and wired, one trivial path through all of them, tests/lint/build green, compose, CI, README — committed | only if it fails: retry (one model up), answer, or keep it as is |
-| **Pipeline** (`/cohorte-init-pipeline`) | nobody, mostly | `PIPELINE.md`, the gate, the surface agents — the plan answers the interview — committed | — |
-
-Then it is an ordinary project: the first version's tickets wait in the backlog, and the first one is taken
-like any other. **Start from an idea** begins at the vision; **I know what to build** skips it and talks to
-the lead directly.
-
-- **The lead defaults to what you already use.** It sees the stacks of your other registered projects and
-  recommends the same language, framework, package manager and test runner unless the vision needs
-  otherwise. **Start from one of my projects** goes further: the same structure, tooling and
-  `§Conventions` — never a line of its business code.
-- **Official generators only** (`npm create vite`, `nest new`, `uv init`, `cargo new`…): no hand-written
-  framework setup, nothing to maintain on cohorte's side. The skeleton may run, without asking, the
-  package managers and tools the approved plan names; anything else (a remover, a shell, a download)
-  asks you in the page.
-- **The skeleton has no feature.** It proves the plumbing; the vision's tickets are built one at a time,
-  through the normal flow — the first build already has a frozen spec, a review and a verify.
-
-**A repository you already have** (or one the sidebar refuses because it has no `PIPELINE.md`) goes
-straight to the pipeline set-up; nothing is committed for you there.
-
-### The code host — when you want one
-
-A project can stay on your machine. When you want pull requests, **Settings → Where the code is hosted**
-(also shown on the Overview until there is one) does it in one step: **a new GitHub repository** (`gh repo
-create`, private by default — `gh` must be installed and signed in once) or **the URL of an empty
-repository you made anywhere** (GitLab, Gitea…). cohorte points `PIPELINE.md`'s `vcs` at it — so
-shipping opens PRs there — commits that, and pushes.
-
 ## Where tickets live
 
 **Settings → Connect Obsidian** points the project at a board in your vault (creating it with the
@@ -168,13 +127,11 @@ registration), so any tool may poll them; every `--json` output is versioned (se
 | Watch the autopilot, answer its questions | `cohorte autopilot <id>` (in the foreground), or `--follow` a detached one, `--status` | — |
 | CP3 Ship / Correct | `cohorte checkpoint <id> approve` (you type `yes`) / `correct --note …` | — |
 | Merge | `cohorte merge <id>` (you type `yes`) | — |
-| CP4 It is what I asked for / Not quite | `cohorte accept <id> ok\|not-quite [--note …]` (you type `yes`) | `/cohorte-acceptance <id>` writes the note and gives the requester that command |
 | A spec written outside the flow → **Adopt** | `cohorte adopt <id>` (also listed by `cohorte ticket list`) | `/cohorte-spec <ticket id>` reuses the ticket id and adopts the spec once frozen |
-| New project | `cohorte new-project --idea … \| --stack \| --existing <path>` | `/cohorte-vision`, `/cohorte-foundation` relay `cohorte new-project` |
 | A feature stuck on a vanished driver | `cohorte take-over <id>` (you type `yes`) | — |
 
 **Who may decide.** A person's decisions — CP0, a ticket straight to the backlog, shipping at CP3,
-CP4, merging, abandoning, taking over — are typed at a terminal (`yes`) or clicked in the dashboard.
+merging, abandoning, taking over — are typed at a terminal (`yes`).
 From a pipe (a script, a Claude Code session's Bash call) they are refused with exit code `5` and the
 command to type. What a session relays for you — CP1 approve, CP2 continue/correct, a reply to the lead
 — passes from a pipe with `--note "<your words>"`, and is recorded as relayed. An agent of a run cohorte

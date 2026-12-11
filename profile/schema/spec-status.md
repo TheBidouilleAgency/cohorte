@@ -38,7 +38,7 @@ External drivers may write these states too. Every reader routes on
 them either way, and a stamp on a spec with no front-matter stays a silent no-op — no driver
 dies over a status line.
 
-**`kind` — feature (default), `patch` or `refactor`.** Orthogonal to `status`, and — with `migrations`
+**`kind` — feature (default) or `patch`.** Orthogonal to `status`, and — with `migrations`
 (below) — the only other front-matter field commands route on. `/cohorte-patch` freezes `specs/patch-<slug>.md` with `kind: patch` from
 `templates/patch.template.md`: a ~60-line bug spec whose §4 **regression test** replaces §5 CONTRACT
 as the thing the diff is checked against. It moves through the same states and the same commands —
@@ -51,11 +51,6 @@ a patch is a spec, so nothing downstream is special-cased beyond three lines.
 | `/cohorte-build` §2 | authors no contract when §5 Contract delta is `none` (the usual case) |
 | `/cohorte-ship` §1/§2b/§3 | branches off `vcs.patch_branch_prefix`; a `patch` bump by default; `fix(<scope>)` commit |
 
-`/cohorte-refactor` §4 freezes `specs/refactor-<domains>-<date>.md` with `kind: refactor`: no
-contract, §6 = the cleared backlog items, §9 = public behaviour preserved + tests green. It enters at
-`/cohorte-review` (behaviour preservation + items landed + scope instead of contract conformance),
-then `/cohorte-ship` (`refactor(<scope>)` commit) — never `/cohorte-build` or the loop workflow.
-
 A patch may span **several surfaces** — one bug, one repro, one spec. What it may never do is add
 **new** contract surface area: two surfaces agreeing on a shape that doesn't exist yet is what §5 is
 for, so `/cohorte-patch` routes that to `/cohorte-spec` instead. Changing an *existing* contract entry
@@ -66,9 +61,7 @@ numbers `review.md` and `implementer.template.md` name verbatim — and simply h
 sets it when §4 adds or alters a migration (or the contract changes what is persisted); absent
 means `false`. It makes `## Rollback` mandatory — `/cohorte-ship` refuses the spec while
 `verify-run.sh rollback-check` calls it empty — and makes `/cohorte-verify` run the migration (and its
-down-then-up) on the dev database. See `<core>/pipeline/schema/verify.md`. `/cohorte-revert` reads
-`## Rollback` for a `merged` spec and, on the human's word, sets `status: abandoned` inside the revert
-commit — so the spec says so only if the revert actually merges.
+down-then-up) on the dev database. See `<core>/pipeline/schema/verify.md`.
 
 Corollaries worth knowing:
 

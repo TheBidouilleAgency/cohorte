@@ -1,6 +1,6 @@
 // The person's decisions, as the paths that take them write them: an append-only log per project,
-// <dataDir>/human/<projectId>.jsonl — one line per CP0/CP3/CP4/merge/abandon/answer typed at a terminal or clicked
-// in cohorte ui, written by the process that took it, at the moment it took it.
+// <dataDir>/human/<projectId>.jsonl — one line per CP0/CP3/merge/abandon/answer typed at a terminal or clicked
+// written by the process that took it, at the moment it took it.
 //
 // It is what the flow checks a feature record against when another process changed it (features.ts re-reads it):
 // a record that moved past a person's checkpoint, or gained a decision "by the developer", with no line here for

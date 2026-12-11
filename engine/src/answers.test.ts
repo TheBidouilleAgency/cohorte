@@ -56,7 +56,7 @@ describe.skipIf(process.platform === 'win32')('answers across processes', () => 
     fs.writeFileSync(path.join(answers, `${run.id}.r1.json`), JSON.stringify({ requestId: 'r1', behavior: 'allow', answers: {} }));
     await sleep(800); // several collection rounds
     expect(run.pending.has('r1')).toBe(true);
-    // and another process's Runs (the page) refuses to answer it at all
+    // and another process's Runs (a host) refuses to answer it at all
     const other = runs(store);
     await sleep(500);
     const seen = other.get(run.id) as Run;

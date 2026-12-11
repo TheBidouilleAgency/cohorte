@@ -97,9 +97,7 @@
     `npx -y cohorte@<core_version> install && npx -y cohorte@<core_version> doctor`
     (with `COHORTE_NO_VERSION_CHECK: 1` in its `env`; `doctor` exits 1 on any bad check). On an
     existing workflow, offer to add just that step. `/cohorte-update-pipeline` bumps the pin.
-11. **Design system:** if `design.enabled` with a snapshot dir, note that `/cohorte-align-ds` is active; else the
-    `/cohorte-align-ds` command will no-op with a clear message.
-12. **Kanban** (only if the human opted in at Phase 2): wire it per `<core>/pipeline/schema/kanban.md`, writing into the
+11. **Kanban** (only if the human opted in at Phase 2): wire it per `<core>/pipeline/schema/kanban.md`, writing into the
     **global** `<config>` (never into this repo — the board points at a
     personal vault). Create the file from `pipeline/cohorte.config.template.yaml` if absent; set
     `kanban.enabled: true` and `obsidian.vault_path` if it was empty. Add a `kanban.boards[<PIPELINE

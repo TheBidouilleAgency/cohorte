@@ -1,7 +1,7 @@
 // The company flow as a library: the stores, the runs and the Flow, wired together — without the HTTP server.
-// `cohorte ui` (server.ts) builds one per server, every flow verb of the CLI (bin/flow.js) one per command; both
+// Every flow verb of the CLI (bin/flow.js) builds one per command; they all
 // read and write the same files under <globalDir>/cohorte-ui/ (and the project's tracker), so a ticket filed in a
-// terminal is on the kanban page, and a CP1 approved on the page can be followed with `cohorte autopilot`.
+// terminal is seen by every other process, and a CP1 approved elsewhere can be followed with `cohorte autopilot`.
 //
 // What keeps two processes from stepping on each other lives in the stores and the flow, not here: atomic writes,
 // a feature cache that re-reads a file another process rewrote (features.ts), run files that carry their driver's
@@ -21,7 +21,7 @@ import { trackerOf } from './tracker';
 export interface EngineOpts {
   globalDir: string; by: 'ui' | 'cli';
   changed?: (projectId: string) => void;
-  /** Every job change, before the flow reacts to it (the server pushes it to the page). */
+  /** Every job change, before the flow reacts to it . */
   onJob?: (job: Job) => void;
   decider?: Decider;
   /** An observer's engine: nothing recovered, migrated or registered (Flow's readOnly). */

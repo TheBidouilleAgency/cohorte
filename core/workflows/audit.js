@@ -297,7 +297,7 @@ const written = !readOk ? null : await agent(
   `Write EXACTLY this content to specs/refactor-backlog.md (overwrite), then return the single word done:\n<<<BACKLOG\n${body.join('\n')}\nBACKLOG`,
   { model: 'haiku', label: 'write-backlog', effort: 'low' },
 )
-// Returning `backlog: <path>` when the writer died points /cohorte-refactor at a file
+// Returning `backlog: <path>` when the writer died points the reader at a file
 // that does not exist (or, worse, at the PREVIOUS run's stale backlog).
 const backlogOk = written != null && /done/i.test(String(written))
 
@@ -318,6 +318,6 @@ return {
   next: !backlogOk
     ? `the backlog was NEVER written (${!readOk ? 'reader' : 'writer'} died or came back short) — the counts above are real but nothing is on disk; re-run the audit`
     : deadDomains.length
-      ? `re-audit ${deadDomains.join(', ')} (auditor died — not covered), then /cohorte-refactor <domain>`
-      : 'refactor a domain with /cohorte-refactor <domain> (or the refactor workflow for big domains)',
+      ? `re-audit ${deadDomains.join(', ')} (auditor died — not covered); the rest of the backlog is in specs/refactor-backlog.md`
+      : 'the backlog is in specs/refactor-backlog.md, ready to become tickets',
 }

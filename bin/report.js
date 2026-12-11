@@ -2,24 +2,20 @@
 // Machine-readable reports for `cohorte specs` and `cohorte doctor`.
 //
 // Both commands read what lib/doctor.js computes (`scanSpecs` and `state`) and
-// render it four ways:
+// render it three ways:
 //
 //   default      a human table on a terminal
 //   --porcelain  one record per line, fields separated by U+001F (the ASCII unit
 //                separator) — stable, greppable, and immune to a spec title that
 //                contains a space, a tab or a pipe
 //   --json       the native document (the full doctor state, the spec list)
-//   --panel      the payload shape a Francois extension panel validates against
-//                (`{rows:[{key,value,tone}]}` / `{rows:[{id,cells,tone}]}`). This is
-//                the ONLY Francois-aware surface in cohorte; everything else here is
-//                generic. Deprecated in 4.3.0 (the francois-plugin-cohorte extension is retired), removed in 5.0.
 //
 // Dependency-free, and it never writes anything.
 
 const US = String.fromCharCode(0x1f); // ASCII unit separator (U+001F)
 
 // A spec's status → a display tone. The tones are the ones a status column can carry
-// anywhere (terminal colour, panel row tone); `busy` marks the two statuses that mean
+// anywhere (terminal colour, a host's status column); `busy` marks the two statuses that mean
 // "a command is mid-flight on this spec".
 const STATUS_TONE = {
   draft: 'neutral',
@@ -63,16 +59,6 @@ function specsPorcelain(records) {
     .join('\n');
 }
 
-function specsPanel(records) {
-  return JSON.stringify({
-    rows: records.map((r) => ({
-      id: flat(r.id),
-      tone: r.tone,
-      cells: { id: flat(r.id), title: flat(r.title), status: flat(r.status), branch: flat(r.branch) },
-    })),
-  });
-}
-
 function specsHuman(records) {
   if (!records.length) return 'no specs in ./specs — /cohorte-spec writes the first one';
   const w = (k) => Math.max(...records.map((r) => flat(r[k]).length), k.length);
@@ -101,19 +87,6 @@ function doctorPorcelain(records) {
     .join('\n');
 }
 
-// key-value, one row per check: the check's label keyed against what it found. The fix
-// rides in the value for a failing check — a panel row has nowhere else to put it, and
-// a health report that says "broken" without saying "run this" is half a report.
-function doctorPanel(records) {
-  return JSON.stringify({
-    rows: records.map((r) => ({
-      key: flat(r.label),
-      value: flat(r.fix && r.tone !== 'ok' ? `${r.detail} → ${r.fix}` : r.detail),
-      tone: r.tone,
-    })),
-  });
-}
-
 function doctorHuman(state, records) {
   const mark = { ok: 'ok  ', warn: 'warn', bad: 'BAD ', skip: 'skip' };
   const lines = [`cohorte doctor — ${state.project}`, ''];
@@ -132,10 +105,8 @@ module.exports = {
   CHECK_TONE,
   specRecords,
   specsPorcelain,
-  specsPanel,
   specsHuman,
   checkRecords,
   doctorPorcelain,
-  doctorPanel,
   doctorHuman,
 };
