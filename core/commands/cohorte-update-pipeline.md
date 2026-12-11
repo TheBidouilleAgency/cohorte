@@ -12,8 +12,7 @@ The installer never touches `PIPELINE.md`, the surface agents, `gate-config.json
 ## 1. Current version
 
 Read `<core>/pipeline/VERSION` (a semver) and this repo's `<state>/pipeline.json` `core_version`. Note
-both. A pointer that still carries `"mode": "bundled"` or `"mode": "global"` is a **2.x repo**: §2b
-migrates it.
+both.
 
 ## 2. Run the update
 
@@ -30,16 +29,8 @@ nothing if `~/.claude/settings.json` is not valid JSON: show the error and stop.
 
 Always, from the repo root (one Bash call), and show its output. It refreshes the committed gate
 (`.claude/hooks/cohorte-gate.py`) and its registration, bumps the `<state>/pipeline.json` pointer,
-writes `<state>/profile.json` from the current `PIPELINE.md`, and keeps the `.gitignore` entries.
-On a **2.x repo** it also removes the vendored core (`.claude/pipeline/`,
-`.claude/templates/`, `.claude/workflows/`, `.claude/commands/cohorte-*.md`, `.claude/agents/{review,release,profile-reader}.md`,
-`.claude/hooks/gate.py`): files git tracks unmodified are deleted (git keeps them), anything else is moved
-to `.claude/cohorte-legacy-backup/`. Tell the human to commit the result.
-
-If this repo's surface agents are missing from `<agents>/` but exist in `~/.claude/agents/` (a 2.x
-"global" repo rendered them there), re-render them into `<agents>/` in §3.5 — do not copy the global
-files, render from the current template — and tell the human the global copies can be deleted once no
-other repo uses them.
+writes `<state>/profile.json` from the current `PIPELINE.md`, and keeps the `.gitignore` entries. Tell the
+human to commit the result.
 
 ## 3. Report old → new
 
@@ -76,21 +67,15 @@ Four of the §Reconcile steps matter specifically here:
 
 - **Local-artifact hygiene** (§Reconcile step 8): gitignore + untrack the pipeline's runtime files
   (`<state>/preflight.ok`, `<state>/pipeline-metrics.jsonl`, `specs/reports/`). A tracked
-  `preflight.ok` — what every pre-2.0.0 install ends up with once a release agent stages `.claude/` —
-  makes the phase gate ask on every single review dispatch, so fix it here and say so.
+  `preflight.ok` makes the phase gate ask on every single review dispatch, so fix it here and say so.
 
 - **Spec-template top-up** (§Reconcile step 7): `specs/_template.md` was seeded at install and never
   refreshed since, so add the front-matter fields the current `templates/spec.template.md` has and the
-  repo's copy lacks — and drop `loop_pass`/`loop_phase`, retired with the 2.2.0 conversational loop driver —
-  front-matter only, never the body.
+  repo's copy lacks — front-matter only, never the body.
 
 - **Global config seed** (§Reconcile step 5): if `<config>` is absent, seed it
   from the template so the kanban + shared-vault config has a home. Never clobber an existing filled
-  file. Report what was seeded. Then **scrub the retired `telemetry:` block** if the existing file
-  still has one (every install seeded before 2.3.0 does) — one targeted Edit deleting the block and
-  its comment header, nothing else touched. That capability was removed in 2.3.0, sender included,
-  so the block is dead config: nothing reads it, and an `enabled: true` left sitting in a file the
-  human may open reads as though data were still leaving the machine. Say you removed it.
+  file. Report what was seeded.
 - **Kanban sync** (§Reconcile step 6): resolve this project's board with
   `<core>/pipeline/scripts/kanban-move.sh --check` — it prints either the board path or the exact
   missing link. **Not linked** → offer to link/create a board (confirm the vault + `<folder>/Tasks.md`,

@@ -40,7 +40,7 @@ What it does, in order of authority:
 3. Self-protection: a Bash command that writes, moves, truncates or deletes the files
    the gate depends on is denied (`.claude/gate-config.json`, `.claude/preflight.ok`,
    `.claude/settings.json`, `.claude/settings.local.json`, `.claude/hooks/cohorte-gate.py`,
-   the legacy `.cohorte/gate-config.json`, `.claude/ship.ok`, `~/.claude/settings*.json`). The same applies to
+   `.claude/ship.ok`, `~/.claude/settings*.json`). The same applies to
    deleting `.claude/pipeline.json` or a directory that contains any of them, and to
    `git checkout`/`git restore` of them (`git reset --hard`, and `.`/directory/glob/`:/`
    pathspecs, count only when git reports one of them differs from what is restored). A
@@ -155,8 +155,7 @@ command in it matches a `Bash(…)` rule of permissions.allow in the Claude Code
 (`${CLAUDE_CONFIG_DIR:-~/.claude}/settings.json`, the project's `.claude/settings.json` and
 `.claude/settings.local.json`); a matching permissions.deny / ask rule denies / asks. Anything
 else gets "ask" for the outer call, naming the inner command. A handed command built at run time
-always gets "ask". A legacy `--runtime claude` argument is
-accepted and ignored.
+always gets "ask".
 
 Scripts the agent may have written (scriptfile.py). Running a file — `sh`/`bash`/`zsh`/`source`
 <file>, `./x` or any path as the command name, `node`/`python`/`perl`/`ruby`/`bun`/`deno run`/
@@ -1358,20 +1357,7 @@ def normalize_ref(name):
 
 # ══ core/hooks/gate/config.py ════════════════════════════════════════════════
 # ── config ───────────────────────────────────────────────────────────────────
-DEFAULT_AGENTS = ["cohorte-review", "review"]
-RENAMED_AGENTS = {"review": "cohorte-review", "release": "cohorte-release",
-                  "profile-reader": "cohorte-profile-reader"}
-
-
-def _with_renamed_aliases(agents):
-    """Every listed agent plus its 2.x/3.x counterpart, order kept, no duplicates."""
-    out = []
-    reverse = {v: k for k, v in RENAMED_AGENTS.items()}
-    for a in agents:
-        for name in (a, RENAMED_AGENTS.get(a), reverse.get(a)):
-            if name and name not in out:
-                out.append(name)
-    return out
+DEFAULT_AGENTS = ["cohorte-review"]
 
 
 class ConfigError(Exception):
@@ -1432,10 +1418,6 @@ def validate_config(obj, path, warnings):
             if not isinstance(agents, list) or not all(isinstance(a, str) for a in agents):
                 raise ConfigError("`preflight.agents` must be a list of strings")
             agents = [a.strip() for a in agents if a.strip()] or list(DEFAULT_AGENTS)
-        # 3.0 renamed the fixed agents (review → cohorte-review …). A 2.x gate-config.json lists
-        # the bare names explicitly, so gate both spellings or every migrated repo silently
-        # loses its phase gate.
-        agents = _with_renamed_aliases(agents)
         age = pf.get("max_age_minutes", 30)
         if age is None:
             age = 30
@@ -2150,7 +2132,7 @@ CORE_TAIL_RE = re.compile(r"^[/\\](cohorte(-ui)?([/\\]|$)|(commands|agents|workf
 
 def config_dirs():
     """Claude Code's user configuration folders: `$CLAUDE_CONFIG_DIR` when set, and ~/.claude
-    (the default, and where a 2.x install or a second account may still live)."""
+    (the default, and where a second account may still live)."""
     out = []
     env = os.environ.get("CLAUDE_CONFIG_DIR")
     home = os.path.join(home_dir(), ".claude")
@@ -2173,13 +2155,10 @@ class Ctx(object):
         merged = {"deny": [], "ask": [], "ask_on_default_branch": [], "default_branches": [],
                   "preflight": None, "ship_check": True}
         for r in self.roots:
-            for sub in (".claude", ".cohorte"):
+            for sub in (".claude",):
                 p = os.path.join(r, sub, "gate-config.json")
                 if not os.path.isfile(p):
                     continue
-                if sub == ".cohorte" and os.path.isfile(os.path.join(r, ".claude", "gate-config.json")):
-                    self.warnings.append("%s and .claude/gate-config.json both exist; their "
-                                         "rules are combined" % p)
                 self.config_found = True
                 try:
                     with open(p, "r", encoding="utf-8") as fh:
@@ -2236,7 +2215,7 @@ class Ctx(object):
             for rel in ((".claude", "gate-config.json"), (".claude", "preflight.ok"),
                         (".claude", "ship.ok"),
                         (".claude", "settings.json"), (".claude", "settings.local.json"),
-                        (".claude", "hooks", "cohorte-gate.py"), (".cohorte", "gate-config.json"),
+                        (".claude", "hooks", "cohorte-gate.py"),
                         # profile.json drives ownership enforcement: as protected as the config.
                         (".claude", "profile.json")):
                 add(write, os.path.join(r, *rel))
@@ -2596,12 +2575,12 @@ class RuleChecks(object):
 # ══ core/hooks/gate/protect.py ═══════════════════════════════════════════════
 PROTECTED_HINT_RE = re.compile(r"(^|/)\.claude(/|$)|gate-config\.json|preflight\.ok|ship\.ok|"
                                r"settings(\.local)?\.json|cohorte-gate\.py|pipeline\.json|"
-                               r"(^|/)\.cohorte(/|$)|cohorte-ui|CLAUDE_CONFIG_DIR")
+                               r"cohorte-ui|CLAUDE_CONFIG_DIR")
 
 # -- inside a cohorte run (COHORTE_RUN_ID in the hook's environment: the hook is a child of the run) --------------
 # The `cohorte` verbs an agent of a run may call: reads only. Everything else moves the company flow.
 READ_VERBS = {"doctor", "specs", "metrics", "version", "--version", "-v", "help", "--help", "-h",
-              "sync"}  # sync re-wires the project's own files (the founding's set-up stage runs it), never the flow's state
+              "sync"}  # sync re-wires the project's own files, never the flow's state
 PTY_TOOLS = {"script", "expect", "unbuffer", "socat", "empty", "ttyrec", "tmux", "screen", "faketty", "pty"}
 ENV_TAMPER_RE = re.compile(r"(^|[\s;&|(])env\s+(?:\S+\s+)*?(-u\b|--unset\b|-i\b|--ignore-environment\b|-\s)|"
                            r"(^|[\s;&|(])(unset|export|declare|typeset|readonly)\b[^;&|]*\bCOHORTE_|\bCOHORTE_\w*\+?=")
@@ -2609,7 +2588,7 @@ PTY_CODE_RE = re.compile(r"\bpty\b|node-pty|openpty|forkpty|posix_openpt")
 RUNNERS = {"npx", "bunx", "pnpx"}
 DLX = {"pnpm", "yarn", "bun"}
 PROTECTED_BASENAMES = {"gate-config.json", "preflight.ok", "ship.ok", "settings.json", "settings.local.json", "profile.json",
-                      "cohorte-gate.py", "pipeline.json", ".claude", ".cohorte", "hooks", "~", "",
+                      "cohorte-gate.py", "pipeline.json", ".claude", "hooks", "~", "",
                       ".", ".."}
 
 
@@ -4773,7 +4752,6 @@ def static_basename(w):
 # ── preflight phase gate ─────────────────────────────────────────────────────
 HEX_RE = re.compile(r"^[0-9a-f]{40}([0-9a-f]{24})?$")
 DIGEST_EXCLUDES = (".claude", "specs")
-LEGACY_EXCLUDES = (".claude", ".cohorte", "specs")
 
 
 def tree_digest(cwd, excludes):
@@ -4821,13 +4799,11 @@ class Dispatch(object):
 
     def current_digests(self, cwd, top):
         """Digests of the dispatch checkout: at its toplevel and at cwd (preflight.sh digests
-        relative to its pwd), with today's and the legacy (.cohorte-excluding) excludes."""
+        relative to its pwd)."""
         if self._digests is None:
             out = set()
             dirs = [top] + ([cwd] if cwd and cwd != top else [])
             variants = [DIGEST_EXCLUDES]
-            if any(os.path.exists(os.path.join(d, ".cohorte")) for d in dirs):
-                variants.append(LEGACY_EXCLUDES)
             try:
                 for d in dirs:
                     for ex in variants:
@@ -5191,27 +5167,6 @@ def approval(payload):
             "own permission would decide — a script must ask before running it")
 
 
-def strip_runtime(argv):
-    out = []
-    i = 0
-    while i < len(argv):
-        a = argv[i]
-        if a == "--runtime" and i + 1 < len(argv):
-            rt = argv[i + 1]
-            i += 2
-        elif a.startswith("--runtime="):
-            rt = a[10:]
-            i += 1
-        else:
-            out.append(a)
-            i += 1
-            continue
-        if rt != "claude":
-            warn("--runtime %s is no longer supported (Cohorte 3 is Claude Code only); "
-                 "answering in Claude Code's format" % rt)
-    return out
-
-
 def _utf8_streams():
     """Claude Code reads hook output as UTF-8; Windows consoles default to a code page."""
     for s in (sys.stdout, sys.stderr):
@@ -5224,9 +5179,6 @@ def _utf8_streams():
 def main():
     _utf8_streams()
     argv = sys.argv[1:]
-    if argv and argv[0] in ("--check", "--check-dispatch"):
-        return check_cli(argv)
-    argv = strip_runtime(argv)
     if argv and argv[0] in ("--check", "--check-dispatch"):
         return check_cli(argv)
     try:

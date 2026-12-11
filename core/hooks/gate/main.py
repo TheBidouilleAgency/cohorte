@@ -12,7 +12,6 @@ import re
 import shlex
 import sys
 
-from .runtime import warn
 from .context import Ctx
 from .evaluate import default_cwd, DISPATCH_TOOLS, evaluate, UNATTENDED_MODES
 
@@ -133,27 +132,6 @@ def approval(payload):
             "own permission would decide — a script must ask before running it")
 
 
-def strip_runtime(argv):
-    out = []
-    i = 0
-    while i < len(argv):
-        a = argv[i]
-        if a == "--runtime" and i + 1 < len(argv):
-            rt = argv[i + 1]
-            i += 2
-        elif a.startswith("--runtime="):
-            rt = a[10:]
-            i += 1
-        else:
-            out.append(a)
-            i += 1
-            continue
-        if rt != "claude":
-            warn("--runtime %s is no longer supported (Cohorte 3 is Claude Code only); "
-                 "answering in Claude Code's format" % rt)
-    return out
-
-
 def _utf8_streams():
     """Claude Code reads hook output as UTF-8; Windows consoles default to a code page."""
     for s in (sys.stdout, sys.stderr):
@@ -166,9 +144,6 @@ def _utf8_streams():
 def main():
     _utf8_streams()
     argv = sys.argv[1:]
-    if argv and argv[0] in ("--check", "--check-dispatch"):
-        return check_cli(argv)
-    argv = strip_runtime(argv)
     if argv and argv[0] in ("--check", "--check-dispatch"):
         return check_cli(argv)
     try:

@@ -23,7 +23,7 @@ it.
 npm i -g cohorte                         # once per machine — this is what puts `cohorte` on PATH
 
 cohorte install                          # install (or refresh) on this machine — idempotent
-cohorte update                           # the same operation; also migrates a 2.x install
+cohorte update                           # the same operation
 cohorte sync      [project]              # wire one repo (run by /cohorte-init-pipeline and /cohorte-update-pipeline)
 cohorte uninstall [--purge]              # remove what install wrote (--purge also removes your config)
 cohorte uninstall --project [project]    # remove what sync wrote in one repo
@@ -33,13 +33,8 @@ cohorte metrics   [project] [--days=N] [--since=ISO] [--runs] [--json]
 cohorte version
 ```
 
-`[project]` defaults to the current directory. Leftovers from 2.x:
-
-- `--global` (or `-g`) is accepted and means nothing — it is the only mode.
-- `cohorte install <path>` is **refused** with a pointer to `cohorte sync <path>`: the 2.x
-  "bundled" mode (a core copied into each repo) no longer exists.
-- `--runtime=claude` is accepted; any other `--runtime` / `--all-runtimes` is an error naming
-  `cohorte@2.10.2`.
+`[project]` defaults to the current directory. `cohorte install <path>` is **refused** with a pointer to
+`cohorte sync <path>`: the core is installed once per machine, never into a repo.
 
 `CLAUDE_CONFIG_DIR` moves `~/.claude` for every verb. `COHORTE_NO_VERSION_CHECK=1` skips the one
 network call (see [The version check](#the-version-check)).
@@ -77,10 +72,9 @@ resolves the path tokens (`<core>`, `<state>`, `<agents>`, `<fixed-agents>`, `<w
 
 ### Ownership rules
 
-Each one is a bug that shipped in 2.x:
+Each one guards against a bug that once shipped:
 
-- **The manifest is the list of what is ours.** Nothing outside it is ever deleted. (2.x removed
-  any `~/.claude/commands/review.md`, `build.md`, `spec.md`…, yours or not.)
+- **The manifest is the list of what is ours.** Nothing outside it is ever deleted.
 - **Edited files are backed up.** A file of ours you modified — or a file of yours sitting on one
   of our names — is copied to `~/.claude/cohorte/backup/<timestamp>/` before it is refreshed, and
   the run says so.
@@ -124,9 +118,7 @@ binary on `PATH`. Deterministic and idempotent (a second run prints `already in 
    JSON, which the implementers, the reviewer, the release agent and the workflows' profile-reader
    read instead of the whole profile. Regenerated on every sync, so every command that edits the
    machine block re-runs sync after it. No `PIPELINE.md` (or no parseable block) ⇒ nothing is
-   written and sync says so;
-7. on a 2.x repo, removes the vendored core (see [Migrating from 2.x](#migrating-from-2-x)) and
-   repoints 2.x permission rules at `~/.claude/cohorte/pipeline/scripts/`.
+   written and sync says so.
 
 Commit `.claude/settings.json`, `.claude/hooks/cohorte-gate.py`, `.claude/pipeline.json`,
 `.claude/profile.json` and `.gitignore` — a teammate who clones is protected before installing anything.
@@ -140,8 +132,7 @@ those are `/cohorte-init-pipeline`'s and `/cohorte-update-pipeline`'s job.
 { "pipeline": "cohorte", "core_version": "3.0.0", "install": "npm i -g cohorte && cohorte install" }
 ```
 
-It tells a teammate which core to install, and lets `cohorte doctor` detect version drift. 3.x
-has no `mode` field — `sync` drops a 2.x `"mode": "bundled" | "global"`.
+It tells a teammate which core to install, and lets `cohorte doctor` detect version drift.
 
 ## Updating
 
@@ -173,46 +164,6 @@ docs use the first form because tools that drive cohorte (Francois, CI scripts) 
 `PATH`. `npx cohorte@latest <verb>` remains the right call for a one-off on
 a machine you do not own.
 
-## Migrating from 2.x
-
-```sh
-npm i -g cohorte@latest && cohorte update
-```
-
-On a 2.x machine, `cohorte update`:
-
-1. **removes the 2.x machine-wide gate registration** from `~/.claude/settings.json` — first,
-   before any file moves (a registered hook whose script is missing would block every Bash call
-   on the machine). Other hooks in the same file are kept;
-2. **moves the 2.x core** (`~/.claude/pipeline/`, the 2.x `templates/`, `hooks/gate.py`,
-   `agents/review.md`, `release.md`, `profile-reader.md`, the unprefixed workflow scripts, retired
-   commands carrying the Cohorte marker…) into `~/.claude/cohorte/legacy-backup/<timestamp>/`. Only
-   files that are provably Cohorte's move — your own files are never touched;
-3. **reports, and leaves in place**, surface agents a 2.x global init rendered into
-   `~/.claude/agents` (e.g. `backend.md`) — live projects may still dispatch them.
-
-Then, in **each project**, run `/cohorte-update-pipeline` (or `cohorte sync <project>`). On a 2.x
-repo it removes the vendored core (`.claude/pipeline/`, `.claude/templates/`, `.claude/workflows/`,
-`.claude/commands/cohorte-*.md`, `.claude/agents/{review,release,profile-reader}.md`,
-`.claude/hooks/gate.py`) — files git tracks unmodified are deleted (git history keeps them),
-anything else is moved to `.claude/cohorte-legacy-backup/<timestamp>/` — registers the new gate,
-drops the pointer's `mode`, and re-renders surface agents that lived in `~/.claude/agents` into the
-project's `.claude/agents`. Commit the result; once no project uses them, delete the global copies
-of the surface agents.
-
-Renamed in 3.0: the fixed agents are `cohorte-review`, `cohorte-release` and
-`cohorte-profile-reader`; the workflow files are `cohorte-*.js`.
-
-Using Codex, Cursor, Gemini CLI or OpenCode? 3.x does not support them — stay on
-`cohorte@2.10.2` (`npx cohorte@2.10.2 …`); its source is on the
-[`archive/multi-runtime`](https://github.com/TheBidouilleAgency/cohorte/tree/archive/multi-runtime)
-branch.
-
-If you ever tried the discontinued Python line (`cohorte@dev` 3.0.0-dev.*, `cohorte-engine` on
-PyPI): `uv tool uninstall cohorte-engine` (or `pipx uninstall cohorte-engine`) so its `cohorte`
-binary cannot shadow this one, and delete `~/.cohorte/` and any `.cohorte/` directory it left in
-your repos.
-
 ## Uninstall
 
 ```sh
@@ -222,8 +173,8 @@ cohorte uninstall --project [path]     # the gate wiring of one repo
 ```
 
 - **`cohorte uninstall`** deletes every manifest file that is still exactly as written; files you
-  modified are kept and listed, and so is `~/.claude/cohorte/` while it still holds backups. It
-  also removes a 2.x machine-wide gate registration if one is left. Projects are not touched.
+  modified are kept and listed, and so is `~/.claude/cohorte/` while it still holds backups. Projects
+  are not touched.
 - **`--purge`** additionally deletes your `~/.claude/cohorte.config.yaml`.
 - **`--project`** removes Cohorte's hook registrations from `.claude/settings.json` (foreign hooks
   kept), `.claude/hooks/cohorte-gate.py`, `.claude/pipeline.json` and `.claude/profile.json`. It leaves `PIPELINE.md`,
@@ -246,7 +197,7 @@ What a healthy report shows, and what to do when a line is not `ok`:
 
 | Line | Healthy | When it is not |
 | --- | --- | --- |
-| Core & pointer | `core 3.x` | not installed ⇒ `cohorte install`; pointer behind ⇒ `cohorte sync` and commit; `mode` in the pointer or a 2.x core ⇒ `/cohorte-update-pipeline` / `cohorte update` |
+| Core & pointer | `core <version>` | not installed ⇒ `cohorte install`; pointer behind ⇒ `cohorte sync` and commit |
 | Profile (PIPELINE.md) | surfaces counted | missing ⇒ `/cohorte-init-pipeline` |
 | Profile cache (.claude/profile.json) | `matches PIPELINE.md` | missing, stale (PIPELINE.md edited since the last sync) or differing ⇒ `cohorte sync` and commit; not committed ⇒ `git add .claude/profile.json` |
 | Surfaces ↔ agents | every surface has its `.claude/agents/<agent>.md`, no orphans | `/cohorte-update-pipeline` re-renders |
@@ -306,7 +257,7 @@ tag automatically.
 package.json            npm package (cohorte) — semver source of truth; `npm test` runs every suite
 bin/cli.js              the CLI: install / update / sync / uninstall / doctor / specs / metrics / version
 bin/report.js           the four renderings of `specs` / `doctor` (human, porcelain, json, panel)
-lib/install.js          the machine install: manifest, ownership rules, 2.x migration, uninstall
+lib/install.js          the machine install: manifest, ownership rules, uninstall
 lib/project.js          `cohorte sync`: wires one repo (copied into the core with its one sibling, yaml.js)
 lib/render.js           renders core/commands + core/agents for Claude Code (one preamble of path tokens)
 lib/doctor.js           the JS port of /cohorte-doctor, + versions.js / yaml.js. No dependencies.

@@ -7,20 +7,14 @@ failures with a story behind them.
 ## Installation & versions
 
 **`cohorte install` stops with "settings.json is not valid JSON".**
-By design: Cohorte never rewrites a file it cannot parse (2.x used to replace it, taking your
-model, env and permissions with it). Nothing was changed. Fix the file — usually a trailing comma
+By design: Cohorte never rewrites a file it cannot parse (that would lose your model, env and
+permissions). Nothing was changed. Fix the file — usually a trailing comma
 or a stray BOM — and re-run. `cohorte sync` does the same for the project's `.claude/settings.json`
 and `.claude/pipeline.json`.
 
 **`cohorte install <path>` is refused.**
-3.x installs on the machine only; the 2.x per-project ("bundled") core is gone. To wire a repo, run
+Cohorte installs on the machine only. To wire a repo, run
 `/cohorte-init-pipeline` inside it, or `cohorte sync <path>` for the gate wiring alone.
-
-**"cohorte 3.x supports Claude Code only".**
-You passed `--runtime=codex` (or another runtime) or `--all-runtimes`. Codex, Cursor, Gemini CLI and
-OpenCode were dropped in 3.0.0: stay on `npx cohorte@2.10.2 …` for them (source on the
-[`archive/multi-runtime`](https://github.com/TheBidouilleAgency/cohorte/tree/archive/multi-runtime)
-branch).
 
 **The commands don't show up after installing or updating.**
 Claude Code scans commands and agents at session start: restart it (or open a new session). Then
@@ -65,30 +59,6 @@ workflows disabled for the session, scripts missing from `~/.claude/workflows/`,
 `cohorte-profile-reader` agent missing. The conversational commands are the designed fallback —
 nothing is broken (except `/cohorte-audit`, which runs only as a workflow).
 
-## Coming from 2.x
-
-**`doctor` warns about 2.x leftovers.**
-Three kinds, each with its fix: a 2.x core in `~/.claude/pipeline/` or a gate registered in
-`~/.claude/settings.json` ⇒ `cohorte update` migrates the machine; a vendored core in the repo
-(`.claude/pipeline/VERSION`, `.claude/hooks/gate.py`) ⇒ `cohorte sync` (or
-`/cohorte-update-pipeline`) removes it; a pointer still carrying `"mode"` ⇒
-`/cohorte-update-pipeline`. See [Migrating from 2.x](/reference/installers#migrating-from-2-x).
-
-**`cohorte update` said it "left in place" agents in `~/.claude/agents`.**
-Surface agents (`backend.md`, `frontend.md`…) a 2.x global init rendered there. They are left
-because a project you have not migrated yet still dispatches them. Run `/cohorte-update-pipeline` in
-every project that uses them — it re-renders them into that project's `.claude/agents` — then delete
-the global copies.
-
-**Where did my 2.x files go?**
-Machine: `~/.claude/cohorte/legacy-backup/<timestamp>/`. Repo: files git tracked unmodified were
-deleted (they are in git history); anything else is in `.claude/cohorte-legacy-backup/<timestamp>/`.
-
-**Another `cohorte` binary answers (`cohorte --version` is not 3.x from npm).**
-The discontinued Python line (`cohorte-engine` on PyPI) installs a binary of the same name:
-`uv tool uninstall cohorte-engine` (or `pipx uninstall cohorte-engine`), then delete `~/.cohorte/`
-and any `.cohorte/` directory it left in your repos.
-
 ## Serena / retrieval
 
 **Agents silently fell back to grep-and-read.**
@@ -118,8 +88,8 @@ fires with
 `python3 .claude/hooks/cohorte-gate.py --check "<a deny pattern>"` from the repo root.
 
 **The gate prompts twice for the same command.**
-Double hook registration — usually a 2.x machine-wide gate still in `~/.claude/settings.json` on top
-of the project's. `cohorte doctor` flags it; `cohorte update` removes the 2.x registration.
+Double hook registration in `.claude/settings.json`. `cohorte doctor` flags it; `cohorte sync` rewrites the
+registration once.
 
 **A review dispatch asks for confirmation about a "preflight stamp".**
 The phase gate: preflight hasn't run green recently, or the code changed since it did. Run the
@@ -153,7 +123,7 @@ around it. Add the pattern to `gate.deny` / `gate.ask` in `PIPELINE.md` and run
 `/cohorte-update-pipeline` — and keep **GitHub branch protection** on the default branch as the
 hard boundary for the remote.
 
-## The loop
+## The feature cycle
 
 **`/cohorte-ship` refuses: freshness mismatch.**
 Source (or the contract) changed after the SHIP verdict — the verdict is stale. Re-run
@@ -170,8 +140,7 @@ The worktree is behind main. `/cohorte-doctor` check 6 shows "behind by N commit
 
 **A workflow run died mid-flight (session killed, headless audit interrupted).**
 Disk state is safe by design: reports staged, remediation appended, backlog written — relaunch the
-workflow (or continue conversationally) and it picks up from the files. The loop workflow keeps its
-state in `specs/reports/<id>.loop.json`, so re-invoking it resumes.
+workflow (or continue conversationally) and it picks up from the files.
 
 ## Starting over
 

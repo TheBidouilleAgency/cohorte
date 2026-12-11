@@ -8,7 +8,6 @@ export interface PipelineInfo {
   /** The next /cohorte-* command a human would run for this spec, with why. `args` is the spec id. */
   next: { command: string; args: string; why: string } | null;
   verdict: { verdict: string; blocking: number | null; findings: number | null; security: number | null; deferred: number | null; ts: string | null } | null;
-  loop: { outcome: string | null; reason: string | null } | null;
 }
 
 export type JobStatus = 'starting' | 'running' | 'done' | 'failed' | 'stopped';

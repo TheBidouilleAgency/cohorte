@@ -64,7 +64,6 @@ export default defineConfig({
             { text: 'Shipped scripts', link: '/reference/scripts' },
             { text: 'JSON outputs (the CLI contract)', link: '/reference/json' },
             { text: 'Installers & updates', link: '/reference/installers' },
-            { text: 'Migrating from 2.x', link: '/reference/installers#migrating-from-2-x' },
             { text: 'Troubleshooting', link: '/reference/troubleshooting' },
           ],
         },

@@ -127,7 +127,7 @@ cohorte doctor          # in the shell — exits 1 when any check is bad
 /cohorte-doctor         # in Claude Code — same checks plus the live, in-session half
 ```
 
-Verifies the whole wiring: core version + pointer coherence, 2.x leftovers, agents ↔ surfaces
+Verifies the whole wiring: core version + pointer coherence, agents ↔ surfaces
 (no orphans), model pins, the gate config and the committed, registered gate hook, retrieval
 health, design paths, isolation, the kanban board link, workflows availability, specs hygiene.
 Every failure comes with its exact fix. The [two-minute check](/reference/installers#the-two-minute-check)
@@ -172,4 +172,3 @@ conventions), additively patches `settings.json`/`gate-config.json`, re-runs cap
 health checks, and shows the CHANGELOG entries you just gained. `/cohorte-init-pipeline` never
 needs re-running for an upgrade.
 
-Coming from 2.x? See [Migrating from 2.x](/reference/installers#migrating-from-2-x).

@@ -154,18 +154,6 @@ committed gate and the pointer) and **reconciles the repo's generated files to t
 profile fields at their defaults, surface agents re-rendered, permissions patched additively, new
 capabilities wired. `/cohorte-init-pipeline` is one-time per project.
 
-### From 2.x
-
-`cohorte update` migrates a 2.x machine: it first removes the 2.x gate registration from
-`~/.claude/settings.json`, then moves the 2.x core (`~/.claude/pipeline/`, `templates/`, `hooks/gate.py`,
-`agents/review.md`…) into `~/.claude/cohorte/legacy-backup/<date>/`. Your own files are never moved.
-Then run `/cohorte-update-pipeline` in each project (or `cohorte sync <project>`): a vendored 2.x core
-in the repo is removed (git keeps it), the pointer loses its `mode`, and surface agents a 2.x global
-init put in `~/.claude/agents` are re-rendered into the project. If you ever tried the discontinued
-Python line (`cohorte@dev` 3.0.0-dev.*, `cohorte-engine` on PyPI): `uv tool uninstall cohorte-engine`
-(or `pipx uninstall cohorte-engine`) so its `cohorte` binary cannot shadow this one, and delete
-`~/.cohorte/` and any `.cohorte/` directory it left in your repos.
-
 ## Uninstall
 
 ```sh
@@ -347,7 +335,7 @@ rest of the pipeline's rulebook sits next to it, one file per topic, indexed by 
 package.json            # npm package (cohorte) — semver source of truth; `npm test` runs every suite (scripts/test-all.mjs)
 bin/cli.js              # the CLI: install / update / sync / uninstall / doctor / specs / metrics / version
 bin/report.js           # the four renderings of `specs` / `doctor` (human, porcelain, json, panel)
-lib/install.js          # the machine install: manifest, ownership rules, 2.x migration, uninstall
+lib/install.js          # the machine install: manifest, ownership rules, uninstall
 lib/project.js          # `cohorte sync`: wires one repo (copied into the core with its one sibling, yaml.js)
 lib/render.js           # renders core/commands + core/agents for Claude Code (one preamble of path tokens)
 lib/doctor.js           # the JS port of /cohorte-doctor, + versions.js / yaml.js. No dependencies.

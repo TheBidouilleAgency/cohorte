@@ -34,7 +34,7 @@ What it does, in order of authority:
 3. Self-protection: a Bash command that writes, moves, truncates or deletes the files
    the gate depends on is denied (`.claude/gate-config.json`, `.claude/preflight.ok`,
    `.claude/settings.json`, `.claude/settings.local.json`, `.claude/hooks/cohorte-gate.py`,
-   the legacy `.cohorte/gate-config.json`, `.claude/ship.ok`, `~/.claude/settings*.json`). The same applies to
+   `.claude/ship.ok`, `~/.claude/settings*.json`). The same applies to
    deleting `.claude/pipeline.json` or a directory that contains any of them, and to
    `git checkout`/`git restore` of them (`git reset --hard`, and `.`/directory/glob/`:/`
    pathspecs, count only when git reports one of them differs from what is restored). A
@@ -149,8 +149,7 @@ command in it matches a `Bash(…)` rule of permissions.allow in the Claude Code
 (`${CLAUDE_CONFIG_DIR:-~/.claude}/settings.json`, the project's `.claude/settings.json` and
 `.claude/settings.local.json`); a matching permissions.deny / ask rule denies / asks. Anything
 else gets "ask" for the outer call, naming the inner command. A handed command built at run time
-always gets "ask". A legacy `--runtime claude` argument is
-accepted and ignored.
+always gets "ask".
 
 Scripts the agent may have written (scriptfile.py). Running a file — `sh`/`bash`/`zsh`/`source`
 <file>, `./x` or any path as the command name, `node`/`python`/`perl`/`ruby`/`bun`/`deno run`/

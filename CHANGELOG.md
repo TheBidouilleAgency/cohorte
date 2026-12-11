@@ -19,6 +19,9 @@ project ships. No compatibility with 4.x: projects are set up again. Plan: `docs
   `/cohorte-vision`, `/cohorte-foundation`, `/cohorte-scaffold`, the `/cohorte-loop` workflow, and the verbs
   `cohorte accept` and `cohorte new-project`. A merged feature is done after its journal (no CP4); a feature runs
   unattended with `cohorte autopilot`. `--panel` is removed: read `--json`.
+- **No migration code.** Nothing reads or converts a 1.x–4.x install any more (machine-wide 2.x core, vendored
+  cores, 2.x gate registrations and agent names, `.cohorte/gate-config.json`, `--runtime`/`--global`, the
+  `telemetry:` scrub, local→vault ticket migration). Set a project up again with `/cohorte-init-pipeline`.
 
 ## 4.3.0 — 2026-12-07
 

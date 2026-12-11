@@ -109,13 +109,13 @@ function table(title, cwd, rows, opts = {}) {
   }
 }
 
-// The audit's configuration (cases from the 2.x adversarial harness).
+// The audit's configuration (cases from an adversarial harness).
 const AUDIT_CFG = {
   default_branch: "main",
   deny: ["git push --force", "git push -f", "rm -rf"],
   ask: ["psql", "node ace migration:run"],
   ask_on_default_branch: ["git commit", "git push", "git merge", "git rebase", "git reset", "docker compose"],
-  preflight: { enabled: true, agents: ["cohorte-review", "review"], max_age_minutes: 30 },
+  preflight: { enabled: true, agents: ["cohorte-review"], max_age_minutes: 30 },
 };
 
 // The profile/schema/preflight.md secret-scan recipe; `scanner` reads the added lines on stdin.
@@ -533,24 +533,6 @@ console.log("gate.py — config validation");
     const t = run(dispatch("cohorte-review", d), { projectDir: d });
     check(`invalid config (${label}) ⇒ dispatches ask`, t.decision === "ask", t.decision);
   }
-  // 3.0 renamed review → cohorte-review. A 2.x gate-config.json lists the bare name explicitly;
-  // without the alias every migrated repo silently lost its phase gate.
-  for (const [listed, sent] of [[["review"], "cohorte-review"], [["cohorte-review"], "review"]]) {
-    const d = scratch(); writeConfig(d, { preflight: { enabled: true, agents: listed } }); gitRepo(d, "feat");
-    const r = run(dispatch(sent, d), { projectDir: d });
-    check(`preflight.agents ${JSON.stringify(listed)} still gates a ${sent} dispatch (renamed agents alias)`,
-      r.decision === "ask", `${r.decision}: ${r.reason}`);
-  }
-  // Legacy .cohorte/gate-config.json: read only as a fallback, unioned when both exist.
-  const leg = scratch({ config: { deny: ["make a"] } }); gitRepo(leg, "feat");
-  mkdirSync(join(leg, ".cohorte")); writeFileSync(join(leg, ".cohorte", "gate-config.json"), JSON.stringify({ deny: ["make b"] }));
-  check(".claude + .cohorte configs ⇒ deny lists are unioned (a)", run(bash("make a", leg), { projectDir: leg }).decision === "deny");
-  check(".claude + .cohorte configs ⇒ deny lists are unioned (b)", run(bash("make b", leg), { projectDir: leg }).decision === "deny");
-  const legOnly = scratch(); gitRepo(legOnly, "feat");
-  mkdirSync(join(legOnly, ".cohorte")); writeFileSync(join(legOnly, ".cohorte", "gate-config.json"), JSON.stringify({ deny: ["make b"] }));
-  check("only .cohorte/gate-config.json ⇒ still read", run(bash("make b", legOnly), { projectDir: legOnly }).decision === "deny");
-  check("writing {} to .cohorte/gate-config.json is refused (G6)",
-    run(bash("echo {} > .cohorte/gate-config.json", legOnly), { projectDir: legOnly }).decision === "deny");
 }
 
 // ── fail closed (G5) ─────────────────────────────────────────────────────────
@@ -1026,11 +1008,6 @@ console.log("gate.py — --check mode and CLI arguments");
   r = cli(["--check"]);
   check("--check with no command ⇒ usage, exit 2", r.status === 2);
 
-  const legacy = run(bash("psql", d), { projectDir: d, args: ["--runtime", "claude"] });
-  check("legacy `--runtime claude` is accepted and ignored", legacy.decision === "ask", legacy.decision);
-  const old = run(bash("psql", d), { projectDir: d, args: ["--runtime=codex"] });
-  check("a dropped runtime still answers in Claude Code's envelope, with a warning",
-    old.decision === "ask" && /no longer supported/.test(old.stderr), `${old.decision} ${old.stderr}`);
 }
 
 // ── the preflight phase gate (G8) ────────────────────────────────────────────
@@ -1051,8 +1028,7 @@ console.log("gate.py — preflight phase gate");
 
   let r = run(dispatch("cohorte-review", d), at);
   check("no stamp ⇒ ask", r.decision === "ask" && /no preflight stamp/.test(r.reason || ""), r.reason);
-  check("the default agents gate `review` (2.x configs)", run(dispatch("review", d), at).decision === "ask");
-  check("…and the Task tool name too", run(dispatch("review", d, {}, "Task"), at).decision === "ask");
+  check("…and the Task tool name too", run(dispatch("cohorte-review", d, {}, "Task"), at).decision === "ask");
   check("a namespaced subagent (plugin:cohorte-review) is gated", run(dispatch("plugin:cohorte-review", d), at).decision === "ask");
   check("an unlisted subagent is not gated", run(dispatch("cohorte-backend", d), at).raw === "");
 

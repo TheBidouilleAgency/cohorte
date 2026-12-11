@@ -1,4 +1,4 @@
-// cohorte — /cohorte-audit as a deterministic workflow: since 4.3.0 the only implementation (the command
+// cohorte — /cohorte-audit as a deterministic workflow: the only implementation (the command
 // launches it and refuses without the Workflow runtime — no conversational copy to drift from it).
 //
 // Invoke with args = {target: "<path or domain>"} (optional — default whole repo).

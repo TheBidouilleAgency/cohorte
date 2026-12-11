@@ -46,8 +46,7 @@ old one that ignores `args` would run a bare `python3`. `cohorte doctor` recogni
 
 The project is found from `$CLAUDE_PROJECT_DIR`, from the git toplevel of the payload's `cwd`
 (so a subdirectory works), and from the main checkout of a linked worktree. When these
-differ, the rules of all of them are combined. The config is `.claude/gate-config.json`. The
-legacy `.cohorte/gate-config.json` is still read, and when both exist their lists are combined.
+differ, the rules of all of them are combined. The config is `.claude/gate-config.json`.
 
 ### The hard floor (always on in a Cohorte project)
 
@@ -174,7 +173,6 @@ writes, moves, truncates or deletes one of these files is **denied**:
 
 - `.claude/gate-config.json`, `.claude/preflight.ok`, `.claude/ship.ok`, `.claude/settings.json`,
   `.claude/settings.local.json`, `.claude/hooks/cohorte-gate.py`
-- `.cohorte/gate-config.json`
 - `~/.claude/settings.json`, `~/.claude/settings.local.json`
 
 The same goes for deleting `.claude/pipeline.json`, or any directory that contains one of
@@ -454,7 +452,6 @@ or the gate is inert there. Defer means no gate rule matched, so only Claude Cod
 permission would decide; a script about to run the command without a prompt treats it as ask. `--unattended` escalates ask to deny. Options are
 only read before the command (or before `--`): a `--cwd=` or `--unattended` inside the command
 is part of the command. Pass the command as one quoted string; several arguments are re-quoted.
-A legacy `--runtime claude` argument is accepted and ignored.
 
 ### The company flow — what an agent can and cannot forge
 

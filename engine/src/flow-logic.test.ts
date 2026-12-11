@@ -71,7 +71,7 @@ describe('decider', () => {
 
 describe('autopilot routing', () => {
   const pipe = (command: string | null, build: PipelineInfo['stages'][number]['state'] = 'todo'): PipelineInfo => ({
-    stages: [{ key: 'spec', label: 'Spec', state: 'done' }, { key: 'build', label: 'Build', state: build }], next: command ? { command, args: 'f', why: '' } : null, verdict: null, loop: null,
+    stages: [{ key: 'spec', label: 'Spec', state: 'done' }, { key: 'build', label: 'Build', state: build }], next: command ? { command, args: 'f', why: '' } : null, verdict: null,
   });
   const sig = (o: Partial<Signals> = {}): Signals => ({ pipeline: pipe('cohorte-build'), readiness: null, verdict: null, verify: null, buildDead: false, ...o });
   const mem = (o: Partial<Memory> = {}): Memory => ({ rounds: 0, lastBlocking: null, reservationsAck: false, failures: {}, stages: [], ...o });

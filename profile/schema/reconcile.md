@@ -33,23 +33,15 @@ files automatically. It works because every generated artifact is a **determinis
    rots (PATH changes, uninstalls, hand-edits) — and repair whatever fails.
 5. **Global config seed.** If `<config>` is absent, seed it from the template
    (`profile/cohorte.config.template.yaml`) so the kanban + shared-vault config has a home. Never
-   clobber an existing filled file; report what was seeded. Then **scrub the retired `telemetry:`
-   block** if the file still carries one (every install seeded before 2.3.0 does): delete the block
-   and its comment header, leaving the rest byte-identical. It is dead config — the sender is gone
-   and nothing reads it — but a `telemetry.enabled: true` sitting in a file the human may open reads
-   as "this is still sending", which is the one thing it must not imply. This is the single
-   exception to "never rewrite the config": a targeted deletion of a block the core no longer
-   defines, never a re-seed.
+   clobber an existing filled file; report what was seeded.
 5b. **CI doctor pin.** If `.github/workflows/*.yml` runs `npx -y cohorte@<x> doctor`, bump `<x>` (both
    occurrences) to the installed core version.
 6. **Kanban sync.** Run the §Kanban reconcile (`<core>/pipeline/schema/kanban.md`): link/create the project's board if configured, verify
    its columns, and backfill/sync cards from `specs/*.md`.
 7. **Spec-template top-up.** `specs/_template.md` is seeded once at install and then **never**
-   refreshed, so a repo keeps whatever front-matter the core shipped the day it was installed (a
-   pre-1.6 copy's `status` comment still lists four states). Top it up the same way as the profile:
+   refreshed, so a repo keeps whatever front-matter the core shipped the day it was installed. Top it up the same way as the profile:
    add the **front-matter fields** the current `templates/spec.template.md` has and the repo's copy
-   lacks, with their documented defaults, drop `loop_pass`/`loop_phase` (retired with the 2.2.0
-   conversational loop driver), and refresh the `status:` comment. Never rewrite its body — the section list is the human's to shape,
+   lacks, with their documented defaults, and refresh the `status:` comment. Never rewrite its body — the section list is the human's to shape,
    and some repos have deliberately trimmed it. Nothing breaks without this (the fields are written on
    demand when a driver needs them); it just keeps a new spec's front-matter honest about the states
    the pipeline can put it in.

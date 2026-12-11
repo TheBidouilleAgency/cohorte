@@ -13,9 +13,7 @@ re-supplies everything they need as exact file paths.
 | `cohorte-release` | haiku | Read, Grep, Glob, Bash | Commit / push / PR ritual at `/cohorte-ship`. |
 | `cohorte-profile-reader` | haiku | Read, Grep, Glob | `.claude/profile.json` (the parsed `PIPELINE.md` machine block) → JSON (workflow phase 0). |
 
-They were named `review`, `release` and `profile-reader` before 3.0.0; `cohorte update` moves the
-2.x copies out of `~/.claude/agents` (see [Migrating from 2.x](/reference/installers#migrating-from-2-x)).
-Dispatch them by the new name (`subagent_type: cohorte-review`).
+Dispatch them by name (`subagent_type: cohorte-review`).
 
 ### `cohorte-review`
 
@@ -72,7 +70,7 @@ it's the mandatory phase 0 of all four workflow scripts.
 `surfaces[]` entry from the installed `<core>/pipeline/implementer.template.md` (source:
 `core/agents/implementer.template.md`) into **the project's `.claude/agents/<agent>.md`** — always
 the project, never `~/.claude/agents`, where two projects with a `frontend` surface would overwrite
-each other (2.x global installs did exactly that). Commit them with the code. It substitutes:
+each other. Commit them with the code. It substitutes:
 
 | Placeholder | Filled with |
 | --- | --- |

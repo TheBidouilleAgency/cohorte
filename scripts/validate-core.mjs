@@ -349,29 +349,18 @@ if (!existsSync(steps) || readdirSync(steps).length === 0)
   fail("core/templates/steps/init-pipeline", "router step files missing/empty");
 
 // ── no telemetry ────────────────────────────────────────────────────────────
-// Telemetry was removed wholesale in 2.3.0: the shipped `telemetry-send.sh`, the
-// per-phase pings, the consent question, the `telemetry:` config block, the collector
-// endpoint. This check is the ratchet — it fails if any of it creeps back into the
-// core, which is easy to do by copying an old command file that still chains a ping.
-// Deliberately broad: the whole point is that there is nothing left to send with.
+// No telemetry: nothing in the core may ping, send usage or ask for consent. A ratchet — copying an old command
+// file that still chained a ping is the easy way back in.
 const NO_TELEMETRY = /telemetry|usage ping/i;
-// One exemption, and it is the opposite of a regression: /cohorte-update-pipeline is what
-// DELETES the leftover `telemetry:` block from configs seeded before 2.3.0, so it is the one
-// file that must still name the thing. Narrow on purpose — a filename, not a pattern.
-const TELEMETRY_SCRUBBER = "core/commands/cohorte-update-pipeline.md";
 const walk = (dir) => readdirSync(join(root, dir), { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]);
 for (const dir of ["core/commands", "core/agents", "core/templates", "core/workflows"])
   for (const rel of walk(dir)) {
-    if (!/\.(md|js)$/.test(rel) || rel === TELEMETRY_SCRUBBER) continue;
-    // Collapse whitespace first: prose wraps mid-phrase, and "usage\n  ping" sat in a
-    // command file for two releases because this regex only saw one line at a time.
+    if (!/\.(md|js)$/.test(rel)) continue;
+    // Collapse whitespace first: prose wraps mid-phrase.
     if (NO_TELEMETRY.test(read(rel).replace(/\s+/g, " ")))
-      fail(rel, "mentions telemetry — it was removed in 2.3.0; nothing may ping or ask for consent");
+      fail(rel, "mentions telemetry — nothing may ping or ask for consent");
   }
-// …and the exempt file may only REMOVE it: naming a send/ping/consent path there is still a bug.
-if (/usage ping|telemetry-send|consent/i.test(read(TELEMETRY_SCRUBBER)))
-  fail(TELEMETRY_SCRUBBER, "may reference the retired telemetry block only to delete it — no ping, sender or consent flow");
 
 // ── kanban call sites ───────────────────────────────────────────────────────
 // Every pipeline stage moves a card, and a stage that only *describes* the move

@@ -276,10 +276,9 @@ re-proposed. The loop this closes: findings → rules → the next build never p
 
 ## `/cohorte-update-pipeline [path]`
 
-§1 reads the core version and this repo's pointer (a pointer with a 2.x `mode` marks a repo to
-migrate). §2 runs `npm i -g cohorte@latest && cohorte update` (or `node <path>/bin/cli.js update`
+§1 reads the core version and this repo's pointer. §2 runs `npm i -g cohorte@latest && cohorte update` (or `node <path>/bin/cli.js update`
 from a local checkout). §2b runs `cohorte sync` for this repo — refreshes the committed gate and the
-pointer and, on a 2.x repo, removes the vendored core. §3 prints old → new and the CHANGELOG delta.
+pointer. §3 prints old → new and the CHANGELOG delta.
 §3.5 **reconciles** this repo's generated files: profile top-up (new fields at defaults, one batched
 question set for genuine decisions), agent re-render into `.claude/agents` (refreshes baked
 conventions), additive permissions/gate-config patch, capability wiring + health checks, config
@@ -289,8 +288,8 @@ commit.
 ## `/cohorte-doctor`
 
 Starts from `cohorte doctor` (the same file-level checks, deterministic), then adds what only a live
-session can see. Nine check groups, each failure with its exact fix: **1** core & pointer (+ 2.x
-leftovers, shipped scripts present & executable), **2** profile ↔ agents (orphans, tool lists,
+session can see. Nine check groups, each failure with its exact fix: **1** core & pointer (+ shipped
+scripts present & executable), **2** profile ↔ agents (orphans, tool lists,
 **model pins** on agents and commands), **3** hooks & gate (config drift, the committed
 `cohorte-gate.py` registered once for `Bash|Task|Agent` and `Write|Edit|MultiEdit|NotebookEdit`, `python3`
 present), **4** retrieval health, **5** design paths, **6** isolation (rendered scripts, slot table,

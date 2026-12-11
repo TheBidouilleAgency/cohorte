@@ -18,14 +18,9 @@ fix only with the human's go-ahead (or hand them the command).
 1. **Core & pointer.** The machine-wide core exists (`<core>/pipeline/VERSION`) and its
    `<core>/manifest.json` too (absent ⇒ ⚠️ a copied-by-hand core; fix `cohorte update`).
    `<state>/pipeline.json` names a `core_version`; one lagging the VERSION file is ⚠️ ⇒ run `<sync>`
-   and commit the pointer. A pointer that still carries `mode: bundled|global` predates 3.0 ⇒ ⚠️ ⇒
-   `/cohorte-update-pipeline` (it migrates the repo). Compare against `npm view cohorte version` —
+   and commit the pointer. Compare against `npm view cohorte version` —
    behind ⇒ suggest `cohorte update`. Read `<core>/pipeline/CHANGELOG.md` for what they're missing.
-   **2.x leftovers are ⚠️ with a named fix:** a vendored core in this repo (`.claude/pipeline/VERSION`,
-   `.claude/hooks/gate.py`) ⇒ `<sync>` removes it; a 2.x core in `~/.claude/pipeline/` or a gate
-   registered in `~/.claude/settings.json` ⇒ `cohorte update` migrates it; surface agents for this
-   project in `~/.claude/agents/` ⇒ re-render them into `<agents>/` (`<core>/pipeline/schema/rendering.md`) and delete the global
-   copies. The router commands' step files are present — `<core>/templates/steps/init-pipeline/`
+   The router commands' step files are present — `<core>/templates/steps/init-pipeline/`
    non-empty. **Shipped scripts present and executable** in `<core>/pipeline/scripts/`:
    `kanban-move.sh`, `preflight.sh`, `feature-diff.sh`; the `new-feature.sh.template` and
    `remove-feature.sh.template` sources must be readable — ❌ any missing one.
@@ -59,8 +54,7 @@ fix only with the human's go-ahead (or hand them the command).
    registers it exactly once per matcher group — `Bash|Task|Agent` (shell + subagent dispatches; the
    preflight phase gate keys off dispatches, and `Agent` is the tool's name since Claude Code 2.1.63)
    and `Write|Edit|MultiEdit|NotebookEdit` (self-protection of the gate's own files). A registration whose file is
-   missing is ❌ — with `onFailure: block` it refuses every Bash call; fix: `<sync>`. A second gate
-   registered in `~/.claude/settings.json` (2.x) is ⚠️ — it double-prompts; fix: `cohorte update`.
+   missing is ❌ — with `onFailure: block` it refuses every Bash call; fix: `<sync>`.
    Test the evaluator too: `python3 .claude/hooks/cohorte-gate.py --check "<a pattern from the ask list>"`
    must return a non-`allow` verdict (exit 1 ask / 2 deny).
    Then the **preflight stamp is local, never versioned**: `git ls-files --error-unmatch
