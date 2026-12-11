@@ -133,7 +133,7 @@ describe('tracker', () => {
   const t: Ticket = {
     id: 'csv-export', title: 'Export "CSV"', type: 'feature', status: 'done', requester: 'Marie', priority: 'high', size: 'M', created: '2026-11-20', updated: '2026-11-20T10:00:00.000Z',
     parent: null, pr: '#12', conversation: 'ab12cd34', need: 'They export by hand.', value: '2h/week', criteria: ['Given a list, when I export, then I get a CSV'], outOfScope: ['PDF'],
-    notes: '', feedback: ['2026-11-22 · accepted'],
+    notes: '', feedback: ['2026-11-22 · accepted'], dependsOn: [],
   };
   it('round-trips a ticket note', () => { expect(parse(serialize(t), 'x')).toEqual(t); });
   it('refuses a note that is not a ticket', () => { expect(parse('---\ntags: [other]\n---\n', 'x')).toBeNull(); expect(parse('no front matter', 'x')).toBeNull(); });

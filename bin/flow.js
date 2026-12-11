@@ -49,7 +49,7 @@ const DRIVING = ['take', 'lead', 'checkpoint', 'autopilot', 'merge', 'adopt'];
 const BOOL = new Set(['help', 'json', 'no-lead', 'no-interactive', 'detach', 'driven', 'follow', 'resume', 'pause', 'cancel', 'once', 'all']);
 /** A value when one follows (`ticket list --status backlog`), else a switch (`autopilot <id> --status`). */
 const OPTIONAL = new Set(['status']);
-const MULTI = new Set(['criteria', 'out-of-scope']);
+const MULTI = new Set(['criteria', 'out-of-scope', 'depends-on']);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class UsageError extends Error {}
@@ -57,7 +57,7 @@ class UsageError extends Error {}
 class PersonError extends Error {}
 
 function parse(argv) {
-  const pos = []; const o = { criteria: [], 'out-of-scope': [] };
+  const pos = []; const o = { criteria: [], 'out-of-scope': [], 'depends-on': [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith('--')) { pos.push(a); continue; }
@@ -75,8 +75,8 @@ function usage() {
 
   cohorte ticket list [--status S]            the project's tickets
   cohorte ticket show <id>                    a ticket and its feature (phase, checkpoint, stages)
-  cohorte ticket create --title T [--body-file F | --need TEXT] [--type tech|bug|feature] [--criteria C]…
-        [--value V] [--out-of-scope X]… [--priority high|medium|low] [--size S|M|L|?] [--parent ID]
+  cohorte ticket create --title T [--body-file F | --need TEXT] [--type epic|feature|bug|tech] [--criteria C]…
+        [--value V] [--out-of-scope X]… [--priority high|medium|low] [--size S|M|L|?] [--parent ID] [--depends-on ID]…
         [--requester NAME] [--status validate]
                                               straight to the backlog;
                                               --status validate files it for the requester's CP0 (the PO's way)
@@ -373,6 +373,7 @@ function ticketText(t, f) {
   const L = [`${t.id} — ${t.title}`, `  ${t.status} · ${t.type} · priority ${t.priority} · size ${t.size}${t.requester ? ` · ${t.requester}` : ''}${t.pr ? ` · PR ${t.pr}` : ''}`];
   if (t.need) L.push('', '  Need:', ...t.need.split('\n').map((x) => `    ${x}`));
   if (t.criteria.length) L.push('', '  Acceptance criteria:', ...t.criteria.map((c, i) => `    C${i + 1} ${c}`));
+  if ((t.dependsOn || []).length) L.push('', `  Depends on: ${t.dependsOn.join(', ')}`);
   if (f) {
     L.push('', `  Feature: ${f.phase}${f.checkpoint ? ` · ${f.checkpoint.kind.toUpperCase()}: ${f.checkpoint.reason}` : ''}${f.worktree ? ` · ${f.worktree}` : ''}`);
     if (f.driver) L.push(`  driven by ${f.driver.by} (pid ${f.driver.pid})`);
@@ -510,7 +511,7 @@ async function run(argv, globalDir) {
       if (o['body-file']) need = fs.readFileSync(o['body-file'] === '-' ? 0 : path.resolve(o['body-file']), 'utf8');
       if (o.status && !['validate', 'backlog'].includes(o.status)) throw new UsageError('a new ticket goes to validate (CP0) or backlog');
       if (o.status !== 'validate') await confirm(`File "${o.title}" straight to the backlog, with no CP0`);
-      const t = flow.createTicket(p.id, { title: o.title, type: o.type, need, value: o.value, criteria: o.criteria, outOfScope: o['out-of-scope'],
+      const t = flow.createTicket(p.id, { title: o.title, type: o.type, need, value: o.value, criteria: o.criteria, outOfScope: o['out-of-scope'], dependsOn: o['depends-on'],
         priority: o.priority, size: o.size, parent: o.parent, requester: o.requester, status: o.status });
       out.result('ticket', { ticket: t }, `${t.id} — ${t.title} (${t.status})\n  next: ${t.status === 'validate' ? `the requester validates it (cohorte ticket move ${t.id} backlog)` : `cohorte take ${t.id}`}`);
       return finish(EXIT.ok);

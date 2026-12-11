@@ -34,6 +34,9 @@ project ships. No compatibility with 4.x: projects are set up again. Plan: `docs
   CP1 → build → review → fix → verify → CP3 → ship, by the flow itself) and runs `claude` in a throwaway config only
   (it needs `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`). `scripts/ci/claude-contract.mjs` checks the stream-json
   protocol the autopilot reads; `cohorte doctor` reports the Claude Code version against the one last checked.
+- **One ticket format** (`docs/reference/tickets.md`): epics (`--type epic`), dependencies (`--depends-on`,
+  `depends_on:` in the note), and rules checked by code — a proposal for the requester's validation must carry its
+  need and acceptance criteria; an incomplete product-owner proposal is filed with what to complete.
 - **No migration code.** Nothing reads or converts a 1.x–4.x install any more (machine-wide 2.x core, vendored
   cores, 2.x gate registrations and agent names, `.cohorte/gate-config.json`, `--runtime`/`--global`, the
   `telemetry:` scrub, local→vault ticket migration). Set a project up again with `/cohorte-setup`.

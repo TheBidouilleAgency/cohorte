@@ -55,6 +55,7 @@
         },
         "type": {
           "enum": [
+            "epic",
             "feature",
             "bug",
             "tech"
@@ -122,6 +123,12 @@
           }
         },
         "outOfScope": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dependsOn": {
           "type": "array",
           "items": {
             "type": "string"
