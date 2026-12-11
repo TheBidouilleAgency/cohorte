@@ -5,22 +5,22 @@ describes a project lives in that project and is committed with it.
 
 | Route | Needs | Notes |
 | --- | --- | --- |
-| `npm i -g cohorte && cohorte install` | Node ≥ 20 + npm | **The documented route.** Puts the `cohorte` binary on `PATH`. |
-| `npx cohorte@latest install` | Node ≥ 20 + npm | Same CLI, run once from the npm cache; leaves no binary behind. |
+| `npm i -g @plica/cohorte && cohorte install` | Node ≥ 20 + npm | **The documented route.** Puts the `cohorte` binary on `PATH`. |
+| `npx @plica/cohorte@latest install` | Node ≥ 20 + npm | Same CLI, run once from the npm cache; leaves no binary behind. |
 | `install.sh` (curl … \| sh) | Node ≥ 20, `git`, POSIX sh | A thin wrapper: clones the **latest release tag** (never the tip of `main`) into a temp dir and runs its `bin/cli.js install`. From a checkout, installs that working tree. Leaves no `cohorte` binary on `PATH`. |
 | `install.ps1` (irm … \| iex) | Node ≥ 20, `git`, Windows PowerShell 5.1+ / PowerShell 7 | Same wrapper for Windows. Its Node version probe parses `node --version`, so it works on PowerShell 5.1. Leaves no binary either. |
 
 There is no Node-free install: both scripts check for Node ≥ 20 and stop with the npm command
 if it is missing. They exist for machines where you would rather not install a global npm
 package; they lay down exactly what the CLI lays down, because they *are* the CLI. Without the
-global binary, run the other verbs as `npx cohorte@latest doctor | sync | uninstall …` — the
+global binary, run the other verbs as `npx @plica/cohorte@latest doctor | sync | uninstall …` — the
 commands themselves call `sync` through `node ~/.claude/cohorte/lib/project.js`, so they don't need
 it.
 
 ## Commands
 
 ```sh
-npm i -g cohorte                         # once per machine — this is what puts `cohorte` on PATH
+npm i -g @plica/cohorte                         # once per machine — this is what puts `cohorte` on PATH
 
 cohorte install                          # install (or refresh) on this machine — idempotent
 cohorte update                           # the same operation
@@ -129,7 +129,7 @@ those are `/cohorte-setup`'s and `/cohorte-update`'s job.
 ### The pointer — `.claude/pipeline.json`
 
 ```json
-{ "pipeline": "cohorte", "core_version": "3.0.0", "install": "npm i -g cohorte && cohorte install" }
+{ "pipeline": "cohorte", "core_version": "3.0.0", "install": "npm i -g @plica/cohorte && cohorte install" }
 ```
 
 It tells a teammate which core to install, and lets `cohorte doctor` detect version drift.
@@ -137,7 +137,7 @@ It tells a teammate which core to install, and lets `cohorte doctor` detect vers
 ## Updating
 
 ```sh
-npm i -g cohorte@latest && cohorte update
+npm i -g @plica/cohorte@latest && cohorte update
 ```
 
 then, in each project, **`/cohorte-update`** — it runs `cohorte sync` and reconciles the
@@ -151,7 +151,7 @@ first. **Restart Claude Code** afterwards: commands and agents are scanned at se
 
 `cohorte install`, `update` and `sync` end with one read-only lookup of the latest published
 version on `registry.npmjs.org`, and tell you when the CLI you ran is behind
-(`npm i -g cohorte@latest`, or `npx cohorte@latest …` when run through npx) — skipped under `CI`.
+(`npm i -g @plica/cohorte@latest`, or `npx @plica/cohorte@latest …` when run through npx) — skipped under `CI`.
 `cohorte doctor` makes the same lookup to report the "behind npm" line, under `CI` too.
 `COHORTE_NO_VERSION_CHECK=1` turns all of them off. That lookup is the only network call the CLI
 makes — there is no telemetry.
@@ -161,7 +161,7 @@ makes — there is no telemetry.
 `npm i -g` installs the package and leaves a **`cohorte` binary on your `PATH`**, pinned to the
 version you installed; `npx` fetches it into a cache, runs it once, and leaves nothing behind. The
 docs use the first form because tools that drive cohorte (Francois, CI scripts) spawn a bare `cohorte` resolved on
-`PATH`. `npx cohorte@latest <verb>` remains the right call for a one-off on
+`PATH`. `npx @plica/cohorte@latest <verb>` remains the right call for a one-off on
 a machine you do not own.
 
 ## Uninstall

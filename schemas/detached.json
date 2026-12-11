@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/detached.json",
+  "$id": "https://github.com/plica-app/cohorte/blob/main/schemas/detached.json",
   "title": "<verb> --detach --json — the background drive started (or the verb ended at once)",
   "type": "object",
   "properties": {

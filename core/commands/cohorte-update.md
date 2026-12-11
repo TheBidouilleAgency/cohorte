@@ -17,10 +17,10 @@ both.
 ## 2. Run the update
 
 ```sh
-npm i -g cohorte@latest && cohorte update     # refresh the CLI, then the machine-wide core
+npm i -g @plica/cohorte@latest && cohorte update     # refresh the CLI, then the machine-wide core
 ```
 
-If `cohorte` is not on PATH, `npx cohorte@latest update` does the same. If `$ARGUMENTS` is a path to a
+If `cohorte` is not on PATH, `npx @plica/cohorte@latest update` does the same. If `$ARGUMENTS` is a path to a
 local checkout of the cohorte repo (it contains `bin/cli.js`), run `node <path>/bin/cli.js update`
 instead — useful when iterating on the pipeline itself. `cohorte update` exits non-zero and changes
 nothing if `~/.claude/settings.json` is not valid JSON: show the error and stop.

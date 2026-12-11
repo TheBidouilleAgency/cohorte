@@ -639,7 +639,7 @@ console.log("gate.py — self-protection");
   const inRun = { CLAUDE_CONFIG_DIR: cfgDir, COHORTE_RUN_ID: "r1", COHORTE_RUN_PROJECT: "p1" };
   table("inside a run (COHORTE_RUN_ID)", d, [
     ["cohorte checkpoint t approve --note ok", "deny"], ["/usr/local/bin/cohorte take t --no-lead", "deny"],
-    ["node /opt/cohorte/bin/cli.js merge t", "deny"], ["npx cohorte@4 merge t", "deny"], ["npx -y cohorte ticket create --title x --status validate", "deny"],
+    ["node /opt/cohorte/bin/cli.js merge t", "deny"], ["npx cohorte@4 merge t", "deny"], ["npx -y @plica/cohorte@1 merge t", "deny"], ["pnpm dlx @plica/cohorte take t", "deny"], ["npx -y cohorte ticket create --title x --status validate", "deny"],
     ["pnpm dlx cohorte ticket move t backlog", "deny"], ["bash -c \"cohorte autopilot t --detach\"", "deny"], ["cohorte autopilot t --follow", "deny"],
     ["cohorte adopt t", "deny"], ["cohorte take-over t", "deny"], ["cohorte take t", "deny"],
     ["env -u COHORTE_RUN_ID cohorte ticket list", "deny"], ["COHORTE_RUN_ID= node x.js", "deny"], ["unset COHORTE_RUN_ID", "deny"],
@@ -783,7 +783,7 @@ console.log("gate.py — unwiring the gate (cohorte uninstall, project.js unsync
   const denyRows = [
     ["cohorte uninstall --project .", "deny"], ["cohorte uninstall --project", "deny"], ["cohorte uninstall", "deny"],
     ["cohorte uninstall --purge", "deny"], ["/usr/local/bin/cohorte uninstall --project .", "deny"],
-    ["npx cohorte uninstall --project .", "deny"], ["npx -y cohorte@4 uninstall --project .", "deny"],
+    ["npx cohorte uninstall --project .", "deny"], ["npx -y cohorte@4 uninstall --project .", "deny"], ["npx @plica/cohorte uninstall --project .", "deny"],
     ["pnpm dlx cohorte uninstall --project", "deny"], ["npm exec cohorte -- uninstall --project .", "deny"],
     ["bunx cohorte uninstall --project .", "deny"], ["node node_modules/cohorte/bin/cli.js uninstall --project .", "deny"],
     ["node ~/.claude/cohorte/lib/project.js unsync .", "deny"], ['node "$HOME/.claude/cohorte/lib/project.js" unsync .', "deny"],

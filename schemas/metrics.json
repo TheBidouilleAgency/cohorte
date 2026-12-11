@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/metrics.json",
+  "$id": "https://github.com/plica-app/cohorte/blob/main/schemas/metrics.json",
   "title": "cohorte metrics --json — cost and runtime per command, from Claude Code's transcripts",
   "type": "object",
   "properties": {

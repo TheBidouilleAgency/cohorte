@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/autopilot-status.json",
+  "$id": "https://github.com/plica-app/cohorte/blob/main/schemas/autopilot-status.json",
   "title": "cohorte autopilot <id> --status --json — where a feature stands and what it waits for",
   "type": "object",
   "properties": {

@@ -27,7 +27,7 @@ You edited a file Cohorte owns (or had one of your own on its name). Your copy i
 update.
 
 **A command exists but its agent doesn't (or vice-versa).**
-Half-copied or stale core. Re-run `npm i -g cohorte@latest && cohorte update`. `/cohorte-check`
+Half-copied or stale core. Re-run `npm i -g @plica/cohorte@latest && cohorte update`. `/cohorte-check`
 check 1 (Core & pointer) also flags a missing `manifest.json` — the signature of a core copied by
 hand.
 

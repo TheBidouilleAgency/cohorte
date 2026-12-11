@@ -19,15 +19,15 @@
   compare URL + drafted PR body instead.
 
 ::: info Codex, Cursor, Gemini CLI, OpenCode
-3.0.0 dropped them. The last multi-runtime release is `cohorte@2.10.2`; its source is on the
-[`archive/multi-runtime`](https://github.com/TheBidouilleAgency/cohorte/tree/archive/multi-runtime)
+3.0.0 dropped them. The last multi-runtime release is `@plica/cohorte@2.10.2`; its source is on the
+[`archive/multi-runtime`](https://github.com/plica-app/cohorte/tree/archive/multi-runtime)
 branch.
 :::
 
 ## Install once per machine
 
 ```sh
-npm i -g cohorte
+npm i -g @plica/cohorte
 cohorte install
 ```
 
@@ -39,17 +39,17 @@ again (or `cohorte update`, the same operation) any time.
 **Restart Claude Code** (or start a new session) afterwards: commands and agents are scanned at
 session start.
 
-No global npm install? `npx cohorte@latest install` does the same once. The shell scripts are
+No global npm install? `npx @plica/cohorte@latest install` does the same once. The shell scripts are
 thin wrappers that still need Node ≥ 20 (plus `git`) and install the **latest release tag**, not
 the tip of `main`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/TheBidouilleAgency/cohorte/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/plica-app/cohorte/main/install.sh | sh
 ```
 
 ```powershell
 # Windows PowerShell 5.1+ / PowerShell 7
-irm https://raw.githubusercontent.com/TheBidouilleAgency/cohorte/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/plica-app/cohorte/main/install.ps1 | iex
 ```
 
 ::: tip What lands where
@@ -114,7 +114,7 @@ git commit -m "chore: set up cohorte pipeline"
 ```
 
 Everything project-specific travels with `git clone` — **including the gate**: a teammate who
-clones is protected before installing anything, and only needs `npm i -g cohorte && cohorte install`
+clones is protected before installing anything, and only needs `npm i -g @plica/cohorte && cohorte install`
 to get the commands.
 
 ## Sanity check
@@ -156,7 +156,7 @@ see [Workflows](/guide/workflows).
 ## Keeping it current
 
 ```sh
-npm i -g cohorte@latest && cohorte update   # refresh the CLI first — it lays down its own core
+npm i -g @plica/cohorte@latest && cohorte update   # refresh the CLI first — it lays down its own core
 ```
 
 then, inside each project:

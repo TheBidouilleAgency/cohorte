@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/ticket-list.json",
+  "$id": "https://github.com/plica-app/cohorte/blob/main/schemas/ticket-list.json",
   "title": "cohorte ticket list --json — the project's tickets, each with its feature, and the specs that can be adopted",
   "type": "object",
   "properties": {

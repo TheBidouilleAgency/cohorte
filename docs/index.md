@@ -17,7 +17,7 @@ hero:
       link: /guide/why-cohorte
     - theme: alt
       text: GitHub
-      link: https://github.com/TheBidouilleAgency/cohorte
+      link: https://github.com/plica-app/cohorte
 
 features:
   - icon: 🧭
@@ -73,7 +73,7 @@ so `/clear` between commands is always safe.
 ## Install
 
 ```sh
-npm i -g cohorte                # once per machine — puts `cohorte` on PATH
+npm i -g @plica/cohorte                # once per machine — puts `cohorte` on PATH
 cohorte install                 # commands, agents, workflows + core → ~/.claude (idempotent)
 # then, inside your project, in Claude Code:
 /cohorte-setup

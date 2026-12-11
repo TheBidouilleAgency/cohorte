@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/TheBidouilleAgency/cohorte/blob/main/schemas/flow-step.json",
+  "$id": "https://github.com/plica-app/cohorte/blob/main/schemas/flow-step.json",
   "title": "take | lead | checkpoint | autopilot | merge | adopt --json (and autopilot --follow) — where the flow rests",
   "type": "object",
   "properties": {

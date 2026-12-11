@@ -145,7 +145,7 @@ history at input price on every turn.
 **Multi-surface is allowed** (one bug, one repro, one spec). The single hard escalation: a fix
 needing **new** contract surface area is a feature wearing a bug's clothes ⇒ `/cohorte-spec`.
 Changing an *existing* contract entry is a legitimate §5 delta. See
-[`profile/schema/spec-status.md`](https://github.com/TheBidouilleAgency/cohorte/blob/main/profile/schema/spec-status.md) for the three places `kind: patch` changes behaviour.
+[`profile/schema/spec-status.md`](https://github.com/plica-app/cohorte/blob/main/profile/schema/spec-status.md) for the three places `kind: patch` changes behaviour.
 
 ## `/cohorte-build <id>`
 
@@ -231,7 +231,7 @@ your confirmation). Writes `specs/reports/<id>.verify.json` (`PASS`/`FAIL`/`SKIP
 evidence, the tree digest) and `.verify.md`; ticks a DoD line only when it carries
 `· runtime: <check>` and that check passed. No kanban move. Not configured (no
 `smoke`/`e2e`/`dev`+`dev_ready`) ⇒ says so and stops. See
-[`profile/schema/verify.md`](https://github.com/TheBidouilleAgency/cohorte/blob/main/profile/schema/verify.md).
+[`profile/schema/verify.md`](https://github.com/plica-app/cohorte/blob/main/profile/schema/verify.md).
 
 ## `/cohorte-ship <id>`
 
@@ -276,7 +276,7 @@ re-proposed. The loop this closes: findings → rules → the next build never p
 
 ## `/cohorte-update [path]`
 
-§1 reads the core version and this repo's pointer. §2 runs `npm i -g cohorte@latest && cohorte update` (or `node <path>/bin/cli.js update`
+§1 reads the core version and this repo's pointer. §2 runs `npm i -g @plica/cohorte@latest && cohorte update` (or `node <path>/bin/cli.js update`
 from a local checkout). §2b runs `cohorte sync` for this repo — refreshes the committed gate and the
 pointer. §3 prints old → new and the CHANGELOG delta.
 §3.5 **reconciles** this repo's generated files: profile top-up (new fields at defaults, one batched

@@ -12,13 +12,13 @@ fix only with the human's go-ahead (or hand them the command).
 
 ## Checks, in order
 
-0. **Fast path.** Run `cohorte doctor` (or `npx cohorte doctor` if the binary is not on PATH) and
+0. **Fast path.** Run `cohorte doctor` (or `npx @plica/cohorte doctor` if the binary is not on PATH) and
    use its output as the baseline: it runs every file-level check below deterministically. Then add
    what only a live session can see (MCP connectivity, the `Workflow` tool, the `/design` skill).
 1. **Core & pointer.** The machine-wide core exists (`<core>/pipeline/VERSION`) and its
    `<core>/manifest.json` too (absent ⇒ ⚠️ a copied-by-hand core; fix `cohorte update`).
    `<state>/pipeline.json` names a `core_version`; one lagging the VERSION file is ⚠️ ⇒ run `<sync>`
-   and commit the pointer. Compare against `npm view cohorte version` —
+   and commit the pointer. Compare against `npm view @plica/cohorte version` —
    behind ⇒ suggest `cohorte update`. Read `<core>/pipeline/CHANGELOG.md` for what they're missing.
    The router commands' step files are present — `<core>/templates/steps/setup/`
    non-empty. **Shipped scripts present and executable** in `<core>/pipeline/scripts/`:

@@ -112,7 +112,7 @@ for it and checks the tree instead (that surface's own quiet commands, output re
 `DEAD — unverified`, records `"<key>":"dead"` in the metrics line and in
 `specs/reports/<id>.build.json`. The batch is never reported as ok. Same rule in `/cohorte-review` (a dead
 reviewer lands in the verdict's `unreviewed[]` and forbids `SHIP`) and in `/cohorte-fix` (a dead agent ticks no
-checkbox). See [`profile/schema/dead-agents.md`](https://github.com/TheBidouilleAgency/cohorte/blob/main/profile/schema/dead-agents.md).
+checkbox). See [`profile/schema/dead-agents.md`](https://github.com/plica-app/cohorte/blob/main/profile/schema/dead-agents.md).
 
 ## 4. `/cohorte-review` — audit the diff against the spec
 
@@ -169,7 +169,7 @@ and rolled back down-then-up on the **dev** database (never a shared one), the a
 smoke- and e2e-tested, screenshotted when Playwright is installed, and **always stopped**. It ticks
 only the DoD lines tagged `· runtime: <check>` whose check passed, and writes
 `specs/reports/<id>.verify.json`, which `/cohorte-ship` reads: `FAIL` blocks, no run asks you.
-See [`profile/schema/verify.md`](https://github.com/TheBidouilleAgency/cohorte/blob/main/profile/schema/verify.md).
+See [`profile/schema/verify.md`](https://github.com/plica-app/cohorte/blob/main/profile/schema/verify.md).
 
 ## 6. `/cohorte-ship` — the human gate
 

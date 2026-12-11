@@ -130,8 +130,8 @@ anything from Cohorte. `cohorte uninstall --project` removes the gate wiring, an
   `/cohorte-audit` will tell you so honestly before you commit to it.
 - **A coding agent other than Claude Code.** Since 3.0.0 Cohorte targets Claude Code only: its
   hook, permission and subagent model are what the guarantees above are built on. Codex, Cursor,
-  Gemini CLI and OpenCode users can stay on `cohorte@2.10.2` (archived on the
-  [`archive/multi-runtime`](https://github.com/TheBidouilleAgency/cohorte/tree/archive/multi-runtime)
+  Gemini CLI and OpenCode users can stay on `@plica/cohorte@2.10.2` (archived on the
+  [`archive/multi-runtime`](https://github.com/plica-app/cohorte/tree/archive/multi-runtime)
   branch), with no further releases.
 
 Cohorte automates everything between the brainstorm, the spec freeze, and the ship confirmation —
