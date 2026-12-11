@@ -178,8 +178,10 @@ function until(cond, ms = 250) {
   return new Promise((resolve) => { const t = setInterval(() => { if (cond()) { clearInterval(t); resolve('changed'); } }, ms); t.unref(); });
 }
 
-function restOf(f) {
+function restOf(f, flow) {
   if (!f) return { code: EXIT.ok, waiting: 'nothing' };
+  const lost = flow && flow.lostDriver(f);
+  if (lost) return { code: EXIT.waiting, waiting: 'lost', reason: `the process driving it (pid ${lost.pid}) died — cohorte autopilot ${f.id} resumes it` };
   if (f.checkpoint) return { code: EXIT.waiting, waiting: f.checkpoint.kind, reason: f.checkpoint.reason, ...(f.checkpoint.answerAt ? { answerAt: f.checkpoint.answerAt } : {}) };
   if (f.phase === 'framing' && f.sessionLead) return { code: EXIT.ok, waiting: 'framing', reason: `framed in your Claude Code session, in ${f.worktree}` };
   if (f.phase === 'framing') return { code: EXIT.waiting, waiting: 'lead', reason: f.error || 'the lead waits for your reply' };
@@ -283,14 +285,14 @@ async function drive(ctx, id, { mode }) {
       if (f.phase === 'pr' && !prChecked) { prChecked = true; await flow.checkPR(p.id, id); continue; }
       if (f.checkpoint && ask.interactive) {
         const c = await ask.checkpoint(f);
-        if (c === null) return restOf(flow.features.get(p.id, id));
+        if (c === null) return restOf(flow.features.get(p.id, id), flow);
         if (c.cancelled) { out.line(`  (answered elsewhere — the feature is now ${flow.features.get(p.id, id).phase})`); kicked = false; continue; }
         try { flow.checkpoint(p.id, id, { action: c.action, text: c.text }); } catch (e) { out.line(`  ${e.message}`); }
         kicked = false; prChecked = false;
         continue;
       }
     }
-    return restOf(f);
+    return restOf(f, flow);
   }
 }
 
@@ -383,6 +385,7 @@ function ticketText(t, f) {
 
 const NEXT = {
   cp1: (id) => `cohorte checkpoint ${id} approve   (or correct --note "…", abandon)`,
+  lost: (id) => `cohorte autopilot ${id}   (its driver died: this opens CP2 — continue resumes it)`,
   cp2: (id) => `cohorte autopilot ${id}   (or cohorte checkpoint ${id} continue|correct|reframe|abandon)`,
   cp3: (id) => `cohorte checkpoint ${id} approve   (ships: opens the PR — or correct --note "…", abandon)`,
   lead: (id) => `cohorte lead ${id} --note "…"`,
@@ -547,7 +550,7 @@ async function run(argv, globalDir) {
     let g = flow.features.get(p.id, id);
     while (Date.now() < end && g && g.phase === 'autopilot') { await sleep(200); g = flow.features.get(p.id, id); }
     const applied = !!g && g.phase !== 'autopilot';
-    out.result('autopilot-control', { action, state: applied ? 'applied' : 'requested', feature: g, rest: restOf(g) },
+    out.result('autopilot-control', { action, state: applied ? 'applied' : 'requested', feature: g, rest: restOf(g, flow) },
       applied ? `${id}: ${action === 'pause' ? 'paused' : 'cancelled'} · ${g.checkpoint ? g.checkpoint.reason : g.phase}\n  next: cohorte autopilot ${id} --resume`
         : `${id}: ${action} requested — ${action === 'pause' ? 'the autopilot stops at CP2 when the stage in flight ends' : 'its driver has not applied it yet'}${flow.drivenElsewhere(g) ? '' : ' (no process drives it now: the next one to drive it applies it)'}`);
     return finish(EXIT.ok);
@@ -556,7 +559,7 @@ async function run(argv, globalDir) {
     mustTicket(id);
     const f = flow.mustFeature(p.id, id);
     if (f.phase === 'autopilot' && flow.clearControl(p.id, id)) { // the pause had not been applied yet: withdrawn
-      out.result('autopilot-control', { action: 'resume', state: 'withdrawn', feature: f, rest: restOf(f) }, `${id}: the pending pause is withdrawn — the autopilot goes on`);
+      out.result('autopilot-control', { action: 'resume', state: 'withdrawn', feature: f, rest: restOf(f, flow) }, `${id}: the pending pause is withdrawn — the autopilot goes on`);
       return finish(EXIT.ok);
     }
     if (f.checkpoint?.kind !== 'cp2') throw new Error(`${id} is not paused (it is at ${f.checkpoint ? f.checkpoint.kind.toUpperCase() : f.phase})`);
@@ -715,7 +718,7 @@ function status({ id, p, eng, out, drives, history }) {
   // a pause or cancel filed but not applied yet (the driver applies it): what a host shows as "pausing…"
   const control = eng.flow.controlRequest(p.id, id);
   if (control) lines.push('', `${control.action === 'pause' ? 'Pause' : 'Cancel'} requested ${control.at} — the driver applies it ${control.action === 'pause' ? 'when the stage in flight ends' : 'within a second'}`);
-  out.result('autopilot-status', { ticket: t, feature: f, waiting: qs, drive: info ? { ...info, running: !!live, tail } : null, rest: restOf(f), control }, lines.join('\n'));
+  out.result('autopilot-status', { ticket: t, feature: f, waiting: qs, drive: info ? { ...info, running: !!live, tail } : null, rest: restOf(f, eng.flow), control }, lines.join('\n'));
   return EXIT.ok;
 }
 
@@ -752,7 +755,7 @@ async function follow({ id, p, eng, out, ask, drives, history }) {
   await sleep(200);
   flush();
   const f = eng.flow.features.get(p.id, id);
-  const rest = restOf(f);
+  const rest = restOf(f, eng.flow);
   const next = NEXT[rest.waiting] ? NEXT[rest.waiting](id) : null;
   out.result('flow-step', { rest, next, feature: f }, `\n→ ${rest.waiting}${rest.reason ? ` · ${rest.reason}` : ''}${next ? `\n  next: ${next}` : ''}`);
   return rest.code;
@@ -767,7 +770,8 @@ function snapshotOf(flow, p) {
   for (const f of flow.features.list(p.id)) {
     const running = [...f.stages].reverse().find((x) => x.status === 'running');
     features.set(f.id, { id: f.id, ticketId: f.ticketId, title: f.title, phase: f.phase, checkpoint: f.checkpoint || null, stage: running ? running.stage : null,
-      pr: f.pr ? { number: f.pr.number, url: f.pr.url, state: f.pr.state } : null, driver: f.driver ? { pid: f.driver.pid, by: f.driver.by } : null,
+      pr: f.pr ? { number: f.pr.number, url: f.pr.url, state: f.pr.state } : null, driver: f.driver && !flow.lostDriver(f) ? { pid: f.driver.pid, by: f.driver.by } : null,
+      lost: !!flow.lostDriver(f),
       control: flow.controlRequest(p.id, f.id) });
     for (const st of f.stages) stages.set(`${f.id}/${st.runId}`, { feature: f.id, stage: st.stage, runId: st.runId, model: st.model, status: st.status, costUsd: st.costUsd ?? null });
   }
@@ -783,7 +787,7 @@ function* changes(prev, cur, project) {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   for (const [id, f] of cur.features) {
     const b = prev.features.get(id);
-    if (!b || b.phase !== f.phase || b.stage !== f.stage || !same(b.pr, f.pr) || !same(b.control, f.control)) yield { type: 'feature', project, feature: f, previous: b ? { phase: b.phase, stage: b.stage } : null };
+    if (!b || b.phase !== f.phase || b.stage !== f.stage || !same(b.pr, f.pr) || !same(b.control, f.control) || b.lost !== f.lost) yield { type: 'feature', project, feature: f, previous: b ? { phase: b.phase, stage: b.stage } : null };
     const was = b && b.checkpoint; const now = f.checkpoint;
     if (now && (!was || was.kind !== now.kind || was.openedAt !== now.openedAt)) yield { type: 'checkpoint', project, feature: id, state: 'opened', checkpoint: now };
     if (was && (!now || was.kind !== now.kind || was.openedAt !== now.openedAt)) yield { type: 'checkpoint', project, feature: id, state: 'closed', checkpoint: was };

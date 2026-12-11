@@ -35,7 +35,7 @@ import { pipelineOf, reportsOf } from './pipeline';
 import { parseReviewReport } from './findings';
 import { Leases } from './lease';
 import { HumanLog, type HumanKind } from './humanlog';
-import { isSelf, self } from './proc';
+import { alive, isSelf, self } from './proc';
 import * as gitinfo from './gitinfo';
 import * as ops from './ops';
 import { AUTOPILOT_NOTE, FlowError, READ_ONLY, contextBlock, expandCommand, mcp, now, readText, textsOf } from './agents';
@@ -186,6 +186,15 @@ export class Flow {
   // The lease: which process drives a feature while it has a run (or a worktree/merge job) in flight
 
   /** Another live process holds this feature's lease (it has a run of it in flight). */
+  /**
+   * The process the record says drives this feature is gone (killed, crashed) while the feature is mid-run — seen at
+   * once by any reader, without waiting for a writer's recovery. `cohorte autopilot <id>` resumes it (CP2).
+   */
+  lostDriver(f: Feature): { pid: number; by: string } | null {
+    const d = f.driver;
+    if (!d || isSelf(d) || !['autopilot', 'shipping', 'closing', 'freezing', 'merging', 'provisioning'].includes(f.phase)) return null;
+    return alive(d.pid, d.start) ? null : { pid: d.pid, by: d.by };
+  }
   drivenElsewhere(f: Pick<Feature, 'projectId' | 'id'>): boolean { const h = this.leases.holder(f.projectId, f.id); return !!h && !isSelf(h); }
   /**
    * Takes the feature's lease for a transition — atomically: of two processes, one gets it — and re-reads the record
@@ -1134,7 +1143,9 @@ export class Flow {
         if (t.status === 'validate') out.push({ ...base, kind: 'cp0', ref: t.id, feature: null, title: t.title, detail: `ticket to validate${t.requester ? ` · ${t.requester}` : ''}`, at: t.updated });
       }
       for (const f of this.features.list(p.id)) {
-        if (f.checkpoint) out.push({ ...base, kind: f.checkpoint.kind, ref: f.id, feature: f.id, title: f.title, detail: f.checkpoint.reason, at: f.checkpoint.openedAt });
+        const lost = this.lostDriver(f);
+        if (lost) out.push({ ...base, kind: 'lost', ref: f.id, feature: f.id, title: f.title, detail: `the process driving it (pid ${lost.pid}) died — cohorte autopilot ${f.id} resumes it`, at: f.updatedAt });
+        else if (f.checkpoint) out.push({ ...base, kind: f.checkpoint.kind, ref: f.id, feature: f.id, title: f.title, detail: f.checkpoint.reason, at: f.checkpoint.openedAt });
         else if (f.phase === 'pr' && f.pr) out.push({ ...base, kind: 'pr', ref: f.id, feature: f.id, title: f.title, detail: `PR #${f.pr.number} open${f.pr.checks ? ` · checks ${f.pr.checks}` : ''} — merge it, or tell cohorte to`, at: f.updatedAt });
       }
       for (const r of this.runs.forProject(p.id)) {
